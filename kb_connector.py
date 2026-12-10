@@ -29,23 +29,24 @@ ITENS_FILE = KB_DIR / "itens.json"            # condutas validadas (base ativa)
 CONTRIB_FILE = KB_DIR / "contribuicoes.json"  # área de alimentação dos alunos
 
 
-# Selo de origem por tipo de fonte (rótulo, emoji, cor de fundo, cor do texto).
+# Selo de origem por tipo de fonte (rótulo, cor de fundo, cor do marcador/texto).
+# "emoji" fica vazio por compatibilidade: a interface é sóbria, sem emojis.
 # Usado pela UI para etiquetar visualmente CADA cola.
 SELOS = {
-    "memorial":  {"rotulo": "Profª (memorial)", "emoji": "👩\u200d🏫", "bg": "#E1F0EC", "fg": "#0F6E56"},
-    "ficha":     {"rotulo": "Profª (ficha)",    "emoji": "🗂️",       "bg": "#E1F0EC", "fg": "#0F6E56"},
-    "professora":{"rotulo": "Professora",       "emoji": "👩\u200d🏫", "bg": "#E1F0EC", "fg": "#0F6E56"},
-    "diretriz":  {"rotulo": "Diretriz clínica", "emoji": "📋",        "bg": "#E6EEF6", "fg": "#185FA5"},
-    "livro":     {"rotulo": "Livro-texto",      "emoji": "📚",        "bg": "#E6EEF6", "fg": "#185FA5"},
-    "paper":     {"rotulo": "Artigo científico","emoji": "🔬",        "bg": "#F3ECF8", "fg": "#534AB7"},
-    "anotacao":  {"rotulo": "Anotação validada","emoji": "✍️",        "bg": "#FBEFE0", "fg": "#854F0B"},
-    "ia":        {"rotulo": "IA — não validada","emoji": "🤖",        "bg": "#FCEBEB", "fg": "#A32D2D"},
-    "rag":       {"rotulo": "Documentos internos (com citação)", "emoji": "📑", "bg": "#E6EEF6", "fg": "#185FA5"},
+    "memorial":  {"rotulo": "Professora · memorial", "emoji": "", "bg": "#EDF6F8", "fg": "#0B6F81"},
+    "ficha":     {"rotulo": "Professora · ficha",    "emoji": "", "bg": "#EDF6F8", "fg": "#0B6F81"},
+    "professora":{"rotulo": "Professora",            "emoji": "", "bg": "#EDF6F8", "fg": "#0B6F81"},
+    "diretriz":  {"rotulo": "Diretriz clínica",      "emoji": "", "bg": "#EEF1F2", "fg": "#2E4A52"},
+    "livro":     {"rotulo": "Livro-texto",           "emoji": "", "bg": "#EEF1F2", "fg": "#2E4A52"},
+    "paper":     {"rotulo": "Artigo científico",     "emoji": "", "bg": "#EEF1F2", "fg": "#4A5A78"},
+    "anotacao":  {"rotulo": "Anotação validada",     "emoji": "", "bg": "#F2F1EE", "fg": "#5E5A52"},
+    "ia":        {"rotulo": "IA · não validada",     "emoji": "", "bg": "#F3EEF1", "fg": "#6E4B63"},
+    "rag":       {"rotulo": "Documentos internos · com citação", "emoji": "", "bg": "#EDF6F8", "fg": "#0B6F81"},
 }
 
 
 def selo_de(tipo: str) -> dict:
-    return SELOS.get(tipo, {"rotulo": tipo, "emoji": "•", "bg": "#EEE", "fg": "#444"})
+    return SELOS.get(tipo, {"rotulo": tipo, "emoji": "", "bg": "#EEF1F2", "fg": "#3D5258"})
 
 
 @dataclass

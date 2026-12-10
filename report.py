@@ -1,5 +1,6 @@
 """
 Geração do relatório final do atendimento em PDF (reportlab).
+Paleta alinhada à interface: tinta escura + azul USP (#1094AB / #0B6F81).
 """
 
 from reportlab.lib.pagesizes import A4
@@ -16,14 +17,15 @@ import datetime as dt
 def _styles():
     ss = getSampleStyleSheet()
     ss.add(ParagraphStyle(name="CamiaTitle", parent=ss["Title"],
-                          textColor=colors.HexColor("#1f4e79"), fontSize=20, spaceAfter=4))
+                          textColor=colors.HexColor("#13262C"), fontSize=20, spaceAfter=4,
+                          alignment=0, fontName="Helvetica-Bold"))
     ss.add(ParagraphStyle(name="CamiaH", parent=ss["Heading2"],
-                          textColor=colors.HexColor("#2f80ed"), fontSize=13, spaceBefore=10))
+                          textColor=colors.HexColor("#0B6F81"), fontSize=12.5, spaceBefore=10))
     ss.add(ParagraphStyle(name="Small", parent=ss["Normal"], fontSize=8.5,
-                          textColor=colors.HexColor("#667085")))
+                          textColor=colors.HexColor("#66787D")))
     ss.add(ParagraphStyle(name="Body", parent=ss["Normal"], fontSize=10, leading=14))
     ss.add(ParagraphStyle(name="Cond", parent=ss["Normal"], fontSize=10, leading=14,
-                          leftIndent=10, textColor=colors.HexColor("#333333")))
+                          leftIndent=10, textColor=colors.HexColor("#3D5258")))
     return ss
 
 
@@ -47,7 +49,7 @@ def gerar_pdf(dados: dict, caminho: str, avatar_path: str | None = None):
     header_cells = []
     if avatar_path:
         try:
-            img = Image(avatar_path, width=22 * mm, height=27 * mm)
+            img = Image(avatar_path, width=16 * mm, height=20 * mm)
             header_cells.append(img)
         except Exception:
             header_cells.append(Paragraph("", ss["Body"]))
@@ -55,16 +57,16 @@ def gerar_pdf(dados: dict, caminho: str, avatar_path: str | None = None):
         header_cells.append(Paragraph("", ss["Body"]))
 
     titulo_block = [
-        Paragraph("CamIA", ss["CamiaTitle"]),
+        Paragraph('Cam<font color="#0B6F81">IA</font>', ss["CamiaTitle"]),
         Paragraph("Relatório educacional de atendimento — clínica-escola", ss["Small"]),
         Paragraph("Documento de apoio ao aprendizado. Não substitui prontuário "
                   "nem julgamento clínico do supervisor.", ss["Small"]),
     ]
-    t = Table([[header_cells[0], titulo_block]], colWidths=[26 * mm, None])
+    t = Table([[header_cells[0], titulo_block]], colWidths=[20 * mm, 152 * mm])
     t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]))
     story.append(t)
     story.append(Spacer(1, 6))
-    story.append(HRFlowable(width="100%", color=colors.HexColor("#2f80ed"), thickness=1.2))
+    story.append(HRFlowable(width="100%", color=colors.HexColor("#1094AB"), thickness=1.6))
     story.append(Spacer(1, 8))
 
     # Identificação
@@ -75,18 +77,19 @@ def gerar_pdf(dados: dict, caminho: str, avatar_path: str | None = None):
         ["Início", _fmt_dt(dados.get("iniciado_em", ""))],
         ["Encerramento", _fmt_dt(dados.get("encerrado_em", ""))],
     ]
-    ti = Table(ident, colWidths=[42 * mm, None])
+    ti = Table(ident, colWidths=[42 * mm, 130 * mm])
     ti.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#eef6ff")),
-        ("TEXTCOLOR", (0, 0), (0, -1), colors.HexColor("#1f4e79")),
+        ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#EDF6F8")),
+        ("TEXTCOLOR", (0, 0), (0, -1), colors.HexColor("#0B6F81")),
         ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
         ("FONTSIZE", (0, 0), (-1, -1), 9.5),
-        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#d0d5dd")),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#D9E1E3")),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("LEFTPADDING", (0, 0), (-1, -1), 6),
         ("TOPPADDING", (0, 0), (-1, -1), 4),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]))
+    ti.hAlign = "LEFT"
     story.append(ti)
 
     # Documentação clínica redigida com apoio da IA (se houver)
@@ -161,7 +164,7 @@ def gerar_pdf(dados: dict, caminho: str, avatar_path: str | None = None):
 
     # Rodapé / governança
     story.append(Spacer(1, 12))
-    story.append(HRFlowable(width="100%", color=colors.HexColor("#d0d5dd"), thickness=0.6))
+    story.append(HRFlowable(width="100%", color=colors.HexColor("#D9E1E3"), thickness=0.6))
     story.append(Paragraph(
         "Registro compatível com ciência aberta: sessão arquivada em formato estruturado "
         "e auditável, com anonimização do paciente (LGPD). Toda conduta sugerida pela CamIA "
