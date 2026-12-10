@@ -16,6 +16,8 @@ indice/
 sessoes/
 # Casos reais de triagem (planilha da professora) e confirmações dos clínicos
 dados_triagem/
+*.sqlite
+*.sqlite-journal
 base_conhecimento/
 avaliacao/resultado_*.json
 *.pt

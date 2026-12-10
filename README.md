@@ -66,7 +66,8 @@ Como a CamIA aprende com os casos **sem fine-tuning** (`triagem.py`):
 ```
 dados_triagem/            ← fora do git (.gitignore)
   casos.xlsx              ← tabulação (aba "Casos") ou CSV no mesmo formato
-  confirmacoes.csv        ← criado pela tela: decisões dos clínicos
+  base_casos.sqlite       ← criado sozinho: todos os casos, cores, versões do modelo
+  entrada/                ← solte aqui os PDFs de anamnese ainda não usados
 ```
 
 Na leitura são **descartados** data de nascimento, data de atendimento,
@@ -74,6 +75,63 @@ registro e o ID original; ficam idade/faixa, sexo, queixa, itens Sim/Não e
 observações (com datas mascaradas). A coluna de risco é só o gabarito, nunca
 entrada. Sem planilha, a tela usa `exemplos/casos_triagem_exemplo.csv`
 (15 casos **fictícios**).
+
+### Base de casos e retreino (passo a passo)
+
+A CamIA guarda cada caso **uma vez só** num banco local
+(`dados_triagem/base_casos.sqlite`, fora do git) e só aprende com um caso
+quando três coisas acontecem:
+
+1. **o professor/supervisor deu a cor** (gabarito). A cor do estagiário fica
+   registrada, mas não treina;
+2. **passou a carência**: 30 dias entre o atendimento e o treino (mude com
+   `CAMIA_CARENCIA_DIAS`, ex.: `export CAMIA_CARENCIA_DIAS=60`);
+3. **alguém mandou retreinar**. Cada retreino cria uma **versão** nova, e dá
+   para voltar para qualquer versão anterior.
+
+Os 50 casos da planilha entram sozinhos como **versão 1, já treinados**, na
+primeira vez que a tela ou o comando abre o banco. Cerca de 20% dos casos novos
+vão para um **conjunto de teste** que nunca treina (`CAMIA_FRACAO_TESTE`): é com
+ele que cada retreino mostra se o acerto melhorou ou piorou.
+
+Estados de um caso: *aguardando cor do professor* → *em carência* → *pronto
+para o próximo treino* → *usado no modelo ativo*. Fora do fluxo: *teste*,
+*possível repetição* (mesmo texto, ou mesma queixa + idade + sexo de outro caso:
+fica fora até alguém conferir) e *descartado*.
+
+**Pela tela** (`streamlit run app.py`):
+
+- na triagem, ao confirmar a cor, marque **quem está confirmando**
+  (Estagiário ou Professor/supervisor). O caso vai para o banco;
+- na barra lateral, a aba **Base de casos** tem tudo: ler a pasta de entrada,
+  dar a cor dos pendentes (o professor marca "Sou professor"), conferir
+  repetições, **Retreinar agora**, ver e **ativar** versões.
+
+**Pelo Terminal** (dentro da pasta `camia`, com `source .venv/bin/activate`):
+
+```bash
+# 1. Copie os PDFs novos para dados_triagem/entrada/ (pelo Finder mesmo)
+python casos.py ler-entrada     # registra os PDFs; repetidos não entram de novo
+python casos.py situacao        # quantos casos em cada estado
+python casos.py rotular         # o PROFESSOR digita a cor de cada caso pendente
+python casos.py retreinar       # nova versão com os casos prontos (pergunta antes)
+python casos.py versoes         # histórico e acerto no conjunto de teste
+python casos.py voltar 1        # se a versão nova piorou, volta para a 1
+python casos.py descartar C00012   # tira um caso do treino para sempre
+python casos.py liberar C00012     # "possível repetição" conferida: não é repetido
+```
+
+**Como o repetido é detectado.** Pelo **conteúdo** do PDF, não pelo nome do
+arquivo nem pela data de impressão: o mesmo PDF salvo com outro nome, ou
+reimpresso noutro dia, é reconhecido. Os PDFs lidos vão para
+`entrada/lidos/`, os repetidos para `entrada/repetidos/` e os ilegíveis para
+`entrada/com_problema/`. Eles contêm dados do paciente: apague-os quando não
+precisar mais (o banco não depende deles).
+
+**O que fica no banco.** Só o texto **desidentificado** (sem nome, documentos,
+prontuário; datas do texto viram `[data]`), idade, sexo, itens Sim/Não, a cor,
+quem deu a cor e a data do atendimento (só para contar a carência). A tela
+continua lendo o PDF só em memória.
 
 ### Avaliar
 
@@ -185,6 +243,9 @@ avaliar.py        avaliação automática
 gerar_exemplos.py base fictícia para teste
 config.py         todas as configurações
 anamnese_pdf.py   PDF da ficha de anamnese → relato clínico + itens Sim/Não da triagem
+base_casos.py     banco local de casos: repetidos, cor do professor, carência, versões
+casos.py          comandos da base de casos (ler-entrada, rotular, retreinar, voltar...)
+pages/            aba "Base de casos" da tela
 tests/            testes com PDF sintético (python -m pytest tests -q)
 ```
 

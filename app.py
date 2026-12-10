@@ -5,7 +5,9 @@ CamIA — triagem de urgência odontológica (tela única).
      PDF da ficha de anamnese (convertido em texto clínico, sem identificação).
   2. A CamIA sugere a cor de urgência numa caixa destacada, com os sinais
      que pesaram e os casos parecidos já classificados pela professora.
-  3. O clínico confirma ou troca a cor; a decisão vira um novo caso.
+  3. O clínico confirma ou troca a cor e diz quem está confirmando. O caso vai
+     para a base local; só a cor do professor/supervisor serve para treinar,
+     e só depois da carência (aba "Base de casos").
 
 Rodar:  streamlit run app.py
 O fluxo antigo de 12 passos continua em:  streamlit run app_fluxo_completo.py
@@ -19,6 +21,7 @@ from pathlib import Path
 import streamlit as st
 
 import anamnese_pdf
+import base_casos
 import classificacao
 import config
 import llm_local
@@ -34,9 +37,15 @@ ui.aplicar_estilo()
 
 
 def _assinatura_dados() -> tuple:
-    """Muda quando uma planilha ou confirmação muda -> recarrega o triador."""
-    arqs = sorted(triagem.DADOS_DIR.glob("*")) if triagem.DADOS_DIR.exists() else []
-    return tuple((p.name, p.stat().st_mtime) for p in arqs)
+    """Muda quando a versão ativa do modelo ou uma planilha muda -> recarrega o triador."""
+    arqs = sorted(p for p in triagem.DADOS_DIR.glob("*") if p.suffix.lower() in (".xlsx", ".xlsm", ".csv")) \
+        if triagem.DADOS_DIR.exists() else []
+    try:
+        con = base_casos.conectar()
+        versao = (base_casos.versao_ativa(con), con.execute("SELECT COUNT(*) FROM versoes").fetchone()[0])
+    except Exception:
+        versao = None
+    return (versao, *((p.name, p.stat().st_mtime) for p in arqs))
 
 
 @st.cache_resource(show_spinner="Carregando os casos de referência...")
@@ -57,7 +66,7 @@ def chip(cor: str) -> dict:
 # ------------------------------------------------------------------ estado
 for k, v in {"relato": "", "sugestao": None, "relato_analisado": "", "confirmado": None,
              "cor_escolhida": None, "transcricao": "", "ficha": None, "relato_ficha": "",
-             "polido_novas": None, "idade": None}.items():
+             "polido_novas": None, "idade": None, "texto_pdf": None, "caso_registrado": None}.items():
     st.session_state.setdefault(k, v)
 
 triador, exemplo = obter_triador(_assinatura_dados())
@@ -92,11 +101,13 @@ def carregar_pdf():
     if arq is None:
         return
     try:
-        conv = anamnese_pdf.converter(arq.getvalue())
+        bruto = anamnese_pdf.texto_do_pdf(arq.getvalue())
+        conv = anamnese_pdf.converter(anamnese_pdf.ler_anamnese(bruto))
     except Exception as e:  # PDF corrompido, protegido ou de outro formato
         st.session_state["_erro_pdf"] = f"Não consegui ler o PDF: {e}"
         return
     st.session_state.ficha = conv
+    st.session_state.texto_pdf = bruto      # só em memória: serve para reconhecer o PDF repetido
     st.session_state.relato = st.session_state.relato_ficha = conv.relato
     st.session_state.polido_novas = None
     if conv.idade is not None:
@@ -107,6 +118,7 @@ def carregar_pdf():
 
 def descartar_ficha():
     st.session_state.ficha = None
+    st.session_state.texto_pdf = None
     st.session_state.relato_ficha = ""
     st.session_state.polido_novas = None
 
@@ -245,21 +257,37 @@ with col_sug:
                     st.rerun()
         comentario = st.text_input("Comentário (opcional, sem nome do paciente)",
                                    placeholder="Ex.: troquei porque há trismo importante")
+        quem = st.radio("Quem está confirmando esta cor?", ["Estagiário(a)", "Professor(a)/supervisor(a)"],
+                        horizontal=True, key="quem_confirma",
+                        help="Só a cor confirmada pelo professor/supervisor é usada para treinar a "
+                             "CamIA. A do estagiário fica registrada e aparece para o professor "
+                             "confirmar depois, na aba Base de casos.")
+        papel = "professor" if quem.startswith("Prof") else "estagiario"
         rot = "Confirmar sugestão" if escolhida == s.cor else f"Registrar como {triagem.ROTULO[escolhida]}"
         if st.button(rot, type="primary", icon=":material/check:", disabled=bool(st.session_state.confirmado)):
             conv = st.session_state.ficha
             if conv is not None:
-                triagem.registrar_confirmacao(conv.queixa, s, escolhida, comentario,
-                                              idade=st.session_state.get("idade"), sexo=conv.sexo,
-                                              itens=conv.itens, detalhes=conv.detalhes)
+                cod = triagem.registrar_confirmacao(conv.queixa, s, escolhida, comentario,
+                                                    idade=st.session_state.get("idade"), sexo=conv.sexo,
+                                                    itens=conv.itens, detalhes=conv.detalhes, papel=papel,
+                                                    texto_pdf=st.session_state.texto_pdf)
             else:
-                triagem.registrar_confirmacao(st.session_state.relato_analisado, s, escolhida, comentario,
-                                              idade=st.session_state.get("idade") or None)
+                cod = triagem.registrar_confirmacao(st.session_state.relato_analisado, s, escolhida,
+                                                    comentario, idade=st.session_state.get("idade") or None,
+                                                    papel=papel)
             st.session_state.confirmado = escolhida
+            st.session_state.caso_registrado = (cod, papel)
             st.rerun()
         if st.session_state.confirmado:
-            st.success(f"Registrado como {triagem.ROTULO[st.session_state.confirmado]}. "
-                       "Este caso passa a servir de referência para os próximos.")
+            cod, papel_reg = st.session_state.caso_registrado or ("", "")
+            if papel_reg == "professor":
+                st.success(f"Caso {cod} registrado como {triagem.ROTULO[st.session_state.confirmado]} "
+                           f"pelo professor. Entra no treino no próximo retreino, depois de "
+                           f"{base_casos.CARENCIA_DIAS} dias do atendimento.")
+            else:
+                st.success(f"Caso {cod} registrado como {triagem.ROTULO[st.session_state.confirmado]}. "
+                           "Para servir de treino, o professor precisa confirmar a cor na aba "
+                           "Base de casos.")
 
 ui.md('<div class="cm-aviso" style="margin-top:28px">A cor é uma sugestão para apoiar o '
       'estagiário. Quem decide é o clínico responsável. O fluxo completo de 12 passos continua '

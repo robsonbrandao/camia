@@ -17,8 +17,9 @@ Como a CamIA "aprende" com os casos tabulados, SEM fine-tuning:
   5. Combinação + "na dúvida, a mais grave": se a 2ª cor mais provável for
      mais grave e estiver perto da 1ª, a sugestão sobe para ela.
 
-A saída é uma SUGESTÃO. O clínico confirma ou troca, e a decisão vira um
-novo caso (dados_triagem/confirmacoes.csv), que entra na base na próxima vez.
+A saída é uma SUGESTÃO. O clínico confirma ou troca, e o atendimento vai para
+a base local (base_casos.py). Só a cor dada por professor/supervisor vira
+gabarito, e o caso só entra no modelo num retreino, depois da carência.
 
 Privacidade: as planilhas reais ficam em dados_triagem/ (fora do git).
 Datas de nascimento/atendimento, registro e ID original são descartados na
@@ -29,7 +30,6 @@ leitura; só ficam idade, faixa, sexo, queixa, itens Sim/Não e observações
 from __future__ import annotations
 
 import csv
-import datetime as dt
 import json
 import math
 import re
@@ -214,20 +214,27 @@ def ler_planilha(caminho: Path, origem: str = "") -> list[Caso]:
 
 
 def carregar_casos(incluir_confirmacoes: bool = True) -> tuple[list[Caso], bool]:
-    """Casos reais de dados_triagem/ (xlsx/csv). Sem eles, usa o exemplo
-    fictício. Devolve (casos, e_exemplo)."""
+    """Casos de referência. Com a base local (base_casos.py) e um modelo
+    ativo, são os casos daquela versão: só gabarito do professor, com a
+    carência cumprida e fora do conjunto de teste. Sem base, lê as planilhas
+    de dados_triagem/ e, sem elas, o exemplo fictício. Devolve (casos, e_exemplo)."""
+    try:
+        import base_casos
+        casos = base_casos.casos_do_modelo()
+        if casos:
+            return casos, False
+    except Exception:
+        pass
     casos: list[Caso] = []
     if DADOS_DIR.exists():
         for p in sorted(DADOS_DIR.glob("*")):
-            if p.name.startswith(("~$", ".")) or p == CONFIRMACOES:
+            if p.name.startswith(("~$", ".")) or p.name.startswith("confirmacoes"):
                 continue
             if p.suffix.lower() in (".xlsx", ".xlsm", ".csv"):
                 casos += ler_planilha(p, origem=p.stem)
     exemplo = not casos
     if exemplo and EXEMPLO.exists():
         casos = ler_planilha(EXEMPLO, origem="exemplo")
-    if incluir_confirmacoes and CONFIRMACOES.exists():
-        casos += ler_planilha(CONFIRMACOES, origem="confirmado")
     return casos, exemplo
 
 
@@ -570,34 +577,19 @@ class Triador:
 
 
 # ------------------------------------------------ confirmação do clínico
-CAMPOS_CONF = ["Risco (confirmado)", "Sugestão CamIA", "Idade no atendimento (anos)",
-               "Faixa etária", "Sexo", "1) Queixa principal", *ITENS,
-               "Observações e detalhes da ficha", "Registrado em", "Comentário do clínico"]
-
-
 def registrar_confirmacao(texto: str, sug: Sugestao, cor_final: str, comentario: str = "",
                           idade=None, faixa: str = "", sexo: str = "",
-                          itens: dict | None = None, detalhes: str = "") -> Path:
-    """Grava a decisão do clínico como um novo caso (fica fora do git).
+                          itens: dict | None = None, detalhes: str = "",
+                          papel: str = "estagiario", texto_pdf: str | None = None) -> str:
+    """Grava o atendimento na base local (base_casos.py) e devolve o código do caso.
 
+    A cor só vira gabarito de treino se `papel` for "professor" e, mesmo
+    assim, o caso só entra no modelo no próximo retreino, depois da carência.
     Vindo do PDF da anamnese, `itens` e `detalhes` são os da ficha e `texto`
     é só a queixa; vindo da voz/digitação, os itens são extraídos do texto.
     """
-    DADOS_DIR.mkdir(parents=True, exist_ok=True)
-    novo = not CONFIRMACOES.exists()
-    itens = itens if itens is not None else extrair_itens(texto)
-    idade = idade if idade is not None else extrair_idade(texto)
-    linha = {"Risco (confirmado)": ROTULO[cor_final], "Sugestão CamIA": ROTULO[sug.cor],
-             "Idade no atendimento (anos)": "" if idade is None else int(idade),
-             "Faixa etária": faixa or faixa_de_idade(idade), "Sexo": sexo,
-             "1) Queixa principal": mascarar_datas(texto),
-             **{k: "Sim" if itens.get(k) else "Não" for k in ITENS},
-             "Observações e detalhes da ficha": mascarar_datas(detalhes),
-             "Registrado em": dt.date.today().strftime("%Y-%m"),
-             "Comentário do clínico": comentario.strip()}
-    with open(CONFIRMACOES, "a", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=CAMPOS_CONF)
-        if novo:
-            w.writeheader()
-        w.writerow(linha)
-    return CONFIRMACOES
+    import base_casos
+    return base_casos.registrar_atendimento(
+        queixa=texto, itens=itens, idade=idade, sexo=sexo, detalhes=detalhes,
+        cor_sugerida=sug.cor if sug else None, cor=cor_final, papel=papel,
+        comentario=comentario, texto_pdf=texto_pdf)
