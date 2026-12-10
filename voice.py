@@ -10,14 +10,18 @@ Design de fallback (importante para a PoC):
   • A estruturação é puramente local (sem rede) e conservadora: o que não
     casar com nenhuma seção cai em "outros". Nada é inventado.
 
-Instalação do Whisper (opcional):
-    pip install openai-whisper
-    # requer ffmpeg no sistema (apt-get install ffmpeg / brew install ffmpeg)
+Instalação da voz no Mac (uma vez, dentro da pasta camia):
+    bash instalar_voz.sh
+O que ele faz: instala o ffmpeg pelo Homebrew (brew install ffmpeg), instala
+o openai-whisper no .venv (já está no requirements.txt) e baixa o modelo.
+diagnostico() diz o que falta; a Triagem e a Administração > Sistema mostram.
 """
 
 from __future__ import annotations
 import os
 import re
+import shutil
+from pathlib import Path
 
 # Modelo carregado uma vez (lazy)
 _MODELO = None
@@ -39,12 +43,79 @@ class ModeloIndisponivel(RuntimeError):
     pass
 
 
-def whisper_disponivel() -> bool:
+class FfmpegIndisponivel(WhisperIndisponivel):
+    """Whisper instalado, mas o programa ffmpeg (que lê o áudio) não foi achado."""
+    pass
+
+
+# Onde o Homebrew instala no Mac (Apple Silicon e Intel). Se o Streamlit foi
+# aberto sem esses caminhos no PATH, o ffmpeg instalado não seria achado.
+_PASTAS_BREW = ["/opt/homebrew/bin", "/usr/local/bin"]
+
+
+def achar_ffmpeg() -> str | None:
+    """Caminho do ffmpeg. Se estiver numa pasta do Homebrew fora do PATH,
+    a pasta é acrescentada ao PATH (o Whisper chama 'ffmpeg' pelo nome)."""
+    achado = shutil.which("ffmpeg")
+    if achado:
+        return achado
+    for pasta in _PASTAS_BREW:
+        alvo = Path(pasta) / "ffmpeg"
+        if alvo.exists():
+            os.environ["PATH"] = pasta + os.pathsep + os.environ.get("PATH", "")
+            return str(alvo)
+    return None
+
+
+def _pacote_whisper() -> tuple[bool, str]:
     try:
         import whisper  # noqa: F401
+        return True, ""
+    except Exception as e:      # não instalado, ou instalado com erro (ex.: torch)
+        return False, f"{type(e).__name__}: {e}"
+
+
+def _brew() -> str | None:
+    return shutil.which("brew") or next((str(Path(p) / "brew") for p in _PASTAS_BREW
+                                         if (Path(p) / "brew").exists()), None)
+
+
+def _modelo_em_cache() -> bool:
+    if _MODELO_PATH and os.path.exists(_MODELO_PATH):
         return True
-    except Exception:
-        return False
+    pasta = Path(_DOWNLOAD_DIR or Path.home() / ".cache" / "whisper")
+    return (pasta / f"{_MODELO_NOME}.pt").exists()
+
+
+def diagnostico() -> list[dict]:
+    """O que a transcrição por voz precisa, item por item:
+    [{"item", "ok", "obrigatorio", "detalhe", "como_resolver"}]."""
+    ok_pac, erro_pac = _pacote_whisper()
+    ffmpeg = achar_ffmpeg()
+    brew = _brew()
+    instrucao_ffmpeg = ("No Terminal: brew install ffmpeg" if brew else
+                        "Instale o Homebrew (https://brew.sh: copie o comando da página no Terminal) e "
+                        "depois rode no Terminal: brew install ffmpeg")
+    return [
+        {"item": "Programa ffmpeg (lê o áudio gravado)", "ok": bool(ffmpeg), "obrigatorio": True,
+         "detalhe": ffmpeg or "não encontrado", "como_resolver": instrucao_ffmpeg},
+        {"item": "Pacote openai-whisper (transcreve a fala)", "ok": ok_pac, "obrigatorio": True,
+         "detalhe": "instalado" if ok_pac else erro_pac,
+         "como_resolver": "No Terminal, dentro da pasta camia: source .venv/bin/activate e depois "
+                          "pip install -r requirements.txt"},
+        {"item": f"Modelo de voz '{_MODELO_NOME}' baixado", "ok": _modelo_em_cache(), "obrigatorio": False,
+         "detalhe": "já está no Mac" if _modelo_em_cache() else "será baixado na 1ª transcrição (cerca de 140 MB)",
+         "como_resolver": "Opcional: bash instalar_voz.sh já baixa o modelo antes da apresentação."},
+    ]
+
+
+def faltando() -> list[dict]:
+    """Itens obrigatórios que faltam (lista vazia = voz pronta)."""
+    return [d for d in diagnostico() if d["obrigatorio"] and not d["ok"]]
+
+
+def whisper_disponivel() -> bool:
+    return not faltando()
 
 
 def _carregar_modelo():
@@ -56,8 +127,8 @@ def _carregar_modelo():
         import whisper
     except Exception as e:
         raise WhisperIndisponivel(
-            "Whisper não está instalado. Rode: pip install openai-whisper "
-            "(e instale o ffmpeg no sistema)."
+            "O pacote openai-whisper não está instalado. No Terminal, dentro da pasta camia: "
+            "source .venv/bin/activate e depois pip install -r requirements.txt"
         ) from e
 
     # 1) Caminho explícito para um .pt local -> nunca baixa nada.
@@ -97,6 +168,10 @@ def transcrever(caminho_audio: str, idioma: str = "pt") -> str:
     Levanta WhisperIndisponivel se o pacote faltar, ou ModeloIndisponivel se o
     modelo não puder ser carregado (ex.: erro de SSL no download).
     """
+    if not achar_ffmpeg():
+        raise FfmpegIndisponivel(
+            "O programa ffmpeg não foi encontrado; sem ele o Whisper não consegue ler o áudio. "
+            + next(d["como_resolver"] for d in diagnostico() if d["item"].startswith("Programa ffmpeg")))
     modelo = _carregar_modelo()
     resultado = modelo.transcribe(caminho_audio, language=idioma, fp16=False)
     return (resultado.get("text") or "").strip()

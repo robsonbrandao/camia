@@ -6,6 +6,7 @@ openpyxl>=3.1   # lê a planilha de casos de triagem (.xlsx)
 # LLM e embeddings rodam no Ollama (app separado, open source): https://ollama.com
 #   ollama pull qwen3.5:27b  (64 GB, padrão) | qwen3.5:9b (16 GB) | qwen3.5:4b (8 GB)
 #   ollama pull bge-m3
-# Opcional — captura de voz na anamnese (local):
-# openai-whisper>=20231117   (requer ffmpeg instalado no sistema)
+# Voz -> texto (Whisper, local). Precisa também do programa ffmpeg no Mac:
+#   brew install ffmpeg     (o instalar_mac.sh e o instalar_voz.sh já fazem)
+openai-whisper>=20240930
 pytest>=8.0   # só para os testes (tests/)
