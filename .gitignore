@@ -1,0 +1,19 @@
+# Ambiente
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+.DS_Store
+
+# DADOS — nunca versionar (PDFs internos, CSVs de pacientes, índice, sessões)
+documentos/*
+!documentos/.gitkeep
+casos/*
+!casos/.gitkeep
+indice/
+sessoes/
+base_conhecimento/
+avaliacao/resultado_*.json
+*.pt
