@@ -90,6 +90,9 @@ CREATE TABLE IF NOT EXISTS versao_casos (
     caso_id INTEGER NOT NULL REFERENCES casos(id),
     PRIMARY KEY (versao, caso_id)
 );
+CREATE TABLE IF NOT EXISTS ajustes (
+    chave TEXT PRIMARY KEY, valor TEXT
+);
 CREATE TABLE IF NOT EXISTS eventos (
     quando TEXT NOT NULL, acao TEXT NOT NULL, detalhe TEXT
 );
@@ -135,9 +138,9 @@ def data_realizacao(texto_pdf: str) -> dt.date | None:
         return None
 
 
-def _vai_para_teste(h: str) -> bool:
+def _vai_para_teste(h: str, fracao: float) -> bool:
     """Sorteio fixo pelo hash: o mesmo caso cai sempre no mesmo conjunto."""
-    return int(h[:8], 16) % 1000 < FRACAO_TESTE * 1000
+    return int(h[:8], 16) % 1000 < fracao * 1000
 
 
 def _caso_texto(queixa, detalhes, idade, faixa, sexo, itens: dict) -> str:
@@ -171,6 +174,56 @@ def _evento(con, acao: str, detalhe: str = ""):
     con.execute("INSERT INTO eventos VALUES (?,?,?)", (dt.datetime.now().isoformat(timespec="seconds"), acao, detalhe))
 
 
+# ------------------------------------------------------------------ ajustes
+def ajuste(con, chave: str, padrao=None):
+    r = con.execute("SELECT valor FROM ajustes WHERE chave=?", (chave,)).fetchone()
+    return r[0] if r else padrao
+
+
+def definir_ajuste(con, chave: str, valor):
+    con.execute("INSERT INTO ajustes VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor",
+                (chave, str(valor)))
+    _evento(con, "ajuste", chave if "senha" in chave else f"{chave}={valor}")
+    con.commit()
+
+
+def carencia_dias(con=None) -> int:
+    """Carência em dias: a definida na Administração vale; sem ela, CAMIA_CARENCIA_DIAS."""
+    con = con or conectar()
+    return int(ajuste(con, "carencia_dias", CARENCIA_DIAS))
+
+
+def fracao_teste(con=None) -> float:
+    con = con or conectar()
+    return float(ajuste(con, "fracao_teste", FRACAO_TESTE))
+
+
+def _hash_senha(senha: str, sal: bytes) -> str:
+    return hashlib.pbkdf2_hmac("sha256", senha.encode("utf-8"), sal, 200_000).hex()
+
+
+def senha_definida(con) -> bool:
+    return bool(config._env("CAMIA_ADMIN_SENHA", "")) or ajuste(con, "senha_admin") is not None
+
+
+def definir_senha(con, senha: str):
+    import os
+    sal = os.urandom(16)
+    definir_ajuste(con, "senha_admin", f"{sal.hex()}:{_hash_senha(senha, sal)}")
+
+
+def conferir_senha(con, senha: str) -> bool:
+    import hmac
+    env = config._env("CAMIA_ADMIN_SENHA", "")
+    if env:
+        return hmac.compare_digest(senha, env)
+    guardada = ajuste(con, "senha_admin")
+    if not guardada:
+        return False
+    sal, h = guardada.split(":")
+    return hmac.compare_digest(_hash_senha(senha, bytes.fromhex(sal)), h)
+
+
 def _novo_codigo(con) -> str:
     n = con.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM casos").fetchone()[0]
     return f"C{n:05d}"
@@ -184,7 +237,7 @@ def _inserir(con, *, origem, hash_conteudo, queixa, detalhes, itens, idade, sexo
     faixa = triagem.faixa_de_idade(idade)
     texto = _caso_texto(queixa, detalhes, idade, faixa, sexo, itens)
     if conjunto is None:
-        conjunto = "teste" if _vai_para_teste(hash_conteudo) else "treino"
+        conjunto = "teste" if _vai_para_teste(hash_conteudo, fracao_teste(con)) else "treino"
     agora = hoje().isoformat()
     cur = con.execute(
         """INSERT INTO casos (codigo, origem, hash_conteudo, hash_texto, hash_queixa, queixa, detalhes,
@@ -383,9 +436,10 @@ def versao_ativa(con) -> int | None:
     return r["versao"] if r else None
 
 
-def status(row, ativos: set[int], dia: dt.date | None = None) -> tuple[str, str]:
+def status(row, ativos: set[int], dia: dt.date | None = None, carencia: int | None = None) -> tuple[str, str]:
     """(código, descrição) do estado do caso."""
     dia = dia or hoje()
+    carencia = CARENCIA_DIAS if carencia is None else carencia
     if row["situacao"] == "descartado":
         return "descartado", "Descartado (nunca treina)"
     if row["situacao"] == "suspeito":
@@ -397,15 +451,16 @@ def status(row, ativos: set[int], dia: dt.date | None = None) -> tuple[str, str]
         return "treinado", "Usado no modelo ativo"
     if not tem_gab:
         return "sem_rotulo", "Aguardando cor do professor"
-    libera = liberacao(row)
+    libera = liberacao(row, carencia)
     if libera and libera > dia:
         return "carencia", f"Em carência até {libera.strftime('%d/%m/%Y')}"
     return "elegivel", "Pronto para o próximo treino"
 
 
-def liberacao(row) -> dt.date | None:
+def liberacao(row, carencia: int | None = None) -> dt.date | None:
     base = row["data_atendimento"] or (None if row["origem"] == "planilha" else row["registrado_em"])
-    return dt.date.fromisoformat(base) + dt.timedelta(days=CARENCIA_DIAS) if base else None
+    dias = CARENCIA_DIAS if carencia is None else carencia
+    return dt.date.fromisoformat(base) + dt.timedelta(days=dias) if base else None
 
 
 def ids_da_versao(con, versao: int | None) -> set[int]:
@@ -417,12 +472,13 @@ def ids_da_versao(con, versao: int | None) -> set[int]:
 def listar(con=None) -> list[dict]:
     con = con or conectar()
     ativos = ids_da_versao(con, versao_ativa(con))
+    car = carencia_dias(con)
     uso = {}
     for r in con.execute("SELECT caso_id, MIN(versao) v FROM versao_casos GROUP BY caso_id"):
         uso[r["caso_id"]] = r["v"]
     out = []
     for r in con.execute("SELECT * FROM casos ORDER BY id"):
-        cod, desc = status(r, ativos)
+        cod, desc = status(r, ativos, carencia=car)
         d = dict(r)
         d.update(status=cod, status_desc=desc, primeira_versao=uso.get(r["id"]),
                  itens=json.loads(r["itens"] or "{}"))
@@ -435,7 +491,7 @@ def resumo(con=None) -> dict:
     c = Counter(x["status"] for x in listar(con))
     return {"total": sum(c.values()), **{k: c.get(k, 0) for k in
             ("treinado", "elegivel", "carencia", "sem_rotulo", "teste", "suspeito", "descartado")},
-            "versao_ativa": versao_ativa(con), "carencia_dias": CARENCIA_DIAS}
+            "versao_ativa": versao_ativa(con), "carencia_dias": carencia_dias(con)}
 
 
 def _caso(d: dict) -> triagem.Caso:
@@ -494,6 +550,17 @@ def plano_retreino(con=None) -> dict:
             "aguardando": {k: sum(1 for d in lista if d["status"] == k) for k in ("carencia", "sem_rotulo", "suspeito")}}
 
 
+def simular_retreino(con=None) -> dict:
+    """Prévia do retreino: mede no conjunto de teste o modelo ativo e o que
+    seria a nova versão, SEM gravar nada."""
+    con = con or conectar()
+    p = plano_retreino(con)
+    teste = casos_de_teste(con)
+    antes = avaliar_no_teste([_caso(d) for d in p["base"]], teste)
+    depois = avaliar_no_teste([_caso(d) for d in p["base"] + p["novos"]], teste) if p["novos"] else antes
+    return {"antes": antes, "depois": depois, **p}
+
+
 def retreinar(con=None, descricao: str = "") -> dict:
     """Nova versão = casos do modelo ativo + elegíveis (gabarito do professor,
     carência cumprida, fora do teste). Mede as duas versões no conjunto de teste."""
@@ -507,7 +574,7 @@ def retreinar(con=None, descricao: str = "") -> dict:
     depois = avaliar_no_teste([_caso(d) for d in p["base"] + p["novos"]], teste)
     v = _criar_versao(con, ids, descricao or f"+{len(p['novos'])} casos novos", ativa=True,
                       metricas={"teste_antes": antes, "teste_depois": depois,
-                                "carencia_dias": CARENCIA_DIAS,
+                                "carencia_dias": carencia_dias(con),
                                 "cores": dict(Counter(d["cor"] for d in p["base"] + p["novos"]))})
     con.commit()
     return {"criada": v, "antes": antes, "depois": depois, **p}

@@ -84,8 +84,8 @@ quando três coisas acontecem:
 
 1. **o professor/supervisor deu a cor** (gabarito). A cor do estagiário fica
    registrada, mas não treina;
-2. **passou a carência**: 30 dias entre o atendimento e o treino (mude com
-   `CAMIA_CARENCIA_DIAS`, ex.: `export CAMIA_CARENCIA_DIAS=60`);
+2. **passou a carência**: 30 dias entre o atendimento e o treino (mude na
+   Administração, aba Ajustes);
 3. **alguém mandou retreinar**. Cada retreino cria uma **versão** nova, e dá
    para voltar para qualquer versão anterior.
 
@@ -99,24 +99,37 @@ para o próximo treino* → *usado no modelo ativo*. Fora do fluxo: *teste*,
 *possível repetição* (mesmo texto, ou mesma queixa + idade + sexo de outro caso:
 fica fora até alguém conferir) e *descartado*.
 
-**Pela tela** (`streamlit run app.py`):
+**Pela tela, sem Terminal** (`streamlit run app.py`):
 
-- na triagem, ao confirmar a cor, marque **quem está confirmando**
+- na **Triagem**, ao confirmar a cor, marque **quem está confirmando**
   (Estagiário ou Professor/supervisor). O caso vai para o banco;
-- na barra lateral, a aba **Base de casos** tem tudo: ler a pasta de entrada,
-  dar a cor dos pendentes (o professor marca "Sou professor"), conferir
-  repetições, **Retreinar agora**, ver e **ativar** versões.
+- na barra lateral, **Administração** (pede senha; no primeiro acesso você cria
+  a senha e passa só para quem cuida do treino). Uma aba para cada tarefa:
 
-**Pelo Terminal** (dentro da pasta `camia`, com `source .venv/bin/activate`):
+| Aba | O que faz |
+|---|---|
+| 1 · Importar PDFs | mostra a pasta de entrada; botão **Importar** registra os PDFs e diz quais eram repetidos |
+| 2 · Cor do professor | o professor escolhe a cor de cada caso pendente (sem ver a sugestão da CamIA) |
+| 3 · Treinar | **Ver prévia** (acerto e subtriagem no teste, antes × depois, sem gravar) → **Confirmar** |
+| 4 · Versões | histórico; **Usar esta versão** volta atrás (ou para frente) |
+| 5 · Avaliar | o teste "deixa um de fora" do `avaliar_triagem.py`, com ou sem LLM |
+| 6 · Casos | todos os casos por estado; descartar ou liberar um caso |
+| 7 · Sistema | Ollama ligado? modelos baixados? Whisper? quantos casos no modelo |
+| 8 · Ajustes | dias de carência, % de casos para teste, trocar a senha |
+
+Esqueceu a senha: `python casos.py nova-senha`. Para fixar a senha por
+variável de ambiente: `export CAMIA_ADMIN_SENHA=...`.
+
+**Pelo Terminal** (opcional; dentro da pasta `camia`, com `source .venv/bin/activate`):
 
 ```bash
-# 1. Copie os PDFs novos para dados_triagem/entrada/ (pelo Finder mesmo)
 python casos.py ler-entrada     # registra os PDFs; repetidos não entram de novo
 python casos.py situacao        # quantos casos em cada estado
 python casos.py rotular         # o PROFESSOR digita a cor de cada caso pendente
 python casos.py retreinar       # nova versão com os casos prontos (pergunta antes)
 python casos.py versoes         # histórico e acerto no conjunto de teste
 python casos.py voltar 1        # se a versão nova piorou, volta para a 1
+python casos.py carencia 45     # muda a carência
 python casos.py descartar C00012   # tira um caso do treino para sempre
 python casos.py liberar C00012     # "possível repetição" conferida: não é repetido
 ```
@@ -228,7 +241,7 @@ cobertura ≥ 85%. Ajuste `CAMIA_MIN_SIM` e `CAMIA_TOP_K` olhando os erros.
 ## Arquivos
 
 ```
-app.py            UI Streamlit (abertura → atendimento → relatório + tela da base)
+app.py            menu da tela Streamlit (Triagem e Administração)
 knowledge_base.py 12 passos + ponte para o conector
 kb_connector.py   interface plugável; RAGConnector (padrão) ou LocalJSON (CAMIA_KB=json)
 rag_index.py      leitura de PDFs/CSVs, fatiamento, índice numpy + BM25, busca híbrida
@@ -245,7 +258,7 @@ config.py         todas as configurações
 anamnese_pdf.py   PDF da ficha de anamnese → relato clínico + itens Sim/Não da triagem
 base_casos.py     banco local de casos: repetidos, cor do professor, carência, versões
 casos.py          comandos da base de casos (ler-entrada, rotular, retreinar, voltar...)
-pages/            aba "Base de casos" da tela
+telas/            páginas da tela: Triagem e Administração (app.py é o menu)
 tests/            testes com PDF sintético (python -m pytest tests -q)
 ```
 

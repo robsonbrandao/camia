@@ -166,3 +166,18 @@ def test_confirmacoes_antigas_precisam_do_professor(tmp_path, monkeypatch):
     r = bc.resumo(con)
     assert r["versao_ativa"] is None and r["treinado"] == 0 and r["sem_rotulo"] + r["teste"] == r["total"] > 0
     assert (dados / "confirmacoes_importadas.csv").exists()
+
+
+def test_ajustes_senha_e_previa(base, monkeypatch):
+    assert bc.carencia_dias(base) == 30
+    bc.definir_ajuste(base, "carencia_dias", 0)
+    assert bc.carencia_dias(base) == 0
+    assert not bc.senha_definida(base)
+    bc.definir_senha(base, "segredo123")
+    assert bc.conferir_senha(base, "segredo123") and not bc.conferir_senha(base, "errada")
+    assert "segredo123" not in str(list(base.execute("SELECT * FROM ajustes")))
+    cod = bc.registrar_atendimento(queixa="Dente quebrado ao morder pão, sem dor", itens=None, idade=40,
+                                   sexo="M", cor="azul", papel="professor", con=base)
+    base.execute("UPDATE casos SET conjunto='treino' WHERE codigo=?", (cod,))
+    prev = bc.simular_retreino(base)
+    assert [d["codigo"] for d in prev["novos"]] == [cod] and bc.versao_ativa(base) == 1

@@ -11,9 +11,10 @@ Gerenciar a base de casos da triagem pelo terminal.
     python casos.py voltar 2          volta a usar a versão 2
     python casos.py descartar C00012  tira o caso do treino para sempre
     python casos.py liberar C00012    confirma que um caso "suspeito" não é repetido
+    python casos.py carencia 45       muda a carência para 45 dias
+    python casos.py nova-senha        cria/troca a senha da Administração (esqueceu a senha)
 
-Carência: CAMIA_CARENCIA_DIAS (padrão 30). Ex.: CAMIA_CARENCIA_DIAS=60 python casos.py situacao
-A mesma coisa pela tela: streamlit run app.py -> aba "Base de casos" na barra lateral.
+O mais simples é usar a tela: streamlit run app.py -> "Administracao" na barra lateral.
 """
 
 from __future__ import annotations
@@ -162,6 +163,21 @@ def cmd_liberar(a):
     print(f"{a.codigo} liberado.")
 
 
+def cmd_carencia(a):
+    bc.definir_ajuste(bc.conectar(), "carencia_dias", a.dias)
+    print(f"Carência agora: {a.dias} dias.")
+
+
+def cmd_senha(a):
+    import getpass
+    s1 = getpass.getpass("Nova senha da Administração: ")
+    if len(s1) < 6 or s1 != getpass.getpass("Repita: "):
+        print("Senhas diferentes ou com menos de 6 caracteres. Nada mudou.")
+        sys.exit(1)
+    bc.definir_senha(bc.conectar(), s1)
+    print("Senha definida.")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -186,6 +202,10 @@ def main(argv=None):
     s = sub.add_parser("liberar")
     s.add_argument("codigo")
     s.set_defaults(f=cmd_liberar)
+    s = sub.add_parser("carencia")
+    s.add_argument("dias", type=int)
+    s.set_defaults(f=cmd_carencia)
+    sub.add_parser("nova-senha").set_defaults(f=cmd_senha)
     a = ap.parse_args(argv)
     try:
         a.f(a)
