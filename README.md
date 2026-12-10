@@ -86,6 +86,42 @@ python avaliar_triagem.py --llm --embeddings   # com o LLM local e bge-m3 (Mac)
 Mostra acurácia, acerto até 1 nível, F1 macro, **subtriagem** (cor menos grave
 que a da professora, o erro perigoso), sobretriagem e a matriz de confusão.
 
+### Ficha de anamnese em PDF → texto clínico
+
+Na tela de triagem, **"Ou carregue o PDF da ficha de anamnese"** aceita a
+"Impressão de Anamnese" exportada pelo sistema da FOUSP. O conversor
+(`anamnese_pdf.py`) é determinístico:
+
+1. lê o texto do PDF (pypdf) e reconhece cada pergunta pelo enunciado, não pelo
+   número (que muda entre versões da ficha); as perguntas de detalhe ("Qual(is)?",
+   "Em caso positivo, qual medicamento utiliza?") ficam presas à pergunta anterior;
+2. monta o relato em quatro parágrafos, como o clínico escreve no prontuário:
+   queixa e remédio para dor; gestação, tratamento, alergias, cirurgia,
+   hospitalização, transfusão e doação; antecedentes sistêmicos (o que relata e
+   o que nega); hábitos de vida. Texto livre da ficha vai entre aspas, e item sem
+   resposta aparece como "sem resposta registrada";
+3. envia à triagem os itens Sim/Não **da própria ficha** (não do texto) e, se o
+   relato não foi editado, o texto no mesmo formato dos casos de referência.
+
+**Privacidade.** O PDF é lido só em memória e não é salvo. Nome, RG, CNS,
+registro, datas e dados do operador são descartados; se o nome aparecer no texto
+livre, vira `[nome]`, datas viram `[data]` e números longos `[número]`. Ficam só
+sexo e idade em anos. Nunca coloque PDFs reais no repositório: os testes usam
+`tests/fixtures/anamnese_sintetica.pdf`, gerado com dados inventados por
+`tests/fixtures/gerar_anamnese_sintetica.py`.
+
+**LLM opcional.** O botão "Polir (LLM)" pede ao LLM local só para melhorar a
+redação. Se ele trouxer número que não estava no texto, o polimento é recusado;
+palavras de conteúdo novas são mostradas para o clínico conferir. "Texto da
+ficha" volta ao texto determinístico.
+
+```bash
+python anamnese_pdf.py ficha.pdf          # imprime o relato
+python anamnese_pdf.py ficha.pdf --json   # campos extraídos, itens e texto da triagem
+python anamnese_pdf.py ficha.pdf --llm    # relato polido pelo LLM local
+python -m pytest tests -q                 # testes (PDF sintético)
+```
+
 ## Colocar a base real
 
 ```
@@ -148,6 +184,8 @@ ingest.py         indexação por linha de comando
 avaliar.py        avaliação automática
 gerar_exemplos.py base fictícia para teste
 config.py         todas as configurações
+anamnese_pdf.py   PDF da ficha de anamnese → relato clínico + itens Sim/Não da triagem
+tests/            testes com PDF sintético (python -m pytest tests -q)
 ```
 
 ## Interface

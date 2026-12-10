@@ -8,3 +8,4 @@ openpyxl>=3.1   # lê a planilha de casos de triagem (.xlsx)
 #   ollama pull bge-m3
 # Opcional — captura de voz na anamnese (local):
 # openai-whisper>=20231117   (requer ffmpeg instalado no sistema)
+pytest>=8.0   # só para os testes (tests/)
