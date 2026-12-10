@@ -206,6 +206,8 @@ def painel_notas():
             st.session_state["_ver_base"] = not ver_base
             st.rerun()
 
+        st.caption(f"Interface {ui.VERSAO} · Streamlit {st.__version__}")
+
 
 # --------------------------------------------------------------------------
 # TELA 1 — Abertura

@@ -24,6 +24,8 @@ from pathlib import Path
 
 import streamlit as st
 
+VERSAO = "2.0"  # interface redesenhada (dez/2026); aparece no rodapé da barra lateral
+
 # Paleta (USP: Guia de Identidade Visual 2025)
 USP_AZUL = "#1094AB"        # Pantone 314U
 USP_AZUL_CLARO = "#64C4D2"  # Pantone 310U
@@ -205,6 +207,13 @@ p, li {{ line-height: 1.6; }}
 
 def aplicar_estilo():
     st.markdown(CSS, unsafe_allow_html=True)
+    # O Streamlit lê .streamlit/config.toml (tema, fontes) da pasta ATUAL do
+    # terminal, não da pasta do app.py. Rodar de fora deixa o visual pela metade.
+    pasta_app = Path(__file__).parent.resolve()
+    if Path.cwd().resolve() != pasta_app and not (Path.cwd() / ".streamlit" / "config.toml").exists():
+        st.warning(f"O tema da CamIA não foi carregado porque o app foi iniciado de outra pasta. "
+                   f"Feche e rode: `cd {pasta_app}` e depois `streamlit run app.py`.",
+                   icon=":material/palette:")
 
 
 # ---------------------------------------------------------------- utilidades
