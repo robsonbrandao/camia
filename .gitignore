@@ -17,3 +17,6 @@ sessoes/
 base_conhecimento/
 avaliacao/resultado_*.json
 *.pt
+
+# Persona real (dados pessoais da professora) — só publicar com autorização
+persona/persona_local.json

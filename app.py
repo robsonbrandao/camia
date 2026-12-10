@@ -31,6 +31,7 @@ from rag_index import indice_global, Indice
 from report import gerar_pdf
 import voice
 import ai_text
+import persona
 
 # --------------------------------------------------------------------------
 # Configuração geral
@@ -243,12 +244,13 @@ def painel_notas():
 # --------------------------------------------------------------------------
 def tela_abertura():
     bw1, bw2 = st.columns([5, 1])
-    bw1.markdown(
-        '<div class="camia-bubble">Olá! Sou a <b>CamIA</b> 🦷 Vamos começar com calma. '
-        "Antes do atendimento, preciso de algumas informações. Respire fundo — "
-        "estou aqui para te lembrar de cada passo.</div>",
-        unsafe_allow_html=True,
-    )
+    bw1.markdown(f'<div class="camia-bubble">{persona.saudacao()}</div>',
+                 unsafe_allow_html=True)
+    if persona.apresentacao():
+        with bw1.expander("Quem é a CamIA?"):
+            st.markdown(persona.apresentacao())
+            st.caption("A persona define só o jeito de falar. O conteúdo clínico vem "
+                       "exclusivamente dos documentos internos, sempre com a fonte.")
     if asset_existe("doctors_heart.png"):
         bw2.image(asset("doctors_heart.png"), width=92)
 

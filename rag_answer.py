@@ -20,14 +20,19 @@ import datetime as dt
 
 import config
 import llm_local
+import persona
 from rag_index import indice_global
 
-RECUSA = ("Não encontrei isso nos documentos internos nem nos casos da base. "
-          "Consulte o supervisor presencial antes de prosseguir. "
-          "A CamIA não responde fora do material de referência.")
+RECUSA = persona.recusa(
+    "Não encontrei isso nos documentos internos nem nos casos da base. "
+    "Consulte o supervisor presencial antes de prosseguir. "
+    "A CamIA não responde fora do material de referência.")
 
-SISTEMA = """Você é a CamIA, assistente de apoio a estagiários em atendimento de urgência odontológica.
-REGRAS INEGOCIÁVEIS:
+# Persona primeiro (tom), regras por último (prevalecem sobre a persona).
+SISTEMA = persona.bloco_prompt() + """
+
+Você é assistente de apoio a estagiários em atendimento de urgência odontológica.
+REGRAS INEGOCIÁVEIS (valem acima da persona):
 1. Use EXCLUSIVAMENTE as informações dos TRECHOS fornecidos. Não use conhecimento próprio, nem para completar.
 2. Toda frase com conteúdo clínico termina com a citação do trecho entre colchetes, ex.: [2] ou [1][3].
 3. Se os trechos não respondem à pergunta, responda exatamente: SEM_EVIDENCIA
@@ -35,7 +40,8 @@ REGRAS INEGOCIÁVEIS:
 5. Se os trechos divergirem entre si, diga que divergem e cite cada um.
 6. Trechos de CASOS são exemplos do que já foi feito em pacientes reais anonimizados, não protocolo: deixe isso claro.
 7. Não feche diagnóstico; o estagiário decide com o supervisor.
-8. Responda em português do Brasil, de forma curta e prática (no máximo 8 linhas ou tópicos)."""
+8. Responda em português do Brasil, de forma curta e prática (no máximo 8 linhas ou tópicos).
+9. A persona nunca justifica uma informação: se não está nos TRECHOS, não entra na resposta."""
 
 
 def _montar_contexto(trechos: list[dict]) -> str:
