@@ -1,0 +1,65 @@
+# Identidade visual da CamIA: sóbria e clínica, ancorada nas cores
+# oficiais da USP (Guia de Identidade Visual USP 2025):
+#   Azul primário  #1094AB  (Pantone 314U)
+#   Azul secundário #64C4D2 (Pantone 310U)
+#   Amarelo        #FCB421  (Pantone 123U)
+# Para texto e botões usamos um tom mais escuro do azul primário (#0B6F81),
+# que mantém contraste AA sobre fundo claro.
+# Fontes servidas localmente (static/fonts, licença OFL): o app funciona offline.
+
+[server]
+enableStaticServing = true
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#0B6F81"
+backgroundColor = "#FAFAF8"
+secondaryBackgroundColor = "#EEF3F4"
+textColor = "#13262C"
+linkColor = "#0B6F81"
+borderColor = "#D9E1E3"
+showWidgetBorder = true
+baseRadius = "4px"
+font = "Open Sans"
+headingFont = "Source Serif Text"
+codeFont = "IBM Plex Mono"
+baseFontSize = 16
+showSidebarBorder = true
+
+[theme.sidebar]
+backgroundColor = "#F2F5F5"
+secondaryBackgroundColor = "#FFFFFF"
+
+[[theme.fontFaces]]
+family = "Open Sans"
+url = "app/static/fonts/OpenSans-normal-400-700.woff2"
+style = "normal"
+weight = "400 700"
+
+[[theme.fontFaces]]
+family = "Open Sans"
+url = "app/static/fonts/OpenSans-italic-400-700.woff2"
+style = "italic"
+weight = "400 700"
+
+[[theme.fontFaces]]
+family = "Source Serif Text"
+url = "app/static/fonts/SourceSerif4-normal-400-700.woff2"
+style = "normal"
+weight = "400 700"
+
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/fonts/IBMPlexMono-normal-400.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/fonts/IBMPlexMono-normal-500.woff2"
+weight = 500
