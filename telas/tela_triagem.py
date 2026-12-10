@@ -1,0 +1,308 @@
+"""
+CamIA — triagem de urgência odontológica (tela única).
+
+  1. O relato do paciente entra por voz (Whisper, local), digitado ou pelo
+     PDF da ficha de anamnese (convertido em texto clínico, sem identificação).
+  2. A CamIA sugere a cor de urgência numa caixa destacada, com os sinais
+     que pesaram e os casos parecidos já classificados pela professora.
+  3. O clínico confirma ou troca a cor e diz quem está confirmando. O caso vai
+     para a base local; só a cor do professor/supervisor serve para treinar,
+     e só depois da carência (página "Administração").
+
+Rodar:  streamlit run app.py   (app.py é o menu; esta é a página "Triagem")
+O fluxo antigo de 12 passos continua em:  streamlit run app_fluxo_completo.py
+"""
+
+from __future__ import annotations
+
+import tempfile
+from pathlib import Path
+
+import streamlit as st
+
+import anamnese_pdf
+import base_casos
+import classificacao
+import config
+import llm_local
+import triagem
+import ui
+import voice
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+AVATAR = str(BASE_DIR / "assets" / "camia_avatar.png")
+
+ui.aplicar_estilo()
+
+
+def _assinatura_dados() -> tuple:
+    """Muda quando a versão ativa do modelo ou uma planilha muda -> recarrega o triador."""
+    arqs = sorted(p for p in triagem.DADOS_DIR.glob("*") if p.suffix.lower() in (".xlsx", ".xlsm", ".csv")) \
+        if triagem.DADOS_DIR.exists() else []
+    try:
+        con = base_casos.conectar()
+        versao = (base_casos.versao_ativa(con), con.execute("SELECT COUNT(*) FROM versoes").fetchone()[0])
+    except Exception:
+        versao = None
+    return (versao, *((p.name, p.stat().st_mtime) for p in arqs))
+
+
+@st.cache_resource(show_spinner="Carregando os casos de referência...")
+def obter_triador(_assinatura: tuple):
+    casos, exemplo = triagem.carregar_casos()
+    return triagem.Triador(casos), exemplo
+
+
+@st.cache_data(ttl=30, show_spinner=False)
+def llm_ok() -> bool:
+    return llm_local.disponivel()
+
+
+def chip(cor: str) -> dict:
+    return {**classificacao.nivel_por_cor(cor), "rotulo": triagem.ROTULO[cor]}
+
+
+# ------------------------------------------------------------------ estado
+for k, v in {"relato": "", "sugestao": None, "relato_analisado": "", "confirmado": None,
+             "cor_escolhida": None, "transcricao": "", "ficha": None, "relato_ficha": "",
+             "polido_novas": None, "idade": None, "texto_pdf": None, "caso_registrado": None}.items():
+    st.session_state.setdefault(k, v)
+
+triador, exemplo = obter_triador(_assinatura_dados())
+ui.cabecalho(AVATAR, llm_ok(), config.LLM_MODEL, len(triador.casos),
+             rotulo_base="casos de referência", vazio_base="Sem casos de referência")
+if exemplo:
+    ui.neutro("Usando <b>casos fictícios de exemplo</b>. Coloque a planilha real de casos em "
+              "<code>dados_triagem/</code> (fica fora do git) e recarregue.",
+              rotulo="Base de exemplo")
+
+
+def transcrever(audio):
+    if not voice.whisper_disponivel():
+        st.session_state["_erro_voz"] = ("Transcrição por voz indisponível: instale "
+                                         "`openai-whisper` e o `ffmpeg`. Você pode digitar.")
+        return
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp:
+        tmp.write(audio.getvalue())
+    try:
+        texto = voice.transcrever(tmp.name, idioma="pt")
+        st.session_state.transcricao = texto
+        atual = st.session_state.relato.strip()
+        st.session_state.relato = f"{atual}\n{texto}".strip() if atual else texto
+    except (voice.WhisperIndisponivel, voice.ModeloIndisponivel) as e:
+        st.session_state["_erro_voz"] = str(e)
+
+
+def carregar_pdf():
+    """PDF da anamnese -> relato narrativo na caixa + itens Sim/Não da ficha.
+    O arquivo é lido só em memória: nada do PDF é gravado em disco."""
+    arq = st.session_state.get("pdf_anamnese")
+    if arq is None:
+        return
+    try:
+        bruto = anamnese_pdf.texto_do_pdf(arq.getvalue())
+        conv = anamnese_pdf.converter(anamnese_pdf.ler_anamnese(bruto))
+    except Exception as e:  # PDF corrompido, protegido ou de outro formato
+        st.session_state["_erro_pdf"] = f"Não consegui ler o PDF: {e}"
+        return
+    st.session_state.ficha = conv
+    st.session_state.texto_pdf = bruto      # só em memória: serve para reconhecer o PDF repetido
+    st.session_state.relato = st.session_state.relato_ficha = conv.relato
+    st.session_state.polido_novas = None
+    if conv.idade is not None:
+        st.session_state.idade = conv.idade
+    for aviso in conv.avisos:
+        st.session_state["_erro_pdf"] = aviso
+
+
+def descartar_ficha():
+    st.session_state.ficha = None
+    st.session_state.texto_pdf = None
+    st.session_state.relato_ficha = ""
+    st.session_state.polido_novas = None
+
+
+def polir():
+    try:
+        texto, novas = anamnese_pdf.polir_com_llm(st.session_state.relato)
+    except Exception as e:
+        st.session_state["_erro_pdf"] = f"Polimento recusado, mantive o texto da ficha. {e}"
+        return
+    st.session_state.relato = st.session_state.relato_ficha = texto
+    st.session_state.polido_novas = novas
+
+
+def voltar_texto_ficha():
+    st.session_state.relato = st.session_state.relato_ficha = st.session_state.ficha.relato
+    st.session_state.polido_novas = None
+
+
+def entrada_triagem(texto: str) -> dict:
+    """O que vai para o triador. Com a ficha em PDF, os itens Sim/Não vêm da
+    ficha e, se o relato não foi editado, usa-se o texto no formato dos casos
+    de referência (comparação justa com os casos da professora)."""
+    conv = st.session_state.ficha
+    idade = st.session_state.get("idade")
+    if conv is None:
+        return {"texto": texto, "idade": idade}
+    editado = texto != st.session_state.relato_ficha.strip()
+    return {"texto": texto if editado else conv.texto_triagem, "idade": idade,
+            "itens": conv.itens, "faixa": triagem.faixa_de_idade(idade)}
+
+
+def analisar():
+    texto = st.session_state.relato.strip()
+    if not texto:
+        st.session_state["_erro"] = "Escreva ou dite o relato do paciente primeiro."
+        return
+    st.session_state.sugestao = triador.sugerir(**entrada_triagem(texto))
+    st.session_state.relato_analisado = texto
+    st.session_state.cor_escolhida = st.session_state.sugestao.cor
+    st.session_state.confirmado = None
+    st.session_state.pop("senha_prof", None)      # senha do professor vale para um caso só
+
+
+col_relato, col_sug = st.columns([1.05, 1], gap="large")
+
+# ------------------------------------------------------------- relato
+with col_relato:
+    ui.secao("01", "Relato do paciente", "Fale ou digite")
+    audio = st.audio_input("Gravar a fala do paciente") if hasattr(st, "audio_input") else None
+    if audio is not None:
+        st.button("Transcrever para a caixa de texto", icon=":material/graphic_eq:",
+                  on_click=transcrever, args=(audio,))
+    if st.session_state.get("_erro_voz"):
+        st.warning(st.session_state.pop("_erro_voz"))
+    with st.expander("Ou carregue o PDF da ficha de anamnese", icon=":material/description:",
+                     expanded=st.session_state.ficha is not None):
+        st.file_uploader("Impressão de Anamnese (PDF do sistema)", type=["pdf"],
+                         key="pdf_anamnese", on_change=carregar_pdf,
+                         help="O PDF é lido só em memória e não é salvo. Nome, documentos, "
+                              "datas e prontuário são descartados do texto.")
+        conv = st.session_state.ficha
+        if conv is not None:
+            pos = [k for k, v in conv.itens.items() if v]
+            st.caption("Ficha carregada. Itens positivos que vão para a triagem: "
+                       + (", ".join(pos) if pos else "nenhum") + ".")
+            b1, b2, b3 = st.columns(3)
+            b1.button("Polir (LLM)", on_click=polir, disabled=not llm_ok(),
+                      help="Só melhora a redação; números novos são recusados e palavras "
+                           "novas são mostradas para conferência.")
+            b2.button("Texto da ficha", on_click=voltar_texto_ficha)
+            b3.button("Descartar", on_click=descartar_ficha)
+            if st.session_state.polido_novas:
+                st.warning("Confira: o LLM usou palavras que não estavam no texto da ficha: "
+                           + ", ".join(st.session_state.polido_novas) + ".")
+            elif st.session_state.polido_novas == []:
+                st.caption("Redação polida pelo LLM local, sem palavras novas de conteúdo.")
+    if st.session_state.get("_erro_pdf"):
+        st.warning(st.session_state.pop("_erro_pdf"))
+    st.text_area("Relato (queixa, há quanto tempo, sinais, remédios, doenças, hábitos)",
+                 key="relato", height=320 if st.session_state.ficha is not None else 230,
+                 placeholder="Ex.: Dor no dente de baixo há 3 dias, lateja à noite, tomou dipirona "
+                             "e não passou. Rosto inchado desde ontem. Hipertensa, toma losartana.")
+    c1, c2 = st.columns([1, 2])
+    c1.number_input("Idade (opcional)", min_value=0, max_value=110, step=1, key="idade")
+    c2.write("")
+    c2.button("Classificar urgência", type="primary", icon=":material/arrow_forward:",
+              icon_position="right", use_container_width=True, on_click=analisar)
+    if st.session_state.get("_erro"):
+        st.error(st.session_state.pop("_erro"))
+    if st.session_state.transcricao:
+        with st.expander("Transcrição bruta (auditoria)"):
+            st.text(st.session_state.transcricao)
+
+# ------------------------------------------------------------- sugestão
+with col_sug:
+    ui.secao("02", "Classificação de urgência", "Sugestão para confirmar")
+    s: triagem.Sugestao | None = st.session_state.sugestao
+    if s and st.session_state.relato.strip() != st.session_state.relato_analisado:
+        st.caption("O relato mudou desde a última análise. Clique em Classificar de novo.")
+    if not s:
+        ui.caixa_sugestao(None)
+    else:
+        meta = ""
+        if s.escalado_de:
+            meta = (f"Subiu de {triagem.ROTULO[s.escalado_de]} para {triagem.ROTULO[s.cor]}: "
+                    "na dúvida ou com sinal de alerta, fica a cor mais grave.")
+        ui.caixa_sugestao(classificacao.nivel_por_cor(s.cor), s.confianca, meta)
+        if s.alerta_vermelho:
+            ui.atencao("Sinal de emergência no relato: chame o supervisor <b>agora</b>. "
+                       + "; ".join(ui.esc(x["descricao"]) for x in s.sinais if x["nivel"] == "vermelho") + ".",
+                       rotulo="Emergência")
+        ui.md(f'<p><b>Por quê.</b> {ui.esc(s.justificativa)}</p>')
+        if s.sinais:
+            ui.md('<p style="margin-bottom:4px"><b>Sinais que pesaram</b></p>' + "".join(
+                f'<div class="cm-fonte">• {ui.esc(x["descricao"])} '
+                f'<span style="font-family:var(--mono)">“{ui.esc(x["trecho"])}”</span></div>'
+                for x in s.sinais))
+        if s.similares:
+            ui.md('<p style="margin:14px 0 2px"><b>Casos parecidos e a cor que receberam</b></p>')
+            for v in s.similares:
+                ui.caso_parecido(chip(v["cor"]), v["resumo"], v["sim"])
+        ui.md(f'<div class="cm-fonte"><b>Método:</b> {ui.esc(s.metodo)} · '
+              f'<b>Sinais:</b> {ui.esc(triagem.FONTE_SINAIS[:90])}…</div>')
+
+        # ---------------------------------------------- confirmação do clínico
+        ui.secao("03", "Decisão do clínico", "Confirme ou troque")
+        escolhida = st.session_state.cor_escolhida
+        ui.css_seletor_classificacao(classificacao.NIVEIS, classificacao.nivel_por_cor(escolhida)["codigo"])
+        for n in classificacao.NIVEIS:
+            with st.container(key=f"tri_{n['codigo']}"):
+                rotulo = f"{triagem.ROTULO[n['cor']]} · {n['rotulo']}"
+                if n["cor"] == s.cor:
+                    rotulo += "  (sugestão)"
+                if st.button(rotulo, key=f"b_{n['codigo']}", use_container_width=True):
+                    st.session_state.cor_escolhida = n["cor"]
+                    st.rerun()
+        comentario = st.text_input("Comentário (opcional, sem nome do paciente)",
+                                   placeholder="Ex.: troquei porque há trismo importante")
+        quem = st.radio("Quem está confirmando esta cor?", ["Estagiário(a)", "Professor(a)/supervisor(a)"],
+                        horizontal=True, key="quem_confirma",
+                        help="Só a cor confirmada pelo professor/supervisor é usada para treinar a "
+                             "CamIA. A do estagiário fica registrada e aparece para o professor "
+                             "confirmar depois, na Administração.")
+        papel = "professor" if quem.startswith("Prof") else "estagiario"
+        senha_ok = True
+        if papel == "professor" and not st.session_state.confirmado:
+            con_b = base_casos.conectar()
+            if not base_casos.senha_definida(con_b):
+                st.warning("Para confirmar como professor, primeiro crie a senha na Administração (barra lateral).")
+                senha_ok = False
+            else:
+                senha = st.text_input("Senha do professor/supervisor (a mesma da Administração)",
+                                      type="password", key="senha_prof")
+                senha_ok = bool(senha) and base_casos.conferir_senha(con_b, senha)
+                if senha and not senha_ok:
+                    st.error("Senha incorreta.")
+        rot = "Confirmar sugestão" if escolhida == s.cor else f"Registrar como {triagem.ROTULO[escolhida]}"
+        if st.button(rot, type="primary", icon=":material/check:",
+                     disabled=bool(st.session_state.confirmado) or not senha_ok):
+            conv = st.session_state.ficha
+            if conv is not None:
+                cod = triagem.registrar_confirmacao(conv.queixa, s, escolhida, comentario,
+                                                    idade=st.session_state.get("idade"), sexo=conv.sexo,
+                                                    itens=conv.itens, detalhes=conv.detalhes, papel=papel,
+                                                    texto_pdf=st.session_state.texto_pdf)
+            else:
+                cod = triagem.registrar_confirmacao(st.session_state.relato_analisado, s, escolhida,
+                                                    comentario, idade=st.session_state.get("idade") or None,
+                                                    papel=papel)
+            st.session_state.confirmado = escolhida
+            st.session_state.caso_registrado = (cod, papel)
+            st.session_state.pop("senha_prof", None)
+            st.rerun()
+        if st.session_state.confirmado:
+            cod, papel_reg = st.session_state.caso_registrado or ("", "")
+            if papel_reg == "professor":
+                st.success(f"Caso {cod} registrado como {triagem.ROTULO[st.session_state.confirmado]} "
+                           f"pelo professor. Entra no treino no próximo retreino, depois de "
+                           f"{base_casos.carencia_dias()} dias do atendimento.")
+            else:
+                st.success(f"Caso {cod} registrado como {triagem.ROTULO[st.session_state.confirmado]}. "
+                           "Para servir de treino, o professor precisa confirmar a cor na "
+                           "Administração (barra lateral), aba Cor do professor.")
+
+ui.md('<div class="cm-aviso" style="margin-top:28px">A cor é uma sugestão para apoiar o '
+      'estagiário. Quem decide é o clínico responsável. O fluxo completo de 12 passos continua '
+      'disponível em <code>streamlit run app_fluxo_completo.py</code>.</div>')

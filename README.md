@@ -66,7 +66,8 @@ Como a CamIA aprende com os casos **sem fine-tuning** (`triagem.py`):
 ```
 dados_triagem/            ← fora do git (.gitignore)
   casos.xlsx              ← tabulação (aba "Casos") ou CSV no mesmo formato
-  confirmacoes.csv        ← criado pela tela: decisões dos clínicos
+  base_casos.sqlite       ← criado sozinho: todos os casos, cores, versões do modelo
+  entrada/                ← solte aqui os PDFs de anamnese ainda não usados
 ```
 
 Na leitura são **descartados** data de nascimento, data de atendimento,
@@ -74,6 +75,78 @@ registro e o ID original; ficam idade/faixa, sexo, queixa, itens Sim/Não e
 observações (com datas mascaradas). A coluna de risco é só o gabarito, nunca
 entrada. Sem planilha, a tela usa `exemplos/casos_triagem_exemplo.csv`
 (15 casos **fictícios**).
+
+### Base de casos e retreino (passo a passo)
+
+A CamIA guarda cada caso **uma vez só** num banco local
+(`dados_triagem/base_casos.sqlite`, fora do git) e só aprende com um caso
+quando três coisas acontecem:
+
+1. **o professor/supervisor deu a cor** (gabarito). A cor do estagiário fica
+   registrada, mas não treina;
+2. **passou a carência**: 30 dias entre o atendimento e o treino (mude na
+   Administração, aba Ajustes);
+3. **alguém mandou retreinar**. Cada retreino cria uma **versão** nova, e dá
+   para voltar para qualquer versão anterior.
+
+Os 50 casos da planilha entram sozinhos como **versão 1, já treinados**, na
+primeira vez que a tela ou o comando abre o banco. Cerca de 20% dos casos novos
+vão para um **conjunto de teste** que nunca treina (`CAMIA_FRACAO_TESTE`): é com
+ele que cada retreino mostra se o acerto melhorou ou piorou.
+
+Estados de um caso: *aguardando cor do professor* → *em carência* → *pronto
+para o próximo treino* → *usado no modelo ativo*. Fora do fluxo: *teste*,
+*possível repetição* (mesmo texto, ou mesma queixa + idade + sexo de outro caso:
+fica fora até alguém conferir) e *descartado*.
+
+**Pela tela, sem Terminal** (`streamlit run app.py`):
+
+- na **Triagem**, ao confirmar a cor, marque **quem está confirmando**
+  (Estagiário ou Professor/supervisor). "Professor" pede a senha da
+  Administração a cada caso, para que só o professor dê o gabarito. O caso vai
+  para o banco;
+- na barra lateral, **Administração** (pede senha; no primeiro acesso você cria
+  a senha e passa só para quem cuida do treino). Uma aba para cada tarefa:
+
+| Aba | O que faz |
+|---|---|
+| 1 · Importar PDFs | mostra a pasta de entrada; botão **Importar** registra os PDFs e diz quais eram repetidos |
+| 2 · Cor do professor | o professor escolhe a cor de cada caso pendente (sem ver a sugestão da CamIA) |
+| 3 · Treinar | **Ver prévia** (acerto e subtriagem no teste, antes × depois, sem gravar) → **Confirmar** |
+| 4 · Versões | histórico; **Usar esta versão** volta atrás (ou para frente) |
+| 5 · Avaliar | o teste "deixa um de fora" do `avaliar_triagem.py`, com ou sem LLM |
+| 6 · Casos | todos os casos por estado; descartar ou liberar um caso |
+| 7 · Sistema | Ollama ligado? modelos baixados? Whisper? quantos casos no modelo |
+| 8 · Ajustes | dias de carência, % de casos para teste, trocar a senha |
+
+Esqueceu a senha: `python casos.py nova-senha`. Para fixar a senha por
+variável de ambiente: `export CAMIA_ADMIN_SENHA=...`.
+
+**Pelo Terminal** (opcional; dentro da pasta `camia`, com `source .venv/bin/activate`):
+
+```bash
+python casos.py ler-entrada     # registra os PDFs; repetidos não entram de novo
+python casos.py situacao        # quantos casos em cada estado
+python casos.py rotular         # o PROFESSOR digita a cor de cada caso pendente
+python casos.py retreinar       # nova versão com os casos prontos (pergunta antes)
+python casos.py versoes         # histórico e acerto no conjunto de teste
+python casos.py voltar 1        # se a versão nova piorou, volta para a 1
+python casos.py carencia 45     # muda a carência
+python casos.py descartar C00012   # tira um caso do treino para sempre
+python casos.py liberar C00012     # "possível repetição" conferida: não é repetido
+```
+
+**Como o repetido é detectado.** Pelo **conteúdo** do PDF, não pelo nome do
+arquivo nem pela data de impressão: o mesmo PDF salvo com outro nome, ou
+reimpresso noutro dia, é reconhecido. Os PDFs lidos vão para
+`entrada/lidos/`, os repetidos para `entrada/repetidos/` e os ilegíveis para
+`entrada/com_problema/`. Eles contêm dados do paciente: apague-os quando não
+precisar mais (o banco não depende deles).
+
+**O que fica no banco.** Só o texto **desidentificado** (sem nome, documentos,
+prontuário; datas do texto viram `[data]`), idade, sexo, itens Sim/Não, a cor,
+quem deu a cor e a data do atendimento (só para contar a carência). A tela
+continua lendo o PDF só em memória.
 
 ### Avaliar
 
@@ -170,7 +243,7 @@ cobertura ≥ 85%. Ajuste `CAMIA_MIN_SIM` e `CAMIA_TOP_K` olhando os erros.
 ## Arquivos
 
 ```
-app.py            UI Streamlit (abertura → atendimento → relatório + tela da base)
+app.py            menu da tela Streamlit (Triagem e Administração)
 knowledge_base.py 12 passos + ponte para o conector
 kb_connector.py   interface plugável; RAGConnector (padrão) ou LocalJSON (CAMIA_KB=json)
 rag_index.py      leitura de PDFs/CSVs, fatiamento, índice numpy + BM25, busca híbrida
@@ -185,6 +258,9 @@ avaliar.py        avaliação automática
 gerar_exemplos.py base fictícia para teste
 config.py         todas as configurações
 anamnese_pdf.py   PDF da ficha de anamnese → relato clínico + itens Sim/Não da triagem
+base_casos.py     banco local de casos: repetidos, cor do professor, carência, versões
+casos.py          comandos da base de casos (ler-entrada, rotular, retreinar, voltar...)
+telas/            páginas da tela: Triagem e Administração (app.py é o menu)
 tests/            testes com PDF sintético (python -m pytest tests -q)
 ```
 
