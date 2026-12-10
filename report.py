@@ -17,7 +17,8 @@ import datetime as dt
 def _styles():
     ss = getSampleStyleSheet()
     ss.add(ParagraphStyle(name="CamiaTitle", parent=ss["Title"],
-                          textColor=colors.HexColor("#13262C"), fontSize=20, spaceAfter=4))
+                          textColor=colors.HexColor("#13262C"), fontSize=20, spaceAfter=4,
+                          alignment=0, fontName="Helvetica-Bold"))
     ss.add(ParagraphStyle(name="CamiaH", parent=ss["Heading2"],
                           textColor=colors.HexColor("#0B6F81"), fontSize=12.5, spaceBefore=10))
     ss.add(ParagraphStyle(name="Small", parent=ss["Normal"], fontSize=8.5,
@@ -48,7 +49,7 @@ def gerar_pdf(dados: dict, caminho: str, avatar_path: str | None = None):
     header_cells = []
     if avatar_path:
         try:
-            img = Image(avatar_path, width=22 * mm, height=27 * mm)
+            img = Image(avatar_path, width=16 * mm, height=20 * mm)
             header_cells.append(img)
         except Exception:
             header_cells.append(Paragraph("", ss["Body"]))
@@ -61,7 +62,7 @@ def gerar_pdf(dados: dict, caminho: str, avatar_path: str | None = None):
         Paragraph("Documento de apoio ao aprendizado. Não substitui prontuário "
                   "nem julgamento clínico do supervisor.", ss["Small"]),
     ]
-    t = Table([[header_cells[0], titulo_block]], colWidths=[26 * mm, None])
+    t = Table([[header_cells[0], titulo_block]], colWidths=[20 * mm, 152 * mm])
     t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]))
     story.append(t)
     story.append(Spacer(1, 6))
@@ -76,7 +77,7 @@ def gerar_pdf(dados: dict, caminho: str, avatar_path: str | None = None):
         ["Início", _fmt_dt(dados.get("iniciado_em", ""))],
         ["Encerramento", _fmt_dt(dados.get("encerrado_em", ""))],
     ]
-    ti = Table(ident, colWidths=[42 * mm, None])
+    ti = Table(ident, colWidths=[42 * mm, 130 * mm])
     ti.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#EDF6F8")),
         ("TEXTCOLOR", (0, 0), (0, -1), colors.HexColor("#0B6F81")),
