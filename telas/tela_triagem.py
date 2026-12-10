@@ -159,6 +159,7 @@ def analisar():
     st.session_state.relato_analisado = texto
     st.session_state.cor_escolhida = st.session_state.sugestao.cor
     st.session_state.confirmado = None
+    st.session_state.pop("senha_prof", None)      # senha do professor vale para um caso só
 
 
 col_relato, col_sug = st.columns([1.05, 1], gap="large")
@@ -262,8 +263,21 @@ with col_sug:
                              "CamIA. A do estagiário fica registrada e aparece para o professor "
                              "confirmar depois, na Administração.")
         papel = "professor" if quem.startswith("Prof") else "estagiario"
+        senha_ok = True
+        if papel == "professor" and not st.session_state.confirmado:
+            con_b = base_casos.conectar()
+            if not base_casos.senha_definida(con_b):
+                st.warning("Para confirmar como professor, primeiro crie a senha na Administração (barra lateral).")
+                senha_ok = False
+            else:
+                senha = st.text_input("Senha do professor/supervisor (a mesma da Administração)",
+                                      type="password", key="senha_prof")
+                senha_ok = bool(senha) and base_casos.conferir_senha(con_b, senha)
+                if senha and not senha_ok:
+                    st.error("Senha incorreta.")
         rot = "Confirmar sugestão" if escolhida == s.cor else f"Registrar como {triagem.ROTULO[escolhida]}"
-        if st.button(rot, type="primary", icon=":material/check:", disabled=bool(st.session_state.confirmado)):
+        if st.button(rot, type="primary", icon=":material/check:",
+                     disabled=bool(st.session_state.confirmado) or not senha_ok):
             conv = st.session_state.ficha
             if conv is not None:
                 cod = triagem.registrar_confirmacao(conv.queixa, s, escolhida, comentario,
@@ -276,6 +290,7 @@ with col_sug:
                                                     papel=papel)
             st.session_state.confirmado = escolhida
             st.session_state.caso_registrado = (cod, papel)
+            st.session_state.pop("senha_prof", None)
             st.rerun()
         if st.session_state.confirmado:
             cod, papel_reg = st.session_state.caso_registrado or ("", "")
