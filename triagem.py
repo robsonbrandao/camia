@@ -1,0 +1,587 @@
+"""
+Sugestão de classificação de urgência (5 cores) a partir do relato do paciente.
+
+Como a CamIA "aprende" com os casos tabulados, SEM fine-tuning:
+  1. Sinais de alerta (regra fixa, conhecimento/sinais_alerta.json):
+     um sinal vermelho força Vermelho; um sinal "piso_laranja" não deixa
+     a sugestão ficar abaixo de Laranja. Os casos não têm nenhum Vermelho,
+     então essa cor só pode vir de regra.
+  2. Casos parecidos (kNN): o relato é comparado com cada caso classificado
+     pela professora (TF-IDF local; + embeddings bge-m3 se o Ollama estiver
+     ligado). Os vizinhos votam, ponderados pela similaridade.
+  3. Classificador simples (regressão logística em numpy) sobre os itens
+     Sim/Não da anamnese, faixa etária, sinais e palavras da queixa.
+  4. LLM local (opcional): recebe as definições das cores, os sinais e os
+     casos mais parecidos COM a cor dada pela professora (few-shot) e devolve
+     cor + justificativa em JSON.
+  5. Combinação + "na dúvida, a mais grave": se a 2ª cor mais provável for
+     mais grave e estiver perto da 1ª, a sugestão sobe para ela.
+
+A saída é uma SUGESTÃO. O clínico confirma ou troca, e a decisão vira um
+novo caso (dados_triagem/confirmacoes.csv), que entra na base na próxima vez.
+
+Privacidade: as planilhas reais ficam em dados_triagem/ (fora do git).
+Datas de nascimento/atendimento, registro e ID original são descartados na
+leitura; só ficam idade, faixa, sexo, queixa, itens Sim/Não e observações
+(com datas mascaradas). O repositório traz só exemplos fictícios.
+"""
+
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import json
+import math
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+import config
+import classificacao
+
+# ------------------------------------------------------------------ cores
+CORES = ["vermelho", "laranja", "amarelo", "verde", "azul"]   # do mais grave ao menos
+GRAV = {c: i for i, c in enumerate(CORES)}                     # 0 = mais grave
+ROTULO = {"vermelho": "Vermelho", "laranja": "Laranja", "amarelo": "Amarelo",
+          "verde": "Verde", "azul": "Azul"}
+
+DADOS_DIR = Path(config._env("CAMIA_TRIAGEM_DIR", str(config.BASE_DIR / "dados_triagem")))
+EXEMPLO = config.BASE_DIR / "exemplos" / "casos_triagem_exemplo.csv"
+CONFIRMACOES = DADOS_DIR / "confirmacoes.csv"
+SINAIS_JSON = config.CONHECIMENTO_DIR / "sinais_alerta.json"
+
+# Itens Sim/Não da ficha de anamnese (aba "Casos", colunas K a AH)
+ITENS = [
+    "Toma remédio para dor de dente", "Grávida", "Em tratamento médico", "Cirurgia",
+    "Hipertensão", "Cardiopatia", "Tosse", "Doença respiratória", "Distúrbio renal",
+    "Diabetes", "Desordem da tireoide", "Desmaios", "Doença gástrica",
+    "Epilepsia ou convulsão", "Distúrbio psicológico", "Hemorragia",
+    "Hepatite ou distúrbio hepático", "Tuberculose", "DST",
+    "Perda ou ganho de peso acima de 5 kg", "Outro sintoma", "Tabagismo",
+    "Etilismo", "Drogas ilícitas",
+]
+FAIXAS = ["Criança", "Adolescente", "Adulto", "Idoso"]
+
+
+def norm(t: str) -> str:
+    t = unicodedata.normalize("NFKD", str(t or "").lower())
+    return "".join(c for c in t if not unicodedata.combining(c))
+
+
+_DATA = re.compile(r"\b\d{1,2}/\d{1,2}(/\d{2,4})?\b")
+
+
+def mascarar_datas(t: str) -> str:
+    return _DATA.sub("[data]", t or "")
+
+
+def cor_de(valor) -> str | None:
+    v = norm(valor).strip()
+    for c in CORES:
+        if v.startswith(c):
+            return c
+    return None
+
+
+def faixa_de_idade(idade: float | None) -> str:
+    if idade is None:
+        return ""
+    if idade < 12:
+        return "Criança"
+    if idade < 18:
+        return "Adolescente"
+    if idade < 60:
+        return "Adulto"
+    return "Idoso"
+
+
+# ------------------------------------------------------------------ casos
+@dataclass
+class Caso:
+    id: str
+    cor: str                       # desfecho (gabarito) — nunca é entrada
+    queixa: str
+    sexo: str = ""
+    idade: float | None = None
+    faixa: str = ""
+    itens: dict = field(default_factory=dict)   # item -> bool
+    obs: str = ""
+    origem: str = ""
+
+    def texto(self) -> str:
+        """Relato do caso como o clínico escreveria (sem o desfecho)."""
+        return texto_entrada(self.queixa, self.obs, self.idade, self.faixa, self.sexo,
+                             [k for k, v in self.itens.items() if v])
+
+    def resumo(self, n: int = 160) -> str:
+        q = self.queixa.strip()
+        return q if len(q) <= n else q[:n - 1].rstrip() + "…"
+
+
+def texto_entrada(queixa: str, obs: str = "", idade=None, faixa: str = "", sexo: str = "",
+                  positivos: list[str] | None = None) -> str:
+    partes = []
+    pac = ", ".join(p for p in [faixa, f"{int(idade)} anos" if idade is not None else "",
+                                {"F": "sexo feminino", "M": "sexo masculino"}.get(sexo, "")] if p)
+    if pac:
+        partes.append(f"Paciente: {pac}.")
+    partes.append(f"Queixa: {queixa.strip()}")
+    if positivos:
+        partes.append("Anamnese positiva para: " + ", ".join(positivos) + ".")
+    if obs and norm(obs).strip() not in ("", "nenhuma", "nan"):
+        partes.append(f"Detalhes: {mascarar_datas(obs).strip()}")
+    return "\n".join(partes)
+
+
+def _sim(v) -> bool:
+    return norm(v).strip().startswith("sim")
+
+
+def _num(v):
+    try:
+        return float(str(v).replace(",", "."))
+    except (TypeError, ValueError):
+        return None
+
+
+def _linhas_planilha(caminho: Path) -> list[dict]:
+    if caminho.suffix.lower() in (".xlsx", ".xlsm"):
+        import openpyxl
+        wb = openpyxl.load_workbook(caminho, read_only=True, data_only=True)
+        ws = wb["Casos"] if "Casos" in wb.sheetnames else wb.worksheets[0]
+        linhas = list(ws.iter_rows(values_only=True))
+        if not linhas:
+            return []
+        cab, vistos = [], {}
+        for h in linhas[0]:
+            h = str(h or "").strip()
+            if h in vistos:            # colunas duplicadas (Grávida, Toma remédio) -> ".1"
+                vistos[h] += 1
+                h = f"{h}.{vistos[h]}"
+            else:
+                vistos[h] = 0
+            cab.append(h)
+        return [dict(zip(cab, l)) for l in linhas[1:] if any(x not in (None, "") for x in l)]
+    with open(caminho, encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def _achar(colunas: list[str], *chaves: str, evitar: tuple = ()) -> str | None:
+    for c in colunas:
+        n = norm(c)
+        if all(k in n for k in chaves) and not any(e in n for e in evitar):
+            return c
+    return None
+
+
+def ler_planilha(caminho: Path, origem: str = "") -> list[Caso]:
+    """Lê a tabulação (xlsx da aba Casos ou CSV no mesmo formato).
+    Descarta datas, registro e o ID original; o desfecho vai só para .cor."""
+    linhas = _linhas_planilha(caminho)
+    if not linhas:
+        return []
+    cols = list(linhas[0].keys())
+    c_cor = _achar(cols, "risco") or _achar(cols, "cor") or _achar(cols, "classifica")
+    c_q = _achar(cols, "queixa")
+    c_obs = _achar(cols, "observa")
+    c_sexo = _achar(cols, "sexo")
+    c_idade = _achar(cols, "idade")
+    c_faixa = _achar(cols, "faixa")
+    c_itens = {}
+    for item in ITENS:
+        # Preferir a coluna binária duplicada (".1"), se houver
+        dup = next((c for c in cols if norm(c) == norm(item) + ".1"), None)
+        c_itens[item] = dup or next((c for c in cols if norm(c) == norm(item)), None)
+    casos = []
+    for i, l in enumerate(linhas, 1):
+        cor = cor_de(l.get(c_cor)) if c_cor else None
+        q = str(l.get(c_q) or "").strip() if c_q else ""
+        if not cor or not q:
+            continue
+        idade = _num(l.get(c_idade)) if c_idade else None
+        faixa = str(l.get(c_faixa) or "").strip() if c_faixa else ""
+        casos.append(Caso(
+            id=f"{origem or caminho.stem}#{i:02d}", cor=cor, queixa=mascarar_datas(q),
+            sexo=str(l.get(c_sexo) or "").strip().upper()[:1] if c_sexo else "",
+            idade=idade, faixa=faixa or faixa_de_idade(idade),
+            itens={k: _sim(l.get(c)) if c else False for k, c in c_itens.items()},
+            obs=mascarar_datas(str(l.get(c_obs) or "")) if c_obs else "",
+            origem=origem or caminho.name))
+    return casos
+
+
+def carregar_casos(incluir_confirmacoes: bool = True) -> tuple[list[Caso], bool]:
+    """Casos reais de dados_triagem/ (xlsx/csv). Sem eles, usa o exemplo
+    fictício. Devolve (casos, e_exemplo)."""
+    casos: list[Caso] = []
+    if DADOS_DIR.exists():
+        for p in sorted(DADOS_DIR.glob("*")):
+            if p.name.startswith(("~$", ".")) or p == CONFIRMACOES:
+                continue
+            if p.suffix.lower() in (".xlsx", ".xlsm", ".csv"):
+                casos += ler_planilha(p, origem=p.stem)
+    exemplo = not casos
+    if exemplo and EXEMPLO.exists():
+        casos = ler_planilha(EXEMPLO, origem="exemplo")
+    if incluir_confirmacoes and CONFIRMACOES.exists():
+        casos += ler_planilha(CONFIRMACOES, origem="confirmado")
+    return casos, exemplo
+
+
+# ------------------------------------------------------- sinais (regras fixas)
+_SINAIS = json.loads(SINAIS_JSON.read_text(encoding="utf-8"))
+_REGRAS = [{**r, "_re": [re.compile(p) for p in r["padroes"]]} for r in _SINAIS["regras"]]
+FONTE_SINAIS = _SINAIS["fonte"]
+_NEG = re.compile(r"\b(nao|nega|negou|sem|nunca)\b")
+
+
+def _negado(t: str, ini: int) -> bool:
+    antes = t[max(0, ini - 50):ini]
+    antes = re.split(r"[.,;:|\n]", antes)[-1]      # só a mesma oração
+    return bool(_NEG.search(antes))
+
+
+def detectar_sinais(texto: str) -> list[dict]:
+    t = norm(texto)
+    achados = []
+    for r in _REGRAS:
+        for rx in r["_re"]:
+            m = next((m for m in rx.finditer(t) if not _negado(t, m.start())), None)
+            if m:
+                ini, fim = m.start(), m.end()
+                while ini > 0 and t[ini - 1].isalnum():
+                    ini -= 1
+                while fim < len(t) and t[fim].isalnum():
+                    fim += 1
+                fonte = texto if len(texto) == len(t) else t
+                achados.append({"id": r["id"], "nivel": r["nivel"], "descricao": r["descricao"],
+                                "trecho": fonte[ini:fim]})
+                break
+    return achados
+
+
+# --------------------------------------- itens da anamnese a partir do texto
+_ITENS_RX = {
+    "Toma remédio para dor de dente": r"dipirona|ibuprofeno|paracetamol|nimesulida|novalgina|dorflex|diclofenaco|spidufen|analgesic|anti-?inflamat|tomou (remedio|medica)|toma (remedio|medica)",
+    "Grávida": r"gravida|gestante|gestacao",
+    "Em tratamento médico": r"tratamento medico|acompanhamento medico|em tratamento",
+    "Cirurgia": r"cirurgi|operou|operad|cesar|exodontia",
+    "Hipertensão": r"hipertens|pressao alta|losartana|enalapril|atenolol|anlodipino|hidroclorotiazida",
+    "Cardiopatia": r"cardiopat|cardiac|infarto|enfarto|arritmia|marca-?passo|safena|fibrilacao|\bf\.?a\b",
+    "Tosse": r"\btosse",
+    "Doença respiratória": r"asma|bronquite|rinite|bombinha|respirator|dpoc|sinusite|enfisema",
+    "Distúrbio renal": r"\brena(l|is)\b|\brins?\b|dialise",
+    "Diabetes": r"diabet|insulina|metformina|glifage",
+    "Desordem da tireoide": r"tireoid|tiroxina|puran|hipotireo|hipertireo",
+    "Desmaios": r"desmai|sincope",
+    "Doença gástrica": r"gastri|refluxo|ulcera gastr|omeprazol|pantoprazol",
+    "Epilepsia ou convulsão": r"epilep|convuls",
+    "Distúrbio psicológico": r"ansiedade|depress|psiquiatr|psicolog|autis|bipolar|sertralina|fluoxetina|esquizofren",
+    "Hemorragia": r"hemorragi|anticoagul|xarelto|varfarina|marevan",
+    "Hepatite ou distúrbio hepático": r"hepat|figado|cirrose",
+    "Tuberculose": r"tuberculose",
+    "DST": r"\bdst\b|\bist\b|\bhiv\b|sifilis",
+    "Perda ou ganho de peso acima de 5 kg": r"(perd|ganh|emagrec)\w* .{0,20}(peso|quilos|kg)",
+    "Outro sintoma": r"$^",
+    "Tabagismo": r"\bfum(a|o|ante)\b|cigarr|tabag|narguil",
+    "Etilismo": r"\bbeb(e|o)\b|alcool|etilis|cerveja",
+    "Drogas ilícitas": r"maconha|cocaina|crack|drogas",
+}
+_ITENS_RE = {k: re.compile(v) for k, v in _ITENS_RX.items()}
+
+
+def extrair_itens(texto: str) -> dict:
+    """Marca os itens Sim/Não da anamnese citados no relato (com negação simples)."""
+    t = norm(texto)
+    return {k: any(not _negado(t, m.start()) for m in rx.finditer(t)) for k, rx in _ITENS_RE.items()}
+
+
+_IDADE = re.compile(r"(\d{1,3})\s*(anos|a\b)")
+
+
+def extrair_idade(texto: str) -> float | None:
+    m = _IDADE.search(norm(texto))
+    return float(m.group(1)) if m and 0 < int(m.group(1)) < 110 else None
+
+
+# ------------------------------------------------------------ texto -> vetor
+_TOK = re.compile(r"[a-z0-9]+")
+_STOP = set("""a o as os de da do das dos e em no na nos nas um uma uns umas para pra por com
+sem que se ao aos ou mas mais muito muita ja ha ter tem tinha foi esta esta estava ele ela
+paciente relata refere sente diz dia dias desde quando como sua seu sobre""".split())
+
+
+def termos(texto: str) -> list[str]:
+    toks = [w for w in _TOK.findall(norm(texto)) if len(w) > 2 and w not in _STOP]
+    return [w[:6] for w in toks]          # "radical" simples p/ português
+
+
+class TfIdf:
+    def __init__(self, docs: list[str]):
+        ds = [set(termos(d)) for d in docs]
+        vocab = sorted(set().union(*ds)) if ds else []
+        self.idx = {w: i for i, w in enumerate(vocab)}
+        df = np.zeros(len(vocab))
+        for s in ds:
+            for w in s:
+                df[self.idx[w]] += 1
+        self.idf = np.log((1 + len(docs)) / (1 + df)) + 1
+
+    def __call__(self, textos: list[str]) -> np.ndarray:
+        m = np.zeros((len(textos), len(self.idx)), dtype=np.float32)
+        for i, t in enumerate(textos):
+            for w in termos(t):
+                j = self.idx.get(w)
+                if j is not None:
+                    m[i, j] += 1
+        m = np.log1p(m) * self.idf
+        n = np.linalg.norm(m, axis=1, keepdims=True)
+        n[n == 0] = 1
+        return m / n
+
+
+# ----------------------------------------------------------- classificadores
+def _feat_estrut(itens: dict, idade, faixa: str, sinais: list[dict]) -> np.ndarray:
+    v = [1.0 if itens.get(k) else 0.0 for k in ITENS]
+    fx = faixa or faixa_de_idade(idade)
+    v += [1.0 if fx == f else 0.0 for f in FAIXAS]
+    v += [min(idade or 40, 90) / 90]
+    ids = {s["id"] for s in sinais}
+    v += [1.0 if r["id"] in ids else 0.0 for r in _REGRAS]
+    return np.array(v, dtype=np.float32)
+
+
+def _softmax(z):
+    z = z - z.max(axis=1, keepdims=True)
+    e = np.exp(z)
+    return e / e.sum(axis=1, keepdims=True)
+
+
+class Logistica:
+    """Regressão logística multinomial com L2 (gradiente), só numpy."""
+
+    def __init__(self, l2: float = 1.0, iters: int = 400, lr: float = 0.5):
+        self.l2, self.iters, self.lr = l2, iters, lr
+
+    def fit(self, X, y, k):
+        n, d = X.shape
+        self.W = np.zeros((d, k)); self.b = np.zeros(k)
+        Y = np.eye(k)[y]
+        # prior das classes no viés (ajuda quando a classe não aparece)
+        self.b = np.log((Y.sum(0) + 0.5) / (n + 0.5 * k))
+        for _ in range(self.iters):
+            P = _softmax(X @ self.W + self.b)
+            G = P - Y
+            self.W -= self.lr * (X.T @ G / n + self.l2 * self.W / n)
+            self.b -= self.lr * G.mean(0)
+        return self
+
+    def proba(self, X):
+        return _softmax(X @ self.W + self.b)
+
+
+@dataclass
+class Sugestao:
+    cor: str
+    probs: dict
+    confianca: str
+    sinais: list
+    alerta_vermelho: bool
+    similares: list
+    justificativa: str
+    metodo: str
+    escalado_de: str | None = None
+    cor_modelo: str | None = None
+    itens: dict = field(default_factory=dict)
+
+    def nivel(self) -> dict:
+        return classificacao.nivel_por_cor(self.cor)
+
+    def como_dict(self) -> dict:
+        return {k: v for k, v in self.__dict__.items()}
+
+
+class Triador:
+    def __init__(self, casos: list[Caso], k: int = 7, peso_knn: float = 0.5,
+                 margem: float = 0.10, usar_embeddings: bool | None = None,
+                 usar_llm: bool | None = None):
+        self.casos = casos
+        self.k, self.peso_knn, self.margem = k, peso_knn, margem
+        self.textos = [c.texto() for c in casos]
+        self.y = np.array([GRAV[c.cor] for c in casos])
+        self.tfidf = TfIdf(self.textos)
+        self.M = self.tfidf(self.textos)
+        self.Mq = TfIdf([c.queixa for c in casos])
+        Xs = np.stack([_feat_estrut(c.itens, c.idade, c.faixa, detectar_sinais(t))
+                       for c, t in zip(casos, self.textos)])
+        Xq = self.Mq([c.queixa for c in casos])
+        self.log = Logistica().fit(np.hstack([Xs, Xq]), self.y, len(CORES))
+        self.emb = None
+        self.E = None
+        if usar_embeddings is None:
+            usar_embeddings = config.EMBED_BACKEND != "hash"
+        if usar_embeddings:
+            try:
+                import embeddings
+                self.emb = embeddings.obter_embedder()
+                self.E = self.emb.embed(self.textos)
+            except Exception:
+                self.emb, self.E = None, None
+        self.usar_llm = usar_llm
+
+    # -------------------------------------------------- casos parecidos
+    def similaridades(self, texto: str) -> np.ndarray:
+        s = (self.M @ self.tfidf([texto])[0])
+        if self.E is not None:
+            try:
+                e = self.emb.embed([texto])[0]
+                s = 0.4 * s + 0.6 * (self.E @ e)
+            except Exception:
+                pass
+        return s
+
+    def knn(self, sims: np.ndarray, excluir: int | None = None):
+        ordem = [i for i in np.argsort(-sims) if i != excluir][: self.k]
+        p = np.full(len(CORES), 1e-3)
+        for i in ordem:
+            p[self.y[i]] += max(sims[i], 0) + 1e-3
+        return p / p.sum(), ordem
+
+    # -------------------------------------------------- previsão
+    def sugerir(self, texto: str, idade=None, faixa: str = "", itens: dict | None = None,
+                excluir: int | None = None, llm: bool | None = None) -> Sugestao:
+        sinais = detectar_sinais(texto)
+        if itens is None:
+            itens = extrair_itens(texto)
+        if idade is None:
+            idade = extrair_idade(texto)
+        sims = self.similaridades(texto)
+        p_knn, viz = self.knn(sims, excluir)
+        xs = _feat_estrut(itens, idade, faixa, sinais)
+        xq = self.Mq([texto])[0]
+        p_log = self.log.proba(np.hstack([xs, xq])[None, :])[0]
+        p = self.peso_knn * p_knn + (1 - self.peso_knn) * p_log
+        metodo = "casos parecidos + classificador"
+
+        justificativa = ""
+        usar_llm = self.usar_llm if llm is None else llm
+        if usar_llm is None:
+            import llm_local
+            usar_llm = llm_local.disponivel()
+        if usar_llm:
+            r = self._llm(texto, sinais, viz, sims)
+            if r:
+                one = np.full(len(CORES), 0.02)
+                one[GRAV[r["cor"]]] = 1.0
+                p = 0.5 * p + 0.5 * one / one.sum()
+                justificativa = r.get("justificativa", "")
+                metodo = "LLM local (few-shot com casos parecidos) + casos + classificador"
+
+        p = p / p.sum()
+        ordem = list(np.argsort(-p))
+        cor = CORES[ordem[0]]
+        cor_modelo = cor
+        escalado_de = None
+        # Na dúvida, a mais grave: 2ª opção mais grave e próxima da 1ª
+        seg = ordem[1]
+        if seg < ordem[0] and p[ordem[0]] - p[seg] <= self.margem:
+            escalado_de, cor = cor, CORES[seg]
+        # Regras fixas
+        if any(s["nivel"] == "vermelho" for s in sinais):
+            if cor != "vermelho":
+                escalado_de = escalado_de or cor
+            cor = "vermelho"
+        elif any(s["nivel"] == "piso_laranja" for s in sinais) and GRAV[cor] > GRAV["laranja"]:
+            escalado_de = escalado_de or cor
+            cor = "laranja"
+
+        top = float(p.max())
+        confianca = "alta" if top >= 0.6 else ("média" if top >= 0.4 else "baixa")
+        similares = [{"id": self.casos[i].id, "cor": self.casos[i].cor,
+                      "resumo": self.casos[i].resumo(), "sim": round(float(sims[i]), 2),
+                      "origem": self.casos[i].origem} for i in viz[:3]]
+        if not justificativa:
+            justificativa = self._justificar(cor, sinais, itens, similares)
+        return Sugestao(cor=cor, probs={CORES[i]: round(float(p[i]), 3) for i in range(len(CORES))},
+                        confianca=confianca, sinais=sinais,
+                        alerta_vermelho=any(s["nivel"] == "vermelho" for s in sinais),
+                        similares=similares, justificativa=justificativa, metodo=metodo,
+                        escalado_de=escalado_de, cor_modelo=cor_modelo,
+                        itens={k: v for k, v in itens.items() if v})
+
+    def _justificar(self, cor, sinais, itens, similares) -> str:
+        partes = []
+        if sinais:
+            partes.append("Sinais no relato: " + "; ".join(s["descricao"].lower() for s in sinais) + ".")
+        pos = [k for k, v in itens.items() if v]
+        if pos:
+            partes.append("Anamnese: " + ", ".join(pos) + ".")
+        if similares:
+            contagem = {}
+            for s in similares:
+                contagem[s["cor"]] = contagem.get(s["cor"], 0) + 1
+            partes.append("Casos mais parecidos: " + ", ".join(
+                f"{n} {ROTULO[c]}" for c, n in sorted(contagem.items(), key=lambda x: GRAV[x[0]])) + ".")
+        return " ".join(partes) or "Pouca informação no relato; confirme com o supervisor."
+
+    # -------------------------------------------------- LLM local few-shot
+    def _llm(self, texto, sinais, viz, sims, n_exemplos: int = 8) -> dict | None:
+        import llm_local
+        defs = "\n".join(f"- {ROTULO[n['cor']]}: {n['definicao']}" for n in classificacao.NIVEIS)
+        exemplos = "\n\n".join(
+            f"[Caso {j+1}] Cor dada pela professora: {ROTULO[self.casos[i].cor]}\n{self.textos[i]}"
+            for j, i in enumerate(viz[:n_exemplos]))
+        sin = "; ".join(s["descricao"] for s in sinais) or "nenhum detectado automaticamente"
+        sistema = (
+            "Você ajuda estagiários de odontologia a classificar a urgência de pacientes no "
+            "pronto-atendimento em 5 cores. Use SOMENTE as definições e os casos de referência "
+            "abaixo (classificados pela professora responsável). Não invente fatos que não estão "
+            "no relato. Na dúvida entre duas cores, escolha a mais grave. Responda só com JSON: "
+            '{"cor": "vermelho|laranja|amarelo|verde|azul", "sinais": ["..."], '
+            '"justificativa": "1 a 3 frases citando o relato e os casos parecidos"}')
+        usuario = (f"Definições das cores:\n{defs}\n\nCasos de referência parecidos:\n{exemplos}\n\n"
+                   f"Sinais de alerta detectados por regra: {sin}\n\n"
+                   f"Relato do paciente a classificar:\n{texto}\n\nJSON:")
+        try:
+            resp = llm_local.chat(sistema, usuario, max_tokens=400)
+            m = re.search(r"\{.*\}", resp, re.S)
+            d = json.loads(m.group(0)) if m else {}
+            c = cor_de(d.get("cor", ""))
+            if not c:
+                return None
+            return {"cor": c, "justificativa": str(d.get("justificativa", "")).strip(),
+                    "sinais": d.get("sinais", [])}
+        except Exception:
+            return None
+
+
+# ------------------------------------------------ confirmação do clínico
+CAMPOS_CONF = ["Risco (confirmado)", "Sugestão CamIA", "Idade no atendimento (anos)",
+               "Faixa etária", "Sexo", "1) Queixa principal", *ITENS,
+               "Observações e detalhes da ficha", "Registrado em", "Comentário do clínico"]
+
+
+def registrar_confirmacao(texto: str, sug: Sugestao, cor_final: str, comentario: str = "",
+                          idade=None, faixa: str = "", sexo: str = "") -> Path:
+    """Grava a decisão do clínico como um novo caso (fica fora do git)."""
+    DADOS_DIR.mkdir(parents=True, exist_ok=True)
+    novo = not CONFIRMACOES.exists()
+    itens = extrair_itens(texto)
+    idade = idade if idade is not None else extrair_idade(texto)
+    linha = {"Risco (confirmado)": ROTULO[cor_final], "Sugestão CamIA": ROTULO[sug.cor],
+             "Idade no atendimento (anos)": "" if idade is None else int(idade),
+             "Faixa etária": faixa or faixa_de_idade(idade), "Sexo": sexo,
+             "1) Queixa principal": mascarar_datas(texto),
+             **{k: "Sim" if itens.get(k) else "Não" for k in ITENS},
+             "Observações e detalhes da ficha": "",
+             "Registrado em": dt.date.today().strftime("%Y-%m"),
+             "Comentário do clínico": comentario.strip()}
+    with open(CONFIRMACOES, "a", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=CAMPOS_CONF)
+        if novo:
+            w.writeheader()
+        w.writerow(linha)
+    return CONFIRMACOES
