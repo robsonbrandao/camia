@@ -83,8 +83,110 @@ for c, (rot, k) in zip(cols, [("No modelo ativo", "treinado"), ("Prontos p/ trei
 st.caption(f"Modelo ativo: **versão {r['versao_ativa'] or '—'}** · carência: **{r['carencia_dias']} dias** · "
            f"total de casos: {r['total']} · descartados: {r['descartado']}")
 
-abas = st.tabs(["1 · Importar PDFs", "2 · Cor do professor", "3 · Treinar", "4 · Versões",
+abas = st.tabs(["Painel", "1 · Importar PDFs", "2 · Cor do professor", "3 · Treinar", "4 · Versões",
                 "5 · Avaliar", "6 · Casos", "7 · Sistema", "8 · Ajustes"])
+painel, abas = abas[0], abas[1:]
+
+# ------------------------------------------------------------ painel
+ENTRADAS = {"so_texto": "Só o relato (voz ou digitação)", "ficha": "Ficha de anamnese (PDF)"}
+METRICAS = [("acuracia", "Acerto", "#0B6F81", []), ("ate_1_nivel", "Até 1 nível", "#64C4D2", []),
+            ("subtriagem", "Subtriagem", "#13262C", []),
+            ("sobretriagem", "Sobretriagem", "#8A9A9E", [5, 4])]
+
+
+def config_avaliacao(h: dict) -> str:
+    if h["tipo"] == "teste_fixo":
+        return "Conjunto de teste fixo (sem LLM)"
+    motor = "LLM + embeddings" if h["llm"] and h["embeddings"] else (
+        "LLM" if h["llm"] else ("embeddings, sem LLM" if h["embeddings"] else "sem LLM"))
+    return f"{ENTRADAS.get(h['entrada'], h['entrada'])} · {motor}"
+
+
+with painel:
+    import altair as alt
+
+    hist = bc.historico(con)
+    st.write("Como a CamIA está se saindo a cada versão do modelo. **Acerto**: mesma cor da professora. "
+             "**Subtriagem**: sugeriu cor *menos* grave (o erro perigoso, quanto menor melhor). "
+             "**Sobretriagem**: sugeriu cor mais grave (custa fila, não põe o paciente em risco).")
+    if not hist:
+        st.info("Ainda não há avaliações gravadas. Rode uma na aba **5 · Avaliar**: o resultado aparece aqui.")
+    else:
+        df = pd.DataFrame(hist)
+        df["config"] = [config_avaliacao(h) for h in hist]
+        opcoes = list(dict.fromkeys(df.sort_values("acuracia", ascending=False)["config"]))
+        escolha = st.selectbox("Tipo de avaliação", opcoes,
+                               help="Compare versões sempre com o mesmo tipo de avaliação.")
+        sel = df[df["config"] == escolha].sort_values(["versao", "quando"]).groupby("versao").tail(1)
+        ult = sel.iloc[-1]
+        ant = sel.iloc[-2] if len(sel) > 1 else None
+        cols = st.columns(4)
+        for col, (k, rot, _cor, _d) in zip(cols, METRICAS):
+            val = ult[k]
+            delta = None
+            if ant is not None and pd.notna(val) and pd.notna(ant[k]):
+                delta = f"{(val - ant[k]) * 100:+.0f} pontos vs versão {int(ant['versao'])}"
+            col.metric(f"{rot} · versão {int(ult['versao'])}", pct(val) if pd.notna(val) else "—", delta,
+                       delta_color="inverse" if k in ("subtriagem", "sobretriagem") else "normal")
+        if pd.notna(ult.get("base_mais_comum")):
+            st.caption(f"Referência: chutar sempre a cor mais comum acertaria {pct(ult['base_mais_comum'])}. "
+                       f"Avaliado em {int(ult['n'])} casos · {ult['origem']}"
+                       + (f" · {ult['nota']}" if ult.get("nota") else ""))
+        longo = sel.melt(id_vars=["versao"], value_vars=[m[0] for m in METRICAS],
+                         var_name="m", value_name="valor").dropna()
+        nomes = {m[0]: m[1] for m in METRICAS}
+        longo["Métrica"] = longo["m"].map(nomes)
+        longo["Versão"] = longo["versao"].astype(int).astype(str)
+        escala = alt.Scale(domain=[m[1] for m in METRICAS], range=[m[2] for m in METRICAS])
+        base = alt.Chart(longo).encode(
+            x=alt.X("Versão:O", title="Versão do modelo", axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("valor:Q", title=None, scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%")),
+            color=alt.Color("Métrica:N", scale=escala, legend=alt.Legend(orient="bottom", title=None)),
+            strokeDash=alt.StrokeDash("Métrica:N", scale=alt.Scale(
+                domain=[m[1] for m in METRICAS], range=[m[3] for m in METRICAS]), legend=None),
+            tooltip=["Versão", "Métrica", alt.Tooltip("valor:Q", format=".0%")])
+        graf = base.mark_line(strokeWidth=2.5) + base.mark_point(size=80, filled=True)
+        rotulos = base.mark_text(dx=10, align="left", fontSize=12).encode(text=alt.Text("valor:Q", format=".0%"))
+        st.altair_chart((graf + rotulos).properties(height=320), use_container_width=True)
+        if len(sel) == 1:
+            st.caption("Só uma versão até agora. A cada retreino (aba 3), rode a avaliação de novo para o "
+                       "gráfico mostrar a evolução.")
+        st.caption("Cada versão é avaliada nos próprios casos (deixa um de fora). O conjunto de teste fixo, que "
+                   "nunca treina, é a comparação mais justa entre versões quando tiver casos suficientes.")
+        # O que cada peça acrescenta, na versão mais recente avaliada (mesma entrada)
+        vmax = int(ult["versao"])
+        mesma = df[(df["versao"] == vmax) & (df["tipo"] == "loo") & (df["entrada"] == ult["entrada"])]
+        mesma = mesma.sort_values("quando").groupby("config").tail(1)
+        if len(mesma) > 1 or (len(mesma) == 1 and pd.notna(mesma.iloc[0]["base_mais_comum"])):
+            barras = [{"Configuração": "Chutar sempre a cor mais comum", "Métrica": "Acerto",
+                       "valor": float(mesma["base_mais_comum"].dropna().iloc[0])}] \
+                if mesma["base_mais_comum"].notna().any() else []
+            for _, h in mesma.sort_values("acuracia").iterrows():
+                nome = h["config"].split(" · ", 1)[-1].replace("sem LLM", "CamIA sem LLM").replace(
+                    "LLM + embeddings", "CamIA com LLM + embeddings")
+                barras += [{"Configuração": nome, "Métrica": "Acerto", "valor": h["acuracia"]},
+                           {"Configuração": nome, "Métrica": "Subtriagem", "valor": h["subtriagem"]}]
+            st.markdown(f"**O que cada parte acrescenta** · versão {vmax}, "
+                        f"{ENTRADAS.get(ult['entrada'], ult['entrada']).lower()}")
+            bdf = pd.DataFrame(barras)
+            ordem = list(dict.fromkeys(bdf["Configuração"]))
+            bb = alt.Chart(bdf).encode(
+                y=alt.Y("Configuração:N", sort=ordem, title=None, axis=alt.Axis(labelLimit=260)),
+                x=alt.X("valor:Q", title=None, scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%")),
+                yOffset="Métrica:N",
+                color=alt.Color("Métrica:N", scale=alt.Scale(domain=["Acerto", "Subtriagem"],
+                                                             range=["#0B6F81", "#13262C"]),
+                                legend=alt.Legend(orient="bottom", title=None)),
+                tooltip=["Configuração", "Métrica", alt.Tooltip("valor:Q", format=".0%")])
+            st.altair_chart((bb.mark_bar(height=14) + bb.mark_text(dx=6, align="left", fontSize=12).encode(
+                text=alt.Text("valor:Q", format=".0%"))).properties(height=60 + 46 * len(ordem)),
+                use_container_width=True)
+        with st.expander("Todas as avaliações gravadas"):
+            st.dataframe(pd.DataFrame([{
+                "Quando": (h["quando"] or "").replace("T", " "), "Versão": h["versao"], "Tipo": config_avaliacao(h),
+                "Casos": h["n"], "Acerto": pct(h["acuracia"]), "Até 1 nível": pct(h["ate_1_nivel"]),
+                "Subtriagem": pct(h["subtriagem"]), "Sobretriagem": pct(h["sobretriagem"]),
+                "Origem": h["origem"]} for h in reversed(hist)]), hide_index=True, use_container_width=True)
 
 # ------------------------------------------------------------ 1 importar
 with abas[0]:
@@ -216,6 +318,9 @@ with abas[4]:
             y, preds, _det = av.avaliar(casos, entrada, usar_llm, usar_emb)
         nomes = {"sempre_mais_comum": "Chutar sempre a cor mais comum", "knn": "Só casos parecidos",
                  "classificador": "Só classificador", "combinado": "Combinado", "final": "CamIA (sugestão final)"}
+        metodos = {k: av.metricas(y, pr) for k, pr in preds.items()}
+        av.gravar_no_painel(metodos, entrada, usar_llm, usar_emb, origem="tela")
+        st.session_state.msg_aval = "Resultado gravado no Painel (primeira aba)."
         st.session_state.aval = pd.DataFrame([{
             "Método": nomes[k], **{rot: pct(av.metricas(y, pr)[m]) for rot, m in
                                    (("Acerto", "acuracia"), ("Até 1 nível", "ate_1_nivel"),
@@ -223,6 +328,8 @@ with abas[4]:
             for k, pr in preds.items()])
     if st.session_state.get("aval") is not None:
         st.dataframe(st.session_state.aval, hide_index=True, use_container_width=True)
+        if st.session_state.get("msg_aval"):
+            st.caption(st.session_state.msg_aval)
     teste = bc.casos_de_teste(con)
     if teste:
         st.write(f"Conjunto de teste (nunca treinou): {metr(bc.avaliar_no_teste(bc.casos_do_modelo(con), teste))}.")
@@ -289,12 +396,18 @@ with abas[7]:
     with st.form("ajustes"):
         dias = st.number_input("Carência: dias entre o atendimento e a entrada no treino", 0, 365,
                                bc.carencia_dias(con), step=1)
+        nome_prof = st.text_input("Nome da professora responsável pela validação (aparece só neste Mac)",
+                                  bc.ajuste(con, "nome_professora", "") or "",
+                                  placeholder="Ex.: Profa. Fulana",
+                                  help="Mostrado no aviso 'a validar' dos próximos passos e no PDF exportado. "
+                                       "Fica no banco local, nunca no GitHub.")
         frac = st.slider("Parte dos casos novos reservada para TESTE (nunca treina)", 0, 50,
                          int(round(bc.fracao_teste(con) * 100)), step=5, format="%d%%",
                          help="Vale para os casos que entrarem daqui para frente.")
         if st.form_submit_button("Salvar ajustes", type="primary"):
             bc.definir_ajuste(con, "carencia_dias", int(dias))
             bc.definir_ajuste(con, "fracao_teste", frac / 100)
+            bc.definir_ajuste(con, "nome_professora", nome_prof.strip())
             st.success("Ajustes salvos.")
             st.rerun()
     if not config._env("CAMIA_ADMIN_SENHA", ""):

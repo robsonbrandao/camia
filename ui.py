@@ -209,6 +209,31 @@ p, li {{ line-height: 1.6; }}
 .cm-viz {{ display:grid; grid-template-columns: 120px 1fr 52px; gap:10px; padding:9px 0; border-bottom:1px solid var(--linha-2); align-items:start; }}
 .cm-viz .s {{ font-family:var(--mono); font-size:.78rem; color:var(--tinta-3); text-align:right; }}
 .cm-viz .r {{ font-size:.92rem; color:var(--tinta); }}
+/* Relato grifado: o que pesou na cor (sem cores de triagem; alerta = tinta escura) */
+.cm-grifo {{ background:var(--superficie); border:1px solid var(--linha); padding:14px 16px; line-height:1.75;
+  font-size:.97rem; color:var(--tinta); }}
+.cm-grifo mark {{ padding:1px 2px; color:var(--tinta); background:none; }}
+.cm-grifo mark.g-alerta {{ font-weight:700; border-bottom:3px solid var(--tinta); background:#E9EEEF; }}
+.cm-grifo mark.g-atencao {{ font-weight:600; border-bottom:2px solid var(--tinta-2); }}
+.cm-grifo mark.g-anamnese {{ background:var(--azul-bg); border-bottom:1px solid var(--azul-claro); }}
+.cm-grifo mark.g-palavra {{ border-bottom:2px dotted var(--azul-texto); }}
+.cm-grifo mark.g-negado {{ color:var(--tinta-3); text-decoration:line-through; }}
+.cm-legenda {{ font-size:.78rem; color:var(--tinta-3); margin:6px 0 14px; display:flex; flex-wrap:wrap; gap:4px 16px; }}
+.cm-legenda mark {{ color:var(--tinta-2); background:none; padding:0 2px; }}
+.cm-legenda mark.g-alerta {{ font-weight:700; border-bottom:3px solid var(--tinta); background:#E9EEEF; }}
+.cm-legenda mark.g-atencao {{ font-weight:600; border-bottom:2px solid var(--tinta-2); }}
+.cm-legenda mark.g-anamnese {{ background:var(--azul-bg); border-bottom:1px solid var(--azul-claro); }}
+.cm-legenda mark.g-palavra {{ border-bottom:2px dotted var(--azul-texto); }}
+.cm-legenda mark.g-negado {{ color:var(--tinta-3); text-decoration:line-through; }}
+/* Encaminhamento por cor */
+.cm-enc {{ border:1px solid var(--linha); border-left:8px solid var(--c); background:var(--superficie); padding:14px 18px; margin:6px 0 10px; }}
+.cm-enc .res {{ font-weight:600; color:var(--tinta); margin-bottom:6px; }}
+.cm-enc ol {{ margin:0 0 6px 18px; padding:0; }}
+.cm-enc li {{ margin:3px 0; color:var(--tinta); font-size:.95rem; }}
+.cm-enc .volta {{ font-size:.86rem; color:var(--tinta-2); margin-top:8px; }}
+.cm-selo {{ display:inline-block; font-family:var(--mono); font-size:.74rem; color:var(--tinta-2);
+  border:1px dashed var(--tinta-2); padding:2px 8px; margin-bottom:8px; }}
+.cm-selo.ok {{ border-style:solid; border-color:var(--azul-texto); color:var(--azul-texto); }}
 </style>
 """
 
@@ -402,3 +427,39 @@ def caixa_sugestao(n: dict | None, confianca: str = "", meta: str = "", alvo=Non
 def caso_parecido(n: dict, resumo: str, sim: float, alvo=None):
     md(f'<div class="cm-viz"><div>{chip_classificacao(n, cheio=True)}</div>'
        f'<div class="r">{esc(resumo)}</div><div class="s">{sim:.2f}</div></div>', alvo)
+
+
+# ------------------------------------------------ grifo e encaminhamento
+LEGENDA_GRIFO = {
+    "alerta": "sinal de emergência (força Vermelho)",
+    "atencao": "sinal que segura em Laranja ou acima",
+    "anamnese": "item da anamnese",
+    "palavra": "palavra que o modelo associa à cor",
+    "negado": "citado com negação (não pesou)",
+}
+
+
+def relato_grifado(texto: str, trechos: list[dict], alvo=None):
+    """Relato com os trechos que pesaram marcados (passe o mouse para ver o motivo)."""
+    partes, pos = [], 0
+    for t in sorted(trechos, key=lambda x: x["ini"]):
+        if t["ini"] < pos:
+            continue
+        partes.append(esc(texto[pos:t["ini"]]))
+        partes.append(f'<mark class="g-{t["tipo"]}" title="{esc(t["rotulo"])}">{esc(texto[t["ini"]:t["fim"]])}</mark>')
+        pos = t["fim"]
+    partes.append(esc(texto[pos:]))
+    usados = [k for k in LEGENDA_GRIFO if any(t["tipo"] == k for t in trechos)]
+    leg = "".join(f'<span><mark class="g-{k}">abc</mark> {LEGENDA_GRIFO[k]}</span>' for k in usados)
+    corpo = "".join(partes).replace("\r", "").replace("\n", "<br>")
+    md(f'<div class="cm-grifo">{corpo}</div>'
+       + (f'<div class="cm-legenda">{leg}</div>' if leg else ""), alvo)
+
+
+def caixa_encaminhamento(n: dict, enc: dict, selo: str, alvo=None):
+    passos = "".join(f"<li>{esc(p)}</li>" for p in enc["passos"])
+    md(f'<div class="cm-enc" style="{_vars(n)}">'
+       f'<span class="cm-selo{" ok" if enc["validado"] else ""}">{esc(selo)}</span>'
+       f'<div class="res">{esc(enc["resumo"])}</div><ol>{passos}</ol>'
+       + (f'<div class="volta"><b>Orientação ao paciente:</b> {esc(enc["voltar_se"])}</div>' if enc["voltar_se"] else "")
+       + '</div>', alvo)

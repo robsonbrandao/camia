@@ -1,0 +1,56 @@
+{
+  "titulo": "Encaminhamento por cor: próximos passos",
+  "situacao": "PROPOSTA da equipe CamIA, ainda NÃO validada pela professora responsável",
+  "validado_por": "",
+  "validado_em": "",
+  "fonte": "Proposta escrita a partir das definições da tabela de classificação por cores (conhecimento/classificacao_urgencia.json). Não é protocolo oficial do SUS nem da faculdade. Edite este arquivo para ajustar o texto; quando a professora aprovar, preencha validado_por e validado_em.",
+  "voltar_se": "Volte imediatamente (ou procure um pronto-socorro) se o inchaço aumentar ou chegar ao olho ou ao pescoço, se tiver febre, dificuldade para respirar, engolir ou abrir a boca, ou sangramento que não para.",
+  "cores": {
+    "vermelho": {
+      "resumo": "Emergência: chamar o supervisor agora.",
+      "passos": [
+        "Chamar o professor/supervisor imediatamente. Não deixar o paciente sozinho.",
+        "Manter o paciente sentado e observar respiração, consciência e sangramento até o supervisor chegar.",
+        "Se houver risco de vida, acionar o atendimento de emergência da instituição ou o SAMU (192), conforme orientação do supervisor.",
+        "Não iniciar procedimento odontológico antes da avaliação do supervisor.",
+        "Anotar o horário e os sinais observados para a passagem do caso."
+      ]
+    },
+    "laranja": {
+      "resumo": "Muito urgente: avisar o supervisor e atender à frente da fila.",
+      "passos": [
+        "Avisar o professor/supervisor agora; o paciente passa à frente dos casos Amarelo, Verde e Azul.",
+        "Enquanto aguarda, reavaliar os sinais de alerta. Se aparecer dificuldade para respirar ou engolir, ou inchaço chegando ao olho ou ao pescoço, reclassificar como Vermelho.",
+        "A conduta (procedimento, medicação ou encaminhamento hospitalar) é definida pelo supervisor.",
+        "Combinar com o paciente a reavaliação em poucos dias e explicar quando voltar antes."
+      ]
+    },
+    "amarelo": {
+      "resumo": "Urgente: atender no dia, depois dos casos Vermelho e Laranja.",
+      "passos": [
+        "Atender no pronto-atendimento do dia, depois dos casos Vermelho e Laranja.",
+        "Discutir a conduta com o supervisor antes de iniciar o procedimento.",
+        "Orientar o paciente sobre os sinais de piora que exigem retorno antes do previsto.",
+        "Agendar a continuidade do tratamento na clínica da faculdade ou orientar a Unidade Básica de Saúde (UBS) de referência."
+      ]
+    },
+    "verde": {
+      "resumo": "Pouco urgente: preferencialmente atenção básica.",
+      "passos": [
+        "Atender conforme a fila do dia, se houver vaga, sem passar à frente de casos mais graves.",
+        "Pela definição da tabela de cores, é caso preferencial para a atenção básica: orientar a procurar a UBS de referência para continuar o tratamento.",
+        "Explicar os sinais de piora que exigem retorno ao pronto-atendimento.",
+        "Validar a orientação com o supervisor antes da saída do paciente."
+      ]
+    },
+    "azul": {
+      "resumo": "Não urgente: orientar a UBS ou a ESF mais próxima.",
+      "passos": [
+        "Explicar com calma que a queixa não é de urgência.",
+        "Orientar a procurar a UBS ou a equipe de Estratégia Saúde da Família (ESF) mais próxima da residência para atendimento programado.",
+        "Se o serviço atender por ordem de chegada e houver vaga, seguir a orientação do supervisor.",
+        "Explicar os sinais de piora que exigem retorno ao pronto-atendimento."
+      ]
+    }
+  }
+}
