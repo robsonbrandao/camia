@@ -22,3 +22,8 @@ avaliacao/resultado_*.json
 
 # Persona real (dados pessoais da professora) — só publicar com autorização
 persona/persona_local.json
+
+# Fichas de anamnese reais (PDF) nunca entram no git; só o PDF sintético dos testes
+*.pdf
+!tests/fixtures/anamnese_sintetica.pdf
+!exemplos/*.pdf
