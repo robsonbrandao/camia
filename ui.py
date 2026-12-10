@@ -283,7 +283,8 @@ def etapas(atual: str):
 
 def secao(numero: str, titulo: str, detalhe: str = "", alvo=None):
     d = f'<span class="d">{esc(detalhe)}</span>' if detalhe else ""
-    md(f'<div class="cm-secao"><span class="n">{esc(numero)}</span>'
+    n = f'<span class="n">{esc(numero)}</span>' if numero else ""
+    md(f'<div class="cm-secao">{n}'
        f'<span class="t">{esc(titulo)}</span>{d}</div>', alvo)
 
 
@@ -364,9 +365,10 @@ def css_seletor_classificacao(niveis: list[dict], selecionado: str | None):
         regras.append(f'{k} {{ justify-content:flex-start; text-align:left; border-left:10px solid {n["cor_hex"]} !important;'
                       f' padding:10px 14px; min-height:0; background:var(--superficie); }}')
         regras.append(f'{k} p {{ text-align:left; font-weight:500; }}')
+        regras.append(f'{k} > div, {k} [data-testid="stMarkdownContainer"] {{ justify-content:flex-start; text-align:left; width:100%; }}')
         regras.append(f'{k}:hover {{ border-color:{n["cor_hex"]} !important; color:var(--tinta); }}')
         if n["codigo"] == selecionado:
             regras.append(f'{k}, {k}:hover, {k}:focus {{ background:{n["cor_hex"]} !important; color:{n["cor_texto"]} !important;'
                           f' border-color:{n["cor_hex"]} !important; }}')
-            regras.append(f'{k} p {{ font-weight:700; color:{n["cor_texto"]}; }}')
+            regras.append(f'{k} p {{ font-weight:600; color:{n["cor_texto"]}; }}')
     md("<style>" + "\n".join(regras) + "</style>")

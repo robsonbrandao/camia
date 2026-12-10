@@ -46,6 +46,8 @@ MIN_SIM = float(_env("CAMIA_MIN_SIM", "0.45" if EMBED_BACKEND != "hash" else "0.
 DOCS_DIR = Path(_env("CAMIA_DOCS_DIR", str(BASE_DIR / "documentos")))
 CASOS_DIR = Path(_env("CAMIA_CASOS_DIR", str(BASE_DIR / "casos")))
 INDEX_DIR = Path(_env("CAMIA_INDEX_DIR", str(BASE_DIR / "indice")))
+# Conhecimento CURADO e versionado no Git (ex.: classificação de urgência por cores)
+CONHECIMENTO_DIR = Path(_env("CAMIA_CONHECIMENTO_DIR", str(BASE_DIR / "conhecimento")))
 
 INCLUIR_JSON = _env("CAMIA_INCLUIR_JSON", "0") == "1"
 
