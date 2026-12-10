@@ -43,7 +43,7 @@ class Trecho:
     id: str
     texto: str
     doc: str                  # nome do arquivo
-    tipo_fonte: str           # pdf | caso
+    tipo_fonte: str           # pdf | caso | curado
     pagina: int | None = None # PDF: página (1-based)
     caso_id: str | None = None
     sha: str = ""             # hash do arquivo de origem
@@ -53,6 +53,8 @@ class Trecho:
         titulo = self.meta.get("titulo") or self.doc
         if self.tipo_fonte == "pdf":
             return f"{titulo}, p. {self.pagina}"
+        if self.tipo_fonte == "curado":
+            return f"{titulo}, item {self.caso_id}"
         return f"{titulo}, caso {self.caso_id}"
 
 
@@ -163,6 +165,26 @@ def ler_csv(path: Path, meta: dict) -> tuple[list[Trecho], list[str]]:
     return trechos, avisos
 
 
+def ler_json_curado(path: Path) -> tuple[list[Trecho], list[str]]:
+    """conhecimento/*.json: {titulo, fonte, tipo, validado_por, itens:[{id, rotulo?, definicao|texto}]}"""
+    sha = _sha(path)
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as e:
+        return [], [f"{path.name}: JSON inválido ({e})"]
+    meta = {"titulo": d.get("titulo", path.stem), "tipo": d.get("tipo", "curado"),
+            "fonte": d.get("fonte", ""), "validado_por": d.get("validado_por", "")}
+    trechos = []
+    for it in d.get("itens", []):
+        corpo = it.get("definicao") or it.get("texto") or ""
+        extra = f" (cor {it['cor']})" if it.get("cor") else ""
+        texto = f"{meta['titulo']} — {it.get('rotulo', it['id'])}{extra}. {corpo}"
+        trechos.append(Trecho(id=f"{sha}:k{it['id']}", texto=texto, doc=path.name,
+                              tipo_fonte="curado", caso_id=it.get("rotulo", it["id"]),
+                              sha=sha, meta=meta))
+    return trechos, []
+
+
 # --------------------------------------------------------------------------
 # BM25 simples (sem dependência)
 # --------------------------------------------------------------------------
@@ -260,26 +282,32 @@ class Indice:
         man_casos = carregar_manifesto(casos_dir)
         if docs_dir.exists():
             arquivos += [(p, "pdf", man_docs.get(p.name, {})) for p in sorted(docs_dir.rglob("*.pdf"))]
+        if config.CONHECIMENTO_DIR.exists():
+            arquivos += [(p, "json", {}) for p in sorted(config.CONHECIMENTO_DIR.glob("*.json"))]
         if casos_dir.exists():
             arquivos += [(p, "csv", man_casos.get(p.name, {})) for p in sorted(casos_dir.rglob("*.csv"))
                          if p.name != "fontes.csv"]
 
         reaproveitados = 0
         for n, (p, tipo, meta) in enumerate(arquivos, start=1):
-            if meta.get("ativo", "1").lower() in ("0", "nao", "não", "false"):
+            if tipo != "json" and meta.get("ativo", "1").lower() in ("0", "nao", "não", "false"):
                 avisos.append(f"{p.name}: marcado como inativo no fontes.csv")
                 continue
             sha = _sha(p)
             if sha in antigo:
                 tr, vec = antigo[sha]
-                for t in tr:
-                    t.meta = meta
+                if tipo != "json":
+                    for t in tr:
+                        t.meta = meta
                 novos_tr += tr
                 novos_vec.append(vec)
                 reaproveitados += 1
                 continue
             progresso(f"[{n}/{len(arquivos)}] lendo {p.name}")
-            tr, av = (ler_pdf if tipo == "pdf" else ler_csv)(p, meta)
+            if tipo == "json":
+                tr, av = ler_json_curado(p)
+            else:
+                tr, av = (ler_pdf if tipo == "pdf" else ler_csv)(p, meta)
             avisos += av
             if tr:
                 vec = self.embedder.embed([t.texto for t in tr])

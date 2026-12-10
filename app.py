@@ -32,6 +32,7 @@ from report import gerar_pdf
 import voice
 import ai_text
 import persona
+import classificacao
 
 # --------------------------------------------------------------------------
 # Configuração geral
@@ -140,6 +141,7 @@ def init_state():
         "passo_atual": 0,           # índice em FLUXO_UNIVERSAL
         "passos_feitos": {},        # idx -> {"conduta": str, "cola": bool}
         "notas": [],                # lista de dicts {hora, texto}
+        "classificacao": None,      # classificação de urgência por cores (classificacao.registro)
         "consultas": [],            # perguntas à base (auditoria): pergunta, resposta, citações
         "iniciado_em": dt.datetime.now().isoformat(timespec="seconds"),
     }
@@ -160,6 +162,50 @@ def mostrar_citacoes(citacoes: list, chave: str):
             icone = "🗂️" if c.get("tipo") == "caso" else "📄"
             st.markdown(f"**[{c['n']}] {icone} {c['citacao']}**  ·  _similaridade {c.get('sim', 0):.2f}_")
             st.caption(c["trecho"])
+
+
+# --------------------------------------------------------------------------
+# Classificação de urgência por cores
+# --------------------------------------------------------------------------
+def _faixa_html(n: dict, destaque: bool = False) -> str:
+    borda = "4px solid #2E4A4F" if destaque else "1px solid rgba(0,0,0,.08)"
+    return (f'<div style="display:flex;border-radius:12px;overflow:hidden;margin-bottom:8px;border:{borda};">'
+            f'<div style="background:{n["cor_hex"]};color:{n["cor_texto"]};min-width:150px;'
+            f'padding:10px 12px;font-weight:800;font-size:.85rem;display:flex;align-items:center;">'
+            f'{n["rotulo_faixa"]}</div>'
+            f'<div style="background:{n["cor_hex"]};color:{n["cor_texto"]};opacity:.92;padding:10px 14px;'
+            f'font-size:.98rem;line-height:1.45;">{n["definicao"]}</div></div>')
+
+
+def selo_classificacao():
+    c = st.session_state.get("classificacao")
+    if not c:
+        st.caption("🚦 Urgência: _ainda não classificada_")
+        return
+    st.markdown(f'<span class="selo" style="background:{c["cor_hex"]};color:{c["cor_texto"]};">'
+                f'🚦 {c["rotulo"]}</span>', unsafe_allow_html=True)
+
+
+def tela_classificacao(passo_titulo: str):
+    st.markdown("#### 🚦 Classificação de urgência")
+    st.caption("Escolha com o supervisor. A CamIA mostra as definições da tabela de "
+               "classificação por cores e registra sua escolha no relatório.")
+    atual = (st.session_state.get("classificacao") or {}).get("codigo")
+    for n in classificacao.NIVEIS:
+        st.markdown(_faixa_html(n, destaque=(n["codigo"] == atual)), unsafe_allow_html=True)
+    opcoes = [n["codigo"] for n in classificacao.NIVEIS]
+    escolha = st.radio("Classificação deste paciente", opcoes, horizontal=True,
+                       index=opcoes.index(atual) if atual in opcoes else None,
+                       format_func=lambda c: classificacao.nivel(c)["rotulo"],
+                       key="radio_classificacao")
+    if escolha and escolha != atual:
+        st.session_state.classificacao = classificacao.registro(escolha, passo_titulo)
+        st.rerun()
+    if atual in classificacao.GRAVES:
+        st.markdown('<div class="alerta">⚠️ <b>Classificação grave:</b> acione o supervisor '
+                    "agora e siga o protocolo de emergência do serviço.</div>",
+                    unsafe_allow_html=True)
+    st.caption(f"Fonte: {classificacao.FONTE}")
 
 
 def status_ia() -> str:
@@ -226,6 +272,7 @@ def painel_notas():
             st.caption("_Nenhuma nota ainda._")
 
         st.markdown("---")
+        selo_classificacao()
         st.caption(status_ia())
         if st.session_state.etapa == "atendimento":
             if st.button("✅ Encerrar e gerar relatório", use_container_width=True):
@@ -369,6 +416,9 @@ def tela_atendimento():
         st.markdown(f'<div class="alerta">⚠️ <b>Segurança clínica:</b> {passo["alerta"]}</div>',
                     unsafe_allow_html=True)
 
+    if passo["chave"] == "risco":
+        tela_classificacao(passo["titulo"])
+
     # COLA sob demanda — gerada a partir dos documentos internos (RAG local),
     # cada uma com selo de origem e citações conferíveis.
     rotulo_btn = "📋 Me dá a cola — como fazer este passo"
@@ -510,6 +560,7 @@ def montar_dados_relatorio():
         "passos_feitos": st.session_state.passos_feitos,
         "notas": st.session_state.notas,
         "consultas_base": st.session_state.consultas,
+        "classificacao_urgencia": st.session_state.get("classificacao"),
         "fluxo": FLUXO_UNIVERSAL,
     }
 
@@ -555,6 +606,15 @@ def tela_relatorio():
         )
         st.caption("📝 Texto redigido com apoio da IA a partir das anotações do aluno. "
                    "Revise antes de validar.")
+
+    st.markdown("### 🚦 Classificação de urgência")
+    cu = dados.get("classificacao_urgencia")
+    if cu:
+        st.markdown(_faixa_html({**classificacao.nivel(cu["codigo"])}, destaque=True),
+                    unsafe_allow_html=True)
+        st.caption(f"Registrada às {cu['hora']} ({cu['passo']}). Fonte: {cu['fonte']}")
+    else:
+        st.info("Urgência não classificada neste atendimento.")
 
     st.markdown("### Anamnese")
     a = dados["anamnese"]
