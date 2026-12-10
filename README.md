@@ -37,6 +37,55 @@ Modelos padrão (troque por variável de ambiente, ver `config.py`):
 | 16 GB | `qwen3.5:9b` (~7 GB) | `bge-m3` |
 | 8 GB | `qwen3.5:4b` (~3,5 GB) | `bge-m3` ou `embeddinggemma` |
 
+## Triagem de urgência (tela principal)
+
+`streamlit run app.py` abre a tela de triagem: o relato do paciente entra por
+voz (Whisper, local) ou digitado, e a CamIA sugere a **cor de urgência** numa
+caixa destacada, com os sinais que pesaram e os 3 casos mais parecidos (com a
+cor que receberam). O clínico confirma ou troca a cor, e a decisão vira um
+novo caso de referência. O fluxo antigo de 12 passos continua em
+`streamlit run app_fluxo_completo.py`.
+
+Como a CamIA aprende com os casos **sem fine-tuning** (`triagem.py`):
+
+1. **Sinais de alerta por regra fixa** (`conhecimento/sinais_alerta.json`):
+   via aérea, sangramento que não para, inchaço no pescoço/olho etc. forçam
+   **Vermelho**; inchaço, febre, trismo, pus e disfagia não deixam a cor ficar
+   abaixo de **Laranja**. *Regras propostas, a validar com a professora.*
+2. **Casos parecidos** (TF-IDF local; + `bge-m3` se o Ollama estiver ligado)
+   votam pela cor.
+3. **Classificador simples** (regressão logística em numpy) sobre os itens
+   Sim/Não da anamnese, faixa etária, sinais e palavras da queixa.
+4. **LLM local few-shot** (se o Ollama estiver ligado): recebe as definições
+   das cores e os casos parecidos com a cor dada pela professora.
+5. **Na dúvida, a mais grave**: se a 2ª cor mais provável é mais grave e está
+   perto da 1ª, a sugestão sobe.
+
+### Colocar os casos reais
+
+```
+dados_triagem/            ← fora do git (.gitignore)
+  casos.xlsx              ← tabulação (aba "Casos") ou CSV no mesmo formato
+  confirmacoes.csv        ← criado pela tela: decisões dos clínicos
+```
+
+Na leitura são **descartados** data de nascimento, data de atendimento,
+registro e o ID original; ficam idade/faixa, sexo, queixa, itens Sim/Não e
+observações (com datas mascaradas). A coluna de risco é só o gabarito, nunca
+entrada. Sem planilha, a tela usa `exemplos/casos_triagem_exemplo.csv`
+(15 casos **fictícios**).
+
+### Avaliar
+
+```bash
+python avaliar_triagem.py                      # deixa-um-de-fora, sem LLM
+python avaliar_triagem.py --entrada so_texto   # itens extraídos do texto (como na voz)
+python avaliar_triagem.py --llm --embeddings   # com o LLM local e bge-m3 (Mac)
+```
+
+Mostra acurácia, acerto até 1 nível, F1 macro, **subtriagem** (cor menos grave
+que a da professora, o erro perigoso), sobretriagem e a matriz de confusão.
+
 ## Colocar a base real
 
 ```
