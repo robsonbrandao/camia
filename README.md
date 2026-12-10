@@ -61,6 +61,27 @@ Como a CamIA aprende com os casos **sem fine-tuning** (`triagem.py`):
 5. **Na dúvida, a mais grave**: se a 2ª cor mais provável é mais grave e está
    perto da 1ª, a sugestão sobe.
 
+Na tela, depois da sugestão:
+
+- **O que pesou no relato**: o texto aparece grifado. Sinal de emergência em
+  negrito sublinhado forte; sinal que segura em Laranja sublinhado; itens da
+  anamnese (doenças, remédios, hábitos) com fundo azul-claro; palavras que o
+  classificador associa à cor com sublinhado pontilhado; sinais citados com
+  negação ("sem febre") riscados, porque não pesaram.
+- **Próximos passos** por cor (`conhecimento/encaminhamento_por_cor.json`):
+  *proposta da equipe, a validar pela professora responsável*. Não é protocolo
+  oficial. Edite o arquivo para ajustar; quando a professora aprovar, preencha
+  `validado_por` e `validado_em` e o aviso "a validar" some. O nome da
+  professora mostrado no aviso é digitado em Administração > Ajustes e fica só
+  no banco local.
+- **Exportar para o prontuário** (depois de confirmar): PDF ou texto com a cor
+  final, quem confirmou (o papel, não o nome), data e hora, a sugestão da
+  CamIA, o relato desidentificado (datas, números longos e telefones
+  mascarados), os sinais e os próximos passos.
+- **Modo demonstração** (chave no topo do relato): 5 casos fictícios, um de
+  cada cor (`exemplos/casos_demo.json`), carregados e classificados com um
+  clique, sem microfone. Nada do modo demonstração é gravado na base.
+
 ### Colocar os casos reais
 
 ```
@@ -158,6 +179,13 @@ python avaliar_triagem.py --llm --embeddings   # com o LLM local e bge-m3 (Mac)
 
 Mostra acurácia, acerto até 1 nível, F1 macro, **subtriagem** (cor menos grave
 que a da professora, o erro perigoso), sobretriagem e a matriz de confusão.
+
+Cada avaliação (pelo terminal ou pela aba Avaliar) fica gravada no banco local
+e aparece no **Painel** da Administração: a evolução de acerto, subtriagem e
+sobretriagem por versão do modelo e quanto cada parte (classificador, LLM)
+acrescenta. As medições já feitas da versão 1 entram sozinhas na primeira vez
+(`avaliacao/historico_semente.json`, só números agregados). Use
+`--nao-gravar` para não gravar.
 
 ### Ficha de anamnese em PDF → texto clínico
 
@@ -258,7 +286,9 @@ avaliar.py        avaliação automática
 gerar_exemplos.py base fictícia para teste
 config.py         todas as configurações
 anamnese_pdf.py   PDF da ficha de anamnese → relato clínico + itens Sim/Não da triagem
-base_casos.py     banco local de casos: repetidos, cor do professor, carência, versões
+base_casos.py     banco local de casos: repetidos, cor do professor, carência, versões, histórico de avaliações
+encaminhamento.py próximos passos por cor (conteúdo em conhecimento/encaminhamento_por_cor.json)
+exportar_caso.py  exporta o caso triado em PDF e texto para o prontuário
 casos.py          comandos da base de casos (ler-entrada, rotular, retreinar, voltar...)
 telas/            páginas da tela: Triagem e Administração (app.py é o menu)
 tests/            testes com PDF sintético (python -m pytest tests -q)

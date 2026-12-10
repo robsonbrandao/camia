@@ -1,0 +1,16 @@
+{
+  "_aviso": "Só números agregados (nenhum caso). Medições da versão 1 feitas no Mac do projeto em 10/12/2026, com validação 'deixa um de fora' nos 50 casos tabulados pela professora. Entram no painel da Administração na primeira vez que o app abre com a versão 1 de 50 casos.",
+  "versao": 1,
+  "n_casos": 50,
+  "quando": "2026-12-10T12:00",
+  "base_mais_comum": 0.32,
+  "nota": "medido no Mac (Qwen 3.5 27B + bge-m3 no Ollama)",
+  "medicoes": [
+    {"entrada": "so_texto", "llm": true, "embeddings": true, "n": 50,
+     "acuracia": 0.62, "ate_1_nivel": 0.86, "subtriagem": 0.14, "sobretriagem": 0.24},
+    {"entrada": "ficha", "llm": true, "embeddings": true, "n": 50,
+     "acuracia": 0.54, "ate_1_nivel": 0.86, "subtriagem": 0.20, "sobretriagem": 0.26},
+    {"entrada": "so_texto", "llm": false, "embeddings": false, "n": 50,
+     "acuracia": 0.42, "ate_1_nivel": 0.82, "subtriagem": 0.22, "sobretriagem": 0.36}
+  ]
+}

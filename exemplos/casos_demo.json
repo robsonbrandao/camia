@@ -1,0 +1,40 @@
+{
+ "_aviso": "Casos 100% FICTÍCIOS, escritos para a demonstração. Não vêm de pacientes reais. Na tela, nada do modo demonstração é gravado na base de casos.",
+ "casos": [
+  {
+   "id": "demo_vermelho",
+   "titulo": "Inchaço descendo para o pescoço",
+   "cor_pensada": "vermelho",
+   "idade": 45,
+   "relato": "Dor no dente de baixo do lado direito há 5 dias. Desde ontem o rosto inchou e o inchaço está descendo para o pescoço. Está com dificuldade para respirar e não consegue engolir a própria saliva. Teve febre à noite. Tomou ibuprofeno e não melhorou. Diabético, usa metformina."
+  },
+  {
+   "id": "demo_laranja",
+   "titulo": "Siso com rosto inchado e febre",
+   "cor_pensada": "laranja",
+   "idade": 28,
+   "relato": "Dor muito forte no siso de baixo há 3 dias, que não passa com remédio. Rosto inchado do lado esquerdo desde ontem, febre de 38 graus e dificuldade para abrir a boca. Tomou dipirona de 6 em 6 horas. Não tem doenças, não fuma."
+  },
+  {
+   "id": "demo_amarelo",
+   "titulo": "Dor latejante há dois dias",
+   "cor_pensada": "amarelo",
+   "idade": 52,
+   "relato": "Dor de dente há dois dias, pulsátil, que dói quando mastiga. Tomou dipirona e não passou. Sem inchaço e sem febre. Hipertensa, toma losartana."
+  },
+  {
+   "id": "demo_verde",
+   "titulo": "Dente do fundo quebrou",
+   "cor_pensada": "verde",
+   "idade": 34,
+   "relato": "O dente do fundo quebrou ontem enquanto comia. Tem receio de mastigar desse lado. Dor leve só com gelado, que passa logo. Nega inchaço e febre."
+  },
+  {
+   "id": "demo_azul",
+   "titulo": "Mancha na língua há mais de um ano",
+   "cor_pensada": "azul",
+   "idade": 61,
+   "relato": "Mancha branca na ponta da língua há mais de um ano, sem dor. Quer avaliação. Usa prótese total superior."
+  }
+ ]
+}

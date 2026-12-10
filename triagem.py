@@ -317,6 +317,75 @@ def extrair_itens(texto: str) -> dict:
     return {k: any(not _negado(t, m.start()) for m in rx.finditer(t)) for k, rx in _ITENS_RE.items()}
 
 
+# ------------------------------------------- grifo: o que pesou no relato
+_PRIORIDADE = {"alerta": 0, "atencao": 1, "negado": 2, "anamnese": 3, "palavra": 4}
+_NAO_GRIFAR = {"nao", "nega", "negou", "sem", "nunca"}
+
+
+def _norm_com_mapa(texto: str) -> tuple[str, list[int]]:
+    """norm() do texto + para cada caractere normalizado, a posição no original
+    (o grifo é feito no texto como o clínico escreveu, com acentos)."""
+    out, mapa = [], []
+    for i, ch in enumerate(texto or ""):
+        for c in unicodedata.normalize("NFKD", ch.lower()):
+            if not unicodedata.combining(c):
+                out.append(c)
+                mapa.append(i)
+    mapa.append(len(texto or ""))
+    return "".join(out), mapa
+
+
+def _palavra_inteira(t: str, ini: int, fim: int) -> tuple[int, int]:
+    while ini > 0 and t[ini - 1].isalnum():
+        ini -= 1
+    while fim < len(t) and t[fim].isalnum():
+        fim += 1
+    return ini, fim
+
+
+def trechos_que_pesaram(texto: str, palavras_modelo: list[str] | None = None) -> list[dict]:
+    """Trechos do relato que pesaram na cor, com a posição no texto ORIGINAL.
+
+    tipo:  alerta   sinal de emergência (regra fixa, força Vermelho)
+           atencao  sinal que não deixa ficar abaixo de Laranja
+           anamnese item da anamnese reconhecido (doença, remédio, hábito)
+           palavra  palavra que o classificador associa à cor sugerida
+           negado   sinal citado mas negado ("sem febre"): NÃO pesou
+    Trechos sobrepostos: fica o de maior prioridade (alerta > ... > negado).
+    """
+    t, mapa = _norm_com_mapa(texto)
+    brutos = []
+    for r in _REGRAS:
+        tipo = "alerta" if r["nivel"] == "vermelho" else "atencao"
+        for rx in r["_re"]:
+            for m in rx.finditer(t):
+                ini, fim = _palavra_inteira(t, m.start(), m.end())
+                neg = _negado(t, m.start())
+                brutos.append((ini, fim, "negado" if neg else tipo,
+                               ("Citado com negação: " if neg else "") + r["descricao"]))
+    for item, rx in _ITENS_RE.items():
+        for m in rx.finditer(t):
+            if m.end() > m.start() and not _negado(t, m.start()):
+                ini, fim = _palavra_inteira(t, m.start(), m.end())
+                brutos.append((ini, fim, "anamnese", f"Anamnese: {item}"))
+    if palavras_modelo:
+        alvo = set(palavras_modelo)
+        for m in _TOK.finditer(t):
+            w = m.group(0)
+            if (len(w) > 2 and w not in _STOP and w not in _NAO_GRIFAR and w[:6] in alvo
+                    and not _negado(t, m.start())):
+                brutos.append((m.start(), m.end(), "palavra", "Palavra que o classificador associa a esta cor"))
+    brutos.sort(key=lambda x: (_PRIORIDADE[x[2]], x[0]))
+    ocupado, saida = [], []
+    for ini, fim, tipo, rot in brutos:
+        if any(ini < b and a < fim for a, b in ocupado):
+            continue
+        ocupado.append((ini, fim))
+        saida.append({"ini": mapa[ini], "fim": mapa[fim] if fim < len(mapa) else len(texto),
+                      "tipo": tipo, "rotulo": rot, "trecho": texto[mapa[ini]:mapa[fim]]})
+    return sorted(saida, key=lambda x: x["ini"])
+
+
 _IDADE = re.compile(r"(\d{1,3})\s*(anos|a\b)")
 
 
@@ -529,6 +598,20 @@ class Triador:
                         similares=similares, justificativa=justificativa, metodo=metodo,
                         escalado_de=escalado_de, cor_modelo=cor_modelo,
                         itens={k: v for k, v in itens.items() if v})
+
+    def palavras_que_pesaram(self, texto: str, cor: str, n: int = 5) -> list[str]:
+        """Radicais da queixa que mais empurram o classificador para `cor`
+        (peso da cor menos a média dos pesos das outras cores)."""
+        d0 = len(ITENS) + len(FAIXAS) + 1 + len(_REGRAS)
+        xq = self.Mq([texto])[0]
+        W = self.log.W[d0:]
+        if W.shape[0] != len(xq) or not xq.any():
+            return []
+        j = GRAV[cor]
+        contrib = xq * (W[:, j] - W.mean(axis=1))
+        vocab = {i: w for w, i in self.Mq.idx.items()}
+        ordem = [i for i in np.argsort(-contrib) if contrib[i] > 1e-3 and vocab[i] not in _NAO_GRIFAR][:n]
+        return [vocab[i] for i in ordem]
 
     def _justificar(self, cor, sinais, itens, similares) -> str:
         partes = []

@@ -93,6 +93,18 @@ CREATE TABLE IF NOT EXISTS versao_casos (
 CREATE TABLE IF NOT EXISTS ajustes (
     chave TEXT PRIMARY KEY, valor TEXT
 );
+CREATE TABLE IF NOT EXISTS avaliacoes (
+    id INTEGER PRIMARY KEY,
+    quando TEXT NOT NULL,
+    versao INTEGER,                    -- versão do modelo avaliada
+    tipo TEXT NOT NULL,                -- loo (deixa um de fora) | teste_fixo
+    entrada TEXT,                      -- so_texto | ficha
+    llm INTEGER, embeddings INTEGER,
+    n INTEGER, acuracia REAL, ate_1_nivel REAL, subtriagem REAL, sobretriagem REAL,
+    base_mais_comum REAL,              -- acerto de "chutar sempre a cor mais comum"
+    origem TEXT,                       -- tela | terminal | retreino | semente
+    nota TEXT
+);
 CREATE TABLE IF NOT EXISTS eventos (
     quando TEXT NOT NULL, acao TEXT NOT NULL, detalhe TEXT
 );
@@ -167,6 +179,7 @@ def conectar(caminho: Path | None = None) -> sqlite3.Connection:
         if not con.execute("SELECT 1 FROM versoes LIMIT 1").fetchone():
             importar_planilhas(con, primeira_vez=True)
         importar_confirmacoes_antigas(con)
+        semear_historico(con)
     return con
 
 
@@ -531,13 +544,17 @@ def avaliar_no_teste(casos_treino: list[triagem.Caso], teste: list[triagem.Caso]
     if not casos_treino or not teste:
         return {"n_teste": len(teste)}
     t = triagem.Triador(casos_treino, usar_embeddings=False, usar_llm=False)
-    certos = sub = 0
+    certos = sub = sobre = perto = 0
     for c in teste:
         s = t.sugerir(c.texto(), idade=c.idade, faixa=c.faixa, itens=c.itens, llm=False)
-        certos += s.cor == c.cor
-        sub += triagem.GRAV[s.cor] > triagem.GRAV[c.cor]       # sugeriu MENOS grave
+        dif = triagem.GRAV[s.cor] - triagem.GRAV[c.cor]
+        certos += dif == 0
+        sub += dif > 0          # sugeriu MENOS grave
+        sobre += dif < 0
+        perto += abs(dif) <= 1
     n = len(teste)
-    return {"n_teste": n, "acuracia": round(certos / n, 3), "subtriagem": round(sub / n, 3)}
+    return {"n_teste": n, "acuracia": round(certos / n, 3), "subtriagem": round(sub / n, 3),
+            "sobretriagem": round(sobre / n, 3), "ate_1_nivel": round(perto / n, 3)}
 
 
 def plano_retreino(con=None) -> dict:
@@ -576,6 +593,9 @@ def retreinar(con=None, descricao: str = "") -> dict:
                       metricas={"teste_antes": antes, "teste_depois": depois,
                                 "carencia_dias": carencia_dias(con),
                                 "cores": dict(Counter(d["cor"] for d in p["base"] + p["novos"]))})
+    if depois.get("acuracia") is not None:
+        registrar_avaliacao(con, depois, tipo="teste_fixo", versao=v, entrada="ficha", origem="retreino",
+                            nota="conjunto de teste fixo, sem LLM")
     con.commit()
     return {"criada": v, "antes": antes, "depois": depois, **p}
 
@@ -596,3 +616,61 @@ def ativar_versao(versao: int, con=None):
     con.execute("UPDATE versoes SET ativa = (versao = ?)", (versao,))
     _evento(con, "ativar", f"v{versao}")
     con.commit()
+
+
+# ------------------------------------------------- histórico de desempenho
+SEMENTE = config.BASE_DIR / "avaliacao" / "historico_semente.json"
+
+
+def registrar_avaliacao(con, metricas: dict, *, tipo: str = "loo", versao: int | None = None,
+                        entrada: str = "so_texto", llm: bool = False, embeddings: bool = False,
+                        base_mais_comum: float | None = None, origem: str = "tela", nota: str = "",
+                        quando: str | None = None) -> int:
+    """Grava o resultado de uma avaliação para o painel de desempenho.
+    `metricas` no formato de avaliar_triagem.metricas (acuracia, ate_1_nivel,
+    subtriagem, sobretriagem, n) ou de avaliar_no_teste (n_teste...)."""
+    versao = versao_ativa(con) if versao is None else versao
+    cur = con.execute(
+        "INSERT INTO avaliacoes (quando, versao, tipo, entrada, llm, embeddings, n, acuracia, ate_1_nivel, "
+        "subtriagem, sobretriagem, base_mais_comum, origem, nota) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (quando or dt.datetime.now().isoformat(timespec="minutes"), versao, tipo, entrada, int(bool(llm)),
+         int(bool(embeddings)), metricas.get("n", metricas.get("n_teste")), metricas.get("acuracia"),
+         metricas.get("ate_1_nivel"), metricas.get("subtriagem"), metricas.get("sobretriagem"),
+         base_mais_comum, origem, nota))
+    _evento(con, "avaliacao", f"v{versao} {tipo} {entrada} llm={int(bool(llm))}")
+    con.commit()
+    return cur.lastrowid
+
+
+def semear_historico(con) -> int:
+    """Primeira vez: grava as medições já feitas da versão 1 (os 50 casos da
+    professora), que estão em avaliacao/historico_semente.json (só números
+    agregados, nenhum caso). Só vale se a versão 1 tem o mesmo nº de casos."""
+    if con.execute("SELECT 1 FROM avaliacoes LIMIT 1").fetchone() or not SEMENTE.exists():
+        return 0
+    sem = json.loads(SEMENTE.read_text(encoding="utf-8"))
+    v = con.execute("SELECT n_casos FROM versoes WHERE versao=?", (sem["versao"],)).fetchone()
+    if not v or v["n_casos"] != sem["n_casos"]:
+        return 0
+    for m in sem["medicoes"]:
+        registrar_avaliacao(con, m, tipo="loo", versao=sem["versao"], entrada=m["entrada"], llm=m["llm"],
+                            embeddings=m["embeddings"], base_mais_comum=sem.get("base_mais_comum"),
+                            origem="semente", nota=sem.get("nota", ""), quando=sem.get("quando"))
+    return len(sem["medicoes"])
+
+
+def historico(con=None) -> list[dict]:
+    """Todas as avaliações (mais antigas primeiro), incluindo as medições no
+    conjunto de teste guardadas nas versões criadas antes deste painel."""
+    con = con or conectar()
+    linhas = [dict(r) for r in con.execute("SELECT * FROM avaliacoes ORDER BY quando, id")]
+    com_teste = {r["versao"] for r in linhas if r["tipo"] == "teste_fixo"}
+    for v in versoes(con):
+        m = v["metricas"].get("teste_depois") or {}
+        if v["versao"] not in com_teste and m.get("acuracia") is not None:
+            linhas.append({"quando": v["criada_em"], "versao": v["versao"], "tipo": "teste_fixo",
+                           "entrada": "ficha", "llm": 0, "embeddings": 0, "n": m.get("n_teste"),
+                           "acuracia": m.get("acuracia"), "ate_1_nivel": m.get("ate_1_nivel"),
+                           "subtriagem": m.get("subtriagem"), "sobretriagem": m.get("sobretriagem"),
+                           "base_mais_comum": None, "origem": "retreino", "nota": ""})
+    return sorted(linhas, key=lambda r: (r["quando"] or "", r.get("id") or 0))

@@ -97,6 +97,8 @@ def main():
     ap.add_argument("--entrada", choices=["ficha", "so_texto"], default="ficha")
     ap.add_argument("--k", type=int, default=7)
     ap.add_argument("--margem", type=float, default=0.10)
+    ap.add_argument("--nao-gravar", action="store_true",
+                    help="não grava o resultado no painel de desempenho (Administração)")
     a = ap.parse_args()
 
     casos, exemplo = triagem.carregar_casos(incluir_confirmacoes=False)
@@ -118,6 +120,18 @@ def main():
     SAIDA.parent.mkdir(exist_ok=True)
     SAIDA.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"\nDetalhes por caso: {SAIDA} (não versionado)")
+    if not exemplo and not a.nao_gravar:
+        gravar_no_painel(res["metodos"], a.entrada, a.llm, a.embeddings, origem="terminal")
+        print("Resultado gravado no painel de desempenho (Administração > Painel).")
+
+
+def gravar_no_painel(metodos: dict, entrada: str, llm: bool, embeddings: bool, origem: str = "tela"):
+    """Guarda a sugestão final (e o acerto de 'chutar a cor mais comum') no histórico."""
+    import base_casos
+    con = base_casos.conectar()
+    base_casos.registrar_avaliacao(con, metodos["final"], tipo="loo", entrada=entrada, llm=llm,
+                                   embeddings=embeddings,
+                                   base_mais_comum=metodos["sempre_mais_comum"]["acuracia"], origem=origem)
 
 
 if __name__ == "__main__":
