@@ -110,3 +110,12 @@ Variáveis: `CAMIA_WHISPER_MODEL`, `CAMIA_WHISPER_PATH`, `CAMIA_WHISPER_DIR`.
 
 Código sob Apache License 2.0 (ver `LICENSE`). A licença cobre só o código:
 documentos internos e casos não fazem parte do repositório.
+
+## Persona
+
+A CamIA tem uma persona (tom e voz) definida em `persona/`. O app usa
+`persona/persona_local.json` se existir (fica **fora do Git**, pois descreve
+uma pessoa real) e, senão, a genérica `persona/persona_exemplo.json`.
+A persona entra no prompt antes das regras de evidência, que prevalecem:
+ela muda **como** a CamIA fala, nunca **o que** ela afirma. O memorial que
+inspira a persona não é indexado como fonte.
