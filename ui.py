@@ -209,6 +209,13 @@ def aplicar_estilo():
     st.markdown(CSS, unsafe_allow_html=True)
     # O Streamlit lê .streamlit/config.toml (tema, fontes) da pasta ATUAL do
     # terminal, não da pasta do app.py. Rodar de fora deixa o visual pela metade.
+    try:
+        versao = tuple(int(x) for x in st.__version__.split(".")[:2])
+    except ValueError:
+        versao = (99, 0)
+    if versao < (1, 46):
+        st.warning(f"Streamlit {st.__version__} é antigo para o visual da CamIA. "
+                   "Rode `pip install -U streamlit` e reinicie o app.", icon=":material/update:")
     pasta_app = Path(__file__).parent.resolve()
     if Path.cwd().resolve() != pasta_app and not (Path.cwd() / ".streamlit" / "config.toml").exists():
         st.warning(f"O tema da CamIA não foi carregado porque o app foi iniciado de outra pasta. "
