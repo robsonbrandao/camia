@@ -201,6 +201,16 @@ p, li {{ line-height: 1.6; }}
 [data-testid="stExpander"] summary p {{ font-weight:600; font-size:.95rem; }}
 .stTextArea textarea, .stTextInput input {{ background: var(--superficie); }}
 [class*="st-key-cola_card"] {{ background: var(--superficie); }}
+/* Sugestão de urgência (tela de triagem) */
+.cm-sug {{ background:var(--c); color:var(--t); padding:22px 26px; margin:4px 0 12px; }}
+.cm-sug .k {{ font-size:.74rem; text-transform:uppercase; letter-spacing:.1em; opacity:.9; }}
+.cm-sug .cor {{ font-family:var(--serif); font-size:2.3rem; font-weight:700; line-height:1.1; margin:4px 0 6px; }}
+.cm-sug .def {{ font-size:.98rem; line-height:1.5; }}
+.cm-sug .meta {{ font-size:.82rem; margin-top:10px; opacity:.92; }}
+.cm-sug-vazio {{ border:2px dashed #9AA8AC; color:var(--tinta-3); padding:34px 26px; text-align:center; margin:4px 0 12px; }}
+.cm-viz {{ display:grid; grid-template-columns: 120px 1fr 52px; gap:10px; padding:9px 0; border-bottom:1px solid var(--linha-2); align-items:start; }}
+.cm-viz .s {{ font-family:var(--mono); font-size:.78rem; color:var(--tinta-3); text-align:right; }}
+.cm-viz .r {{ font-size:.92rem; color:var(--tinta); }}
 </style>
 """
 
@@ -264,12 +274,13 @@ def md(html_str: str, alvo=None):
 
 
 # ---------------------------------------------------------------- componentes
-def cabecalho(avatar: str, llm_ok: bool, modelo: str, n_trechos: int | None):
+def cabecalho(avatar: str, llm_ok: bool, modelo: str, n_trechos: int | None,
+              rotulo_base: str = "trechos", vazio_base: str = "Base não indexada"):
     img = f'<img src="{avatar_data_uri(avatar)}" alt="">' if avatar_data_uri(avatar) else ""
     llm = (f'<span><i class="cm-dot {"ok" if llm_ok else "off"}"></i>LLM local '
            f'<code>{esc(modelo)}</code>{"" if llm_ok else " · desligado"}</span>')
-    base = (f'<span><i class="cm-dot ok"></i>Base · {n_trechos} trechos</span>' if n_trechos
-            else '<span><i class="cm-dot off"></i>Base não indexada</span>')
+    base = (f'<span><i class="cm-dot ok"></i>Base · {n_trechos} {esc(rotulo_base)}</span>' if n_trechos
+            else f'<span><i class="cm-dot off"></i>{esc(vazio_base)}</span>')
     md(f"""
     <div class="cm-mast">{img}
       <div><div class="cm-word">Cam<b>IA</b></div>
@@ -388,3 +399,22 @@ def css_seletor_classificacao(niveis: list[dict], selecionado: str | None):
                           f' border-color:{n["cor_hex"]} !important; }}')
             regras.append(f'{k} p {{ font-weight:600; color:{n["cor_texto"]}; }}')
     md("<style>" + "\n".join(regras) + "</style>")
+
+
+# ------------------------------------------------ sugestão de urgência (triagem)
+def caixa_sugestao(n: dict | None, confianca: str = "", meta: str = "", alvo=None):
+    """Caixa grande e colorida com a cor sugerida (ou o espaço vazio antes)."""
+    if not n:
+        md('<div class="cm-sug-vazio">A classificação sugerida aparece aqui depois que o '
+           'relato for analisado.</div>', alvo)
+        return
+    md(f'<div class="cm-sug" style="{_vars(n)}"><div class="k">Sugestão da CamIA'
+       f'{f" · confiança {esc(confianca)}" if confianca else ""}</div>'
+       f'<div class="cor">{esc(n.get("cor", "").capitalize())} · {esc(n.get("rotulo", ""))}</div>'
+       f'<div class="def">{esc(n.get("definicao", ""))}</div>'
+       f'{f"<div class=meta>{esc(meta)}</div>" if meta else ""}</div>', alvo)
+
+
+def caso_parecido(n: dict, resumo: str, sim: float, alvo=None):
+    md(f'<div class="cm-viz"><div>{chip_classificacao(n, cheio=True)}</div>'
+       f'<div class="r">{esc(resumo)}</div><div class="s">{sim:.2f}</div></div>', alvo)
