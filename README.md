@@ -102,7 +102,9 @@ fica fora até alguém conferir) e *descartado*.
 **Pela tela, sem Terminal** (`streamlit run app.py`):
 
 - na **Triagem**, ao confirmar a cor, marque **quem está confirmando**
-  (Estagiário ou Professor/supervisor). O caso vai para o banco;
+  (Estagiário ou Professor/supervisor). "Professor" pede a senha da
+  Administração a cada caso, para que só o professor dê o gabarito. O caso vai
+  para o banco;
 - na barra lateral, **Administração** (pede senha; no primeiro acesso você cria
   a senha e passa só para quem cuida do treino). Uma aba para cada tarefa:
 
