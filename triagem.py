@@ -238,10 +238,21 @@ FONTE_SINAIS = _SINAIS["fonte"]
 _NEG = re.compile(r"\b(nao|nega|negou|sem|nunca)\b")
 
 
+_NEGA_LISTA = re.compile(r"\b(nega|negou|negam)\b")
+_QUEBRA = re.compile(r"\b(porem|mas|contudo|entretanto|relata|refere|apresenta|informa|com)\b")
+
+
 def _negado(t: str, ini: int) -> bool:
     antes = t[max(0, ini - 50):ini]
-    antes = re.split(r"[.,;:|\n]", antes)[-1]      # só a mesma oração
-    return bool(_NEG.search(antes))
+    if _NEG.search(re.split(r"[.,;:|\n]", antes)[-1]):     # só a mesma oração
+        return True
+    # "Nega febre, trismo e disfagia": o "nega" vale para a lista inteira,
+    # até o fim da frase ou um "porém/relata/refere...".
+    frase = re.split(r"[.;:|\n]", t[max(0, ini - 400):ini])[-1]
+    m = None
+    for m in _NEGA_LISTA.finditer(frase):
+        pass
+    return bool(m) and not _QUEBRA.search(frase[m.end():])
 
 
 def detectar_sinais(texto: str) -> list[dict]:
@@ -565,18 +576,23 @@ CAMPOS_CONF = ["Risco (confirmado)", "Sugestão CamIA", "Idade no atendimento (a
 
 
 def registrar_confirmacao(texto: str, sug: Sugestao, cor_final: str, comentario: str = "",
-                          idade=None, faixa: str = "", sexo: str = "") -> Path:
-    """Grava a decisão do clínico como um novo caso (fica fora do git)."""
+                          idade=None, faixa: str = "", sexo: str = "",
+                          itens: dict | None = None, detalhes: str = "") -> Path:
+    """Grava a decisão do clínico como um novo caso (fica fora do git).
+
+    Vindo do PDF da anamnese, `itens` e `detalhes` são os da ficha e `texto`
+    é só a queixa; vindo da voz/digitação, os itens são extraídos do texto.
+    """
     DADOS_DIR.mkdir(parents=True, exist_ok=True)
     novo = not CONFIRMACOES.exists()
-    itens = extrair_itens(texto)
+    itens = itens if itens is not None else extrair_itens(texto)
     idade = idade if idade is not None else extrair_idade(texto)
     linha = {"Risco (confirmado)": ROTULO[cor_final], "Sugestão CamIA": ROTULO[sug.cor],
              "Idade no atendimento (anos)": "" if idade is None else int(idade),
              "Faixa etária": faixa or faixa_de_idade(idade), "Sexo": sexo,
              "1) Queixa principal": mascarar_datas(texto),
              **{k: "Sim" if itens.get(k) else "Não" for k in ITENS},
-             "Observações e detalhes da ficha": "",
+             "Observações e detalhes da ficha": mascarar_datas(detalhes),
              "Registrado em": dt.date.today().strftime("%Y-%m"),
              "Comentário do clínico": comentario.strip()}
     with open(CONFIRMACOES, "a", encoding="utf-8", newline="") as f:
