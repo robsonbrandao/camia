@@ -77,6 +77,8 @@ def texto(c: CasoExportado) -> str:
           f"CLASSIFICAÇÃO FINAL: {_linha_cor(c.cor_final)}",
           f"Confirmada por: {QUEM.get(c.papel, c.papel)}",
           f"Definição: {n['definicao']}"]
+    if classificacao.linha_tempo(n):
+        L.append(classificacao.linha_tempo(n))
     if c.cor_sugerida:
         extra = f", confiança {c.confianca}" if c.confianca else ""
         igual = " (igual à final)" if c.cor_sugerida == c.cor_final else " (o clínico alterou)"
@@ -138,6 +140,9 @@ def pdf(c: CasoExportado) -> bytes:
                                ("BOTTOMPADDING", (0, 0), (-1, -1), 7)]))
     st.append(faixa)
     linhas = [["Confirmada por", QUEM.get(c.papel, c.papel)]]
+    if classificacao.tempo_curto(n):
+        linhas.append(["Tempo máximo de espera",
+                       f"{classificacao.tempo_curto(n)} · {classificacao.CITACAO_CURTA_TEMPOS}"])
     if c.cor_sugerida:
         sug = _linha_cor(c.cor_sugerida) + (f", confiança {c.confianca}" if c.confianca else "")
         sug += " (igual à final)" if c.cor_sugerida == c.cor_final else " (o clínico alterou)"

@@ -204,6 +204,7 @@ p, li {{ line-height: 1.6; }}
 .cm-sug .k {{ font-size:.74rem; text-transform:uppercase; letter-spacing:.1em; opacity:.9; }}
 .cm-sug .cor {{ font-family:var(--serif); font-size:2.3rem; font-weight:700; line-height:1.1; margin:4px 0 6px; }}
 .cm-sug .def {{ font-size:.98rem; line-height:1.5; }}
+.cm-sug .tempo {{ font-size:1.05rem; font-weight:700; margin-top:8px; }}
 .cm-sug .meta {{ font-size:.82rem; margin-top:10px; opacity:.92; }}
 .cm-sug-vazio {{ border:2px dashed #9AA8AC; color:var(--tinta-3); padding:34px 26px; text-align:center; margin:4px 0 12px; }}
 .cm-viz {{ display:grid; grid-template-columns: 120px 1fr 52px; gap:10px; padding:9px 0; border-bottom:1px solid var(--linha-2); align-items:start; }}
@@ -228,6 +229,7 @@ p, li {{ line-height: 1.6; }}
 /* Encaminhamento por cor */
 .cm-enc {{ border:1px solid var(--linha); border-left:8px solid var(--c); background:var(--superficie); padding:14px 18px; margin:6px 0 10px; }}
 .cm-enc .res {{ font-weight:600; color:var(--tinta); margin-bottom:6px; }}
+.cm-enc .tempo {{ font-size:.9rem; color:var(--tinta-2); margin-bottom:6px; }}
 .cm-enc ol {{ margin:0 0 6px 18px; padding:0; }}
 .cm-enc li {{ margin:3px 0; color:var(--tinta); font-size:.95rem; }}
 .cm-enc .volta {{ font-size:.86rem; color:var(--tinta-2); margin-top:8px; }}
@@ -421,7 +423,8 @@ def caixa_sugestao(n: dict | None, confianca: str = "", meta: str = "", alvo=Non
        f'{f" · confiança {esc(confianca)}" if confianca else ""}</div>'
        f'<div class="cor">{esc(n.get("cor", "").capitalize())} · {esc(n.get("rotulo", ""))}</div>'
        f'<div class="def">{esc(n.get("definicao", ""))}</div>'
-       f'{f"<div class=meta>{esc(meta)}</div>" if meta else ""}</div>', alvo)
+       + (f'<div class="tempo">⏱ {esc(n.get("tempo_curto", "").capitalize())}</div>' if n.get("tempo_curto") else "")
+       + f'{f"<div class=meta>{esc(meta)}</div>" if meta else ""}</div>', alvo)
 
 
 def caso_parecido(n: dict, resumo: str, sim: float, alvo=None):
@@ -460,6 +463,8 @@ def caixa_encaminhamento(n: dict, enc: dict, selo: str, alvo=None):
     passos = "".join(f"<li>{esc(p)}</li>" for p in enc["passos"])
     md(f'<div class="cm-enc" style="{_vars(n)}">'
        f'<span class="cm-selo{" ok" if enc["validado"] else ""}">{esc(selo)}</span>'
-       f'<div class="res">{esc(enc["resumo"])}</div><ol>{passos}</ol>'
+       f'<div class="res">{esc(enc["resumo"])}</div>'
+       + (f'<div class="tempo">⏱ {esc(enc["tempo_linha"])}</div>' if enc.get("tempo_linha") else "")
+       + f'<ol>{passos}</ol>'
        + (f'<div class="volta"><b>Orientação ao paciente:</b> {esc(enc["voltar_se"])}</div>' if enc["voltar_se"] else "")
        + '</div>', alvo)

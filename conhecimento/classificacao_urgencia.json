@@ -1,23 +1,98 @@
 {
   "titulo": "Classificação de urgência por cores",
-  "fonte": "Tabela de classificação de risco por cores adotada pela equipe CamIA (imagem enviada em 04/12/2026; referência oficial a confirmar)",
+  "fonte": "Definições: tabela de classificação por cores adotada pela equipe CamIA. Tempos máximos de atendimento: Secretaria Municipal de Saúde de Aparecida de Goiânia, Protocolo de Classificação de Risco (baseado no protocolo de Manchester), Aparecida de Goiânia-GO, 2025, p. 7-8.",
   "tipo": "protocolo",
   "validado_por": "a confirmar",
   "itens": [
-    {"id": "emergencia", "ordem": 1, "rotulo": "Emergência", "rotulo_faixa": "EMERGÊNCIA",
-     "cor": "vermelho", "cor_hex": "#ED1C24", "cor_texto": "#FFFFFF",
-     "definicao": "Emergência: Caso gravíssimo, com necessidade de atendimento imediato e risco de morte."},
-    {"id": "muito_urgente", "ordem": 2, "rotulo": "Muito urgente", "rotulo_faixa": "MUITA URGÊNCIA",
-     "cor": "laranja", "cor_hex": "#F0812A", "cor_texto": "#FFFFFF",
-     "definicao": "Muito urgente: Caso grave e risco significativo de evoluir para morte. Atendimento urgente."},
-    {"id": "urgente", "ordem": 3, "rotulo": "Urgente", "rotulo_faixa": "URGÊNCIA",
-     "cor": "amarelo", "cor_hex": "#FFCB05", "cor_texto": "#1F1F1F",
-     "definicao": "Urgente: Caso de gravidade moderada, necessidade de atendimento médico, sem risco imediato."},
-    {"id": "pouco_urgente", "ordem": 4, "rotulo": "Pouco urgente", "rotulo_faixa": "POUCA URGÊNCIA",
-     "cor": "verde", "cor_hex": "#007A3D", "cor_texto": "#FFFFFF",
-     "definicao": "Pouco Urgente: Caso para atendimento preferencial nas unidades de atenção básica."},
-    {"id": "nao_urgente", "ordem": 5, "rotulo": "Não urgente", "rotulo_faixa": "NÃO URGÊNCIA",
-     "cor": "azul", "cor_hex": "#002D6E", "cor_texto": "#FFFFFF",
-     "definicao": "Não Urgente: Caso para atendimento na unidade de saúde mais próxima da residência. Atendimento de acordo com o horário de chegada ou serão direcionados às Estratégias de Saúde da Família ou Unidades Básicas de Saúde. Queixas crônicas; resfriados; contusões; escoriações; dor de garganta; ferimentos que não requerem fechamento e outros."}
-  ]
+    {
+      "id": "emergencia",
+      "ordem": 1,
+      "rotulo": "Emergência",
+      "rotulo_faixa": "EMERGÊNCIA",
+      "cor": "vermelho",
+      "cor_hex": "#ED1C24",
+      "cor_texto": "#FFFFFF",
+      "definicao": "Emergência: Caso gravíssimo, com necessidade de atendimento imediato e risco de morte.",
+      "tempo_max_min": 0,
+      "tempo_texto": "Atendimento imediato",
+      "definicao_protocolo": "Risco iminente de morte ou com sinais iminentes de risco de deteriorização do quadro clínico. Necessitam de atendimento imediato.",
+      "fonte_tempo": "protocolo_aparecida_2025",
+      "tempo_curto": "imediato"
+    },
+    {
+      "id": "muito_urgente",
+      "ordem": 2,
+      "rotulo": "Muito urgente",
+      "rotulo_faixa": "MUITA URGÊNCIA",
+      "cor": "laranja",
+      "cor_hex": "#F0812A",
+      "cor_texto": "#FFFFFF",
+      "definicao": "Muito urgente: Caso grave e risco significativo de evoluir para morte. Atendimento urgente.",
+      "tempo_max_min": 10,
+      "tempo_texto": "Em até 10 minutos",
+      "definicao_protocolo": "Potencial risco de morte. Necessitam de atendimento em até 10 minutos.",
+      "fonte_tempo": "protocolo_aparecida_2025",
+      "tempo_curto": "até 10 min"
+    },
+    {
+      "id": "urgente",
+      "ordem": 3,
+      "rotulo": "Urgente",
+      "rotulo_faixa": "URGÊNCIA",
+      "cor": "amarelo",
+      "cor_hex": "#FFCB05",
+      "cor_texto": "#1F1F1F",
+      "definicao": "Urgente: Caso de gravidade moderada, necessidade de atendimento médico, sem risco imediato.",
+      "tempo_max_min": 60,
+      "tempo_texto": "Em até 60 minutos",
+      "definicao_protocolo": "Potencial risco de agravamento, requerem atendimento médico e de enfermagem, porém não correm risco imediato de morte. Necessitam de atendimento em até 60 minutos.",
+      "fonte_tempo": "protocolo_aparecida_2025",
+      "tempo_curto": "até 60 min"
+    },
+    {
+      "id": "pouco_urgente",
+      "ordem": 4,
+      "rotulo": "Pouco urgente",
+      "rotulo_faixa": "POUCA URGÊNCIA",
+      "cor": "verde",
+      "cor_hex": "#007A3D",
+      "cor_texto": "#FFFFFF",
+      "definicao": "Pouco Urgente: Caso para atendimento preferencial nas unidades de atenção básica.",
+      "tempo_max_min": 120,
+      "tempo_texto": "Em até 120 minutos (2 horas)",
+      "definicao_protocolo": "Não apresenta risco iminente de morte ou risco potencial de agravamento. Necessitam de atendimento médico em até 120 minutos.",
+      "fonte_tempo": "protocolo_aparecida_2025",
+      "tempo_curto": "até 120 min (2 h)"
+    },
+    {
+      "id": "nao_urgente",
+      "ordem": 5,
+      "rotulo": "Não urgente",
+      "rotulo_faixa": "NÃO URGÊNCIA",
+      "cor": "azul",
+      "cor_hex": "#002D6E",
+      "cor_texto": "#FFFFFF",
+      "definicao": "Não Urgente: Caso para atendimento na unidade de saúde mais próxima da residência. Atendimento de acordo com o horário de chegada ou serão direcionados às Estratégias de Saúde da Família ou Unidades Básicas de Saúde. Queixas crônicas; resfriados; contusões; escoriações; dor de garganta; ferimentos que não requerem fechamento e outros.",
+      "tempo_max_min": 240,
+      "tempo_texto": "Em até 240 minutos (4 horas)",
+      "definicao_protocolo": "Podem aguardar atendimento. Podem ser atendidos em consultórios do pronto atendimento por ordem de gravidade em até 4 horas (240 min).",
+      "fonte_tempo": "protocolo_aparecida_2025",
+      "tempo_curto": "até 240 min (4 h)"
+    }
+  ],
+  "fontes": [
+    {
+      "id": "tabela_equipe",
+      "citacao": "Tabela de classificação de risco por cores adotada pela equipe CamIA (imagem enviada em 04/12/2026)",
+      "usada_para": "definicao"
+    },
+    {
+      "id": "protocolo_aparecida_2025",
+      "citacao": "Secretaria Municipal de Saúde de Aparecida de Goiânia. Protocolo de Classificação de Risco (baseado no protocolo de Manchester). Aparecida de Goiânia-GO, 2025.",
+      "paginas": "7-8 (seção 5, Classificação de Risco por cores)",
+      "usada_para": "tempo_max_min, definicao_protocolo",
+      "arquivo_local": "documentos/ab-Protocolo-Classificacao-de-Risco.pdf (não versionado)"
+    }
+  ],
+  "observacao_tempos": "Uma imagem recebida em 10/12/2026 (sem fonte identificada) indica 50 min para Urgente; o protocolo de Aparecida de Goiânia (2025) indica 60 min. Adotado o valor do protocolo."
 }
