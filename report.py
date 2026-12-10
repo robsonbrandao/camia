@@ -89,6 +89,7 @@ def gerar_pdf(dados: dict, caminho: str, avatar_path: str | None = None):
         ("TOPPADDING", (0, 0), (-1, -1), 4),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]))
+    ti.hAlign = "LEFT"
     story.append(ti)
 
     # Documentação clínica redigida com apoio da IA (se houver)
@@ -101,6 +102,23 @@ def gerar_pdf(dados: dict, caminho: str, avatar_path: str | None = None):
         story.append(Paragraph(
             "<i>Texto redigido com apoio da IA a partir das anotações do aluno.</i>",
             ss["Small"]))
+
+    # Classificação de urgência por cores
+    cu = dados.get("classificacao_urgencia")
+    story.append(Paragraph("Classificação de urgência", ss["CamiaH"]))
+    if cu:
+        faixa = Table([[Paragraph(f'<font color="{cu["cor_texto"]}"><b>{cu["rotulo"].upper()}</b></font>', ss["Body"]),
+                        Paragraph(f'<font color="{cu["cor_texto"]}">{cu["definicao"]}</font>', ss["Body"])]],
+                      colWidths=[38 * mm, None])
+        faixa.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor(cu["cor_hex"])),
+                                   ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                                   ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                                   ("TOPPADDING", (0, 0), (-1, -1), 6),
+                                   ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
+        story.append(faixa)
+        story.append(Paragraph(f"Registrada às {cu.get('hora','')} · Fonte: {cu.get('fonte','')}", ss["Small"]))
+    else:
+        story.append(Paragraph("Não classificada neste atendimento.", ss["Body"]))
 
     # Anamnese
     a = dados.get("anamnese", {})

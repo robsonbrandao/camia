@@ -282,7 +282,7 @@ class RAGConnector(KnowledgeConnector):
     CONSULTAS = {
         "recepcao": "Como acolher e identificar o paciente na urgência odontológica?",
         "anamnese": "O que perguntar na anamnese de urgência odontológica (alergias, medicações, anticoagulantes, gestação)?",
-        "risco": "Como avaliar risco sistêmico e sinais vitais antes do atendimento odontológico de urgência? Classificação ASA.",
+        "risco": "Como classificar a urgência do caso (classificação por cores) e avaliar risco sistêmico, sinais vitais e classificação ASA?",
         "exame_clinico": "Como fazer o exame clínico extra e intraoral na urgência odontológica?",
         "exames_complementares": "Quais exames complementares e testes de vitalidade pulpar são indicados?",
         "hipotese": "Quais hipóteses diagnósticas considerar e como diferenciá-las?",
@@ -327,7 +327,7 @@ class RAGConnector(KnowledgeConnector):
         ind = indice_global()
         if ind is None:
             return []
-        return [{"tipo": "caso" if f["tipo"] == "caso" else "documento",
+        return [{"tipo": {"caso": "caso", "curado": "curado"}.get(f["tipo"], "documento"),
                  "fonte": f"{f['titulo']} ({f['trechos']} trechos)",
                  "autor": f["validado_por"] or "—"} for f in ind.fontes()]
 

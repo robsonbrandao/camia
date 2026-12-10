@@ -33,6 +33,7 @@ import voice
 import ai_text
 import persona
 import ui
+import classificacao
 
 # --------------------------------------------------------------------------
 # Configuração geral
@@ -71,6 +72,7 @@ def init_state():
         "passo_atual": 0,           # índice em FLUXO_UNIVERSAL
         "passos_feitos": {},        # idx -> {"conduta": str, "cola": bool}
         "notas": [],                # lista de dicts {hora, texto}
+        "classificacao": None,      # classificação de urgência por cores (classificacao.registro)
         "consultas": [],            # perguntas à base (auditoria): pergunta, resposta, citações
         "iniciado_em": dt.datetime.now().isoformat(timespec="seconds"),
     }
@@ -94,6 +96,38 @@ def mostrar_citacoes(citacoes: list, chave: str):
             ui.md(f'<span class="cm-cit">[{c["n"]}]</span> <b>{ui.esc(c["citacao"])}</b>'
                   f' <span class="cm-fonte">· {tipo} · similaridade {c.get("sim", 0):.2f}</span>'
                   f'<div class="cm-trecho">{ui.esc(c["trecho"])}</div>')
+
+
+# --------------------------------------------------------------------------
+# Classificação de urgência por cores (únicas cores "quentes" da interface)
+# --------------------------------------------------------------------------
+def selo_classificacao():
+    c = st.session_state.get("classificacao")
+    ui.md('<div class="cm-trilha-rot" style="margin-top:0">Urgência</div>'
+          + ui.chip_classificacao(c, cheio=bool(c)))
+
+
+def tela_classificacao(passo_titulo: str):
+    ui.secao("", "Classificação de urgência", "Escolha com o supervisor")
+    st.caption("Toque no nível que corresponde ao paciente. A CamIA mostra as definições "
+               "literais da tabela de classificação por cores e registra a escolha no relatório.")
+    atual = (st.session_state.get("classificacao") or {}).get("codigo")
+    ui.css_seletor_classificacao(classificacao.NIVEIS, atual)
+    for n in classificacao.NIVEIS:
+        with st.container(key=f"tri_{n['codigo']}"):
+            marca = "  ✓" if n["codigo"] == atual else ""
+            definicao = n["definicao"]
+            if definicao.lower().startswith(n["rotulo"].lower() + ":"):
+                definicao = definicao.split(":", 1)[1].strip()
+            if st.button(f"**{n['rotulo']}**{marca}  ·  {definicao}",
+                         key=f"btn_tri_{n['codigo']}", use_container_width=True):
+                if n["codigo"] != atual:
+                    st.session_state.classificacao = classificacao.registro(n["codigo"], passo_titulo)
+                    st.rerun()
+    if atual in classificacao.GRAVES:
+        ui.atencao("Acione o supervisor agora e siga o protocolo de emergência do serviço.",
+                   rotulo="Classificação grave")
+    ui.md(f'<div class="cm-fonte"><b>Fonte:</b> {ui.esc(classificacao.FONTE)}</div>')
 
 
 def estado_motor():
@@ -156,6 +190,9 @@ def painel_notas():
             ui.md('<div class="cm-vazio" style="font-size:.88rem">Nenhuma nota ainda.</div>')
 
         st.divider()
+        if st.session_state.etapa != "abertura":
+            selo_classificacao()
+            st.write("")
         if st.session_state.etapa == "atendimento" and not st.session_state.get("_ver_base"):
             if st.button("Encerrar e gerar relatório", icon=":material/assignment_turned_in:",
                          use_container_width=True):
@@ -334,6 +371,10 @@ def tela_atendimento():
         if passo.get("alerta"):
             ui.atencao(passo["alerta"])
 
+        if passo["chave"] == "risco":
+            tela_classificacao(passo["titulo"])
+            st.write("")
+
         # COLA sob demanda — gerada a partir dos documentos internos (RAG local),
         # cada uma com selo de origem e citações conferíveis.
         mostrar_cola = st.toggle("Mostrar a cola: como fazer este passo", key=f"cola_{idx}")
@@ -436,6 +477,7 @@ def montar_dados_relatorio():
         "passos_feitos": st.session_state.passos_feitos,
         "notas": st.session_state.notas,
         "consultas_base": st.session_state.consultas,
+        "classificacao_urgencia": st.session_state.get("classificacao"),
         "fluxo": FLUXO_UNIVERSAL,
     }
 
@@ -478,7 +520,15 @@ def tela_relatorio():
         st.caption("Texto redigido com apoio da IA a partir das anotações do aluno. "
                    "Revise antes de validar.")
 
-    ui.secao("02", "Anamnese")
+    ui.secao("02", "Classificação de urgência")
+    cu = dados.get("classificacao_urgencia")
+    if cu:
+        n = classificacao.nivel(cu["codigo"]) or cu
+        ui.faixa_classificacao(n, rodape=f"Registrada às {cu['hora']} · {cu['passo']} · Fonte: {cu['fonte']}")
+    else:
+        ui.md('<div class="cm-tri-vazio">Urgência não classificada neste atendimento.</div>')
+
+    ui.secao("03", "Anamnese")
     a = dados["anamnese"]
     ui.lista_def([
         ("Queixa principal", a["queixa"]), ("Histórico", a["historico"]),
@@ -488,7 +538,7 @@ def tela_relatorio():
     ])
 
     n_feitos = len(dados["passos_feitos"])
-    ui.secao("03", "Passos executados", f"{n_feitos} de {len(FLUXO_UNIVERSAL)}")
+    ui.secao("04", "Passos executados", f"{n_feitos} de {len(FLUXO_UNIVERSAL)}")
     if dados["passos_feitos"]:
         linhas = []
         for i in sorted(dados["passos_feitos"].keys()):
@@ -502,7 +552,7 @@ def tela_relatorio():
     else:
         ui.md('<div class="cm-vazio">Nenhum passo registrado.</div>')
 
-    ui.secao("04", "Notas rápidas do atendimento")
+    ui.secao("05", "Notas rápidas do atendimento")
     if dados["notas"]:
         ui.md("".join(f'<div class="cm-linha-passo"><span class="n">{ui.esc(n["hora"])}</span>'
                       f'<div class="c" style="margin:0">{ui.esc(n["texto"])}</div></div>'
@@ -511,7 +561,7 @@ def tela_relatorio():
         ui.md('<div class="cm-vazio">Nenhuma nota registrada.</div>')
 
     if dados.get("consultas_base"):
-        ui.secao("05", "Consultas à base durante o atendimento")
+        ui.secao("06", "Consultas à base durante o atendimento")
         linhas = []
         for c in dados["consultas_base"]:
             fontes_txt = "; ".join(x["citacao"] for x in c["citacoes"]) or "sem evidência (recusou)"
@@ -520,7 +570,7 @@ def tela_relatorio():
                           f'<div class="c">{ui.esc(c["passo"])} · {ui.esc(fontes_txt)}</div></div></div>')
         ui.md("".join(linhas))
 
-    ui.secao("06" if dados.get("consultas_base") else "05", "O que levo deste caso")
+    ui.secao("07" if dados.get("consultas_base") else "06", "O que levo deste caso")
     aprendizado = st.text_area(
         "Síntese do aluno sobre o caso",
         placeholder="Ex.: aprendi a conduzir a anamnese antes da anestesia e a "
