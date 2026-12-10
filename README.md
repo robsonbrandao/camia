@@ -308,7 +308,16 @@ cores; o alerta de segurança clínica usa tinta escura com contorno forte.
 
 ## Voz (Whisper)
 
-Igual à PoC: `pip install openai-whisper` + `brew install ffmpeg`. Roda local.
+Roda local. Precisa de duas coisas: o pacote `openai-whisper` (já está no
+`requirements.txt`) e o programa `ffmpeg` (Homebrew). Num Mac já instalado,
+dentro da pasta camia:
+
+```bash
+bash instalar_voz.sh     # brew install ffmpeg + pip install + baixa o modelo de voz
+```
+
+Se algo faltar, a Triagem mostra o que é e como resolver, e Administração >
+Sistema mostra cada item. O ffmpeg do Homebrew é achado mesmo fora do PATH.
 Variáveis: `CAMIA_WHISPER_MODEL`, `CAMIA_WHISPER_PATH`, `CAMIA_WHISPER_DIR`.
 
 ## Licença

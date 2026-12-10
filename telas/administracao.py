@@ -381,12 +381,16 @@ with abas[6]:
          f"No Terminal: `ollama pull {config.LLM_MODEL}`"),
         (f"Modelo de embeddings baixado ({config.EMBED_MODEL})", bool(mods) and tem(mods, config.EMBED_MODEL),
          f"No Terminal: `ollama pull {config.EMBED_MODEL}`"),
-        ("Transcrição por voz (Whisper)", voice.whisper_disponivel(), "Opcional: `pip install openai-whisper` e ffmpeg."),
+    ] + [(f"Voz: {d['item']}" + ("" if d["obrigatorio"] else " (opcional)"),
+          d["ok"], d["como_resolver"] + f"  \n  Situação: {d['detalhe']}") for d in voice.diagnostico()] + [
         (f"Modelo ativo com casos (versão {r['versao_ativa'] or '—'}, {r['treinado']} casos)", r["treinado"] > 0,
          "Coloque a planilha dos 50 casos em dados_triagem/ e recarregue."),
     ]
+    st.caption("Atalho para a voz: no Terminal, dentro da pasta camia, rode `bash instalar_voz.sh` "
+               "e depois feche e abra a CamIA de novo.")
     for nome, ok, dica in checks:
-        st.markdown(f"{'🟢' if ok else '🔴'} **{nome}**" + ("" if ok else f"  \n  {dica}"))
+        marca = "🟢" if ok else ("⚪" if "(opcional)" in nome else "🔴")
+        st.markdown(f"{marca} **{nome}**" + ("" if ok else f"  \n  {dica}"))
     st.caption(f"Banco: `{bc.DB}` · Pasta de entrada: `{bc.ENTRADA}`")
     if st.button("Verificar de novo"):
         st.rerun()

@@ -83,10 +83,24 @@ if exemplo:
               rotulo="Base de exemplo")
 
 
+@st.cache_data(ttl=30, show_spinner=False)
+def voz_faltando() -> list[dict]:
+    return voice.faltando()
+
+
+def aviso_voz(faltam: list[dict]):
+    itens = "".join(f"<li><b>{ui.esc(d['item'])}</b>: falta. {ui.esc(d['como_resolver'])}</li>" for d in faltam)
+    ui.neutro("A transcrição por voz ainda não funciona neste Mac. Você pode digitar o relato.<ul "
+              f'style="margin:6px 0 0 18px;padding:0">{itens}</ul>'
+              "Atalho: no Terminal, dentro da pasta camia, rode <code>bash instalar_voz.sh</code> e depois "
+              "reabra a CamIA. A situação completa está em Administração > Sistema.",
+              rotulo="Voz indisponível")
+
+
 def transcrever(audio):
-    if not voice.whisper_disponivel():
-        st.session_state["_erro_voz"] = ("Transcrição por voz indisponível: instale "
-                                         "`openai-whisper` e o `ffmpeg`. Você pode digitar.")
+    voz_faltando.clear()
+    if voice.faltando():
+        st.session_state["_erro_voz"] = True
         return
     with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp:
         tmp.write(audio.getvalue())
@@ -97,6 +111,8 @@ def transcrever(audio):
         st.session_state.relato = f"{atual}\n{texto}".strip() if atual else texto
     except (voice.WhisperIndisponivel, voice.ModeloIndisponivel) as e:
         st.session_state["_erro_voz"] = str(e)
+    except Exception as e:      # áudio inválido, falha do ffmpeg etc.
+        st.session_state["_erro_voz"] = f"Não consegui transcrever este áudio: {e}"
 
 
 def carregar_pdf():
@@ -219,8 +235,12 @@ with col_relato:
     if audio is not None:
         st.button("Transcrever para a caixa de texto", icon=":material/graphic_eq:",
                   on_click=transcrever, args=(audio,))
-    if st.session_state.get("_erro_voz"):
-        st.warning(st.session_state.pop("_erro_voz"))
+    erro_voz = st.session_state.pop("_erro_voz", None)
+    faltam = voz_faltando()
+    if faltam:
+        aviso_voz(faltam)
+    elif isinstance(erro_voz, str):
+        st.warning(erro_voz)
     with st.expander("Ou carregue o PDF da ficha de anamnese", icon=":material/description:",
                      expanded=st.session_state.ficha is not None):
         st.file_uploader("Impressão de Anamnese (PDF do sistema)", type=["pdf"],
