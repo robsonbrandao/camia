@@ -101,6 +101,18 @@ gerar_exemplos.py base fictícia para teste
 config.py         todas as configurações
 ```
 
+## Interface
+
+Identidade sóbria e clínica, ancorada nas cores oficiais da USP (Guia de Identidade
+Visual USP 2025): azul primário #1094AB (Pantone 314U) e amarelo #FCB421 (123U, só
+na faixa do cabeçalho). Tema em `.streamlit/config.toml`; estilos e componentes em
+`ui.py`. Fontes (Open Sans, alternativa oficial da USP; Source Serif 4; IBM Plex Mono;
+licença OFL) ficam em `static/fonts`, então o app funciona offline.
+
+Regra de cor: vermelho, laranja, amarelo, verde e azul-marinho são **reservados à
+classificação de urgência** (`classificacao.py`). Nenhum outro elemento usa essas
+cores; o alerta de segurança clínica usa tinta escura com contorno forte.
+
 ## Voz (Whisper)
 
 Igual à PoC: `pip install openai-whisper` + `brew install ffmpeg`. Roda local.

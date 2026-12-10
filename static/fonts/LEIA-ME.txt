@@ -1,0 +1,6 @@
+Fontes incluídas para o app funcionar offline. Todas sob a SIL Open Font License 1.1
+(https://openfontlicense.org), obtidas do Google Fonts (subconjunto latino):
+
+- Open Sans — fonte alternativa oficial do Guia de Identidade Visual da USP (Copyright The Open Sans Project Authors)
+- Source Serif 4 — títulos (Copyright Adobe)
+- IBM Plex Mono — citações, horários e identificadores (Copyright IBM Corp.)

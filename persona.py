@@ -26,7 +26,7 @@ def carregar() -> dict:
     for c in candidatos:
         if c and Path(c).exists():
             return json.loads(Path(c).read_text(encoding="utf-8"))
-    return {"nome": "CamIA", "apresentacao": "", "saudacao": "Olá! Sou a <b>CamIA</b> 🦷",
+    return {"nome": "CamIA", "apresentacao": "", "saudacao": "Olá! Sou a <b>CamIA</b>.",
             "tracos_de_voz": [], "valores": [], "bordoes": [], "recusa": ""}
 
 
@@ -49,7 +49,7 @@ def bloco_prompt() -> str:
 
 
 def saudacao() -> str:
-    return carregar().get("saudacao") or "Olá! Sou a <b>CamIA</b> 🦷"
+    return carregar().get("saudacao") or "Olá! Sou a <b>CamIA</b>."
 
 
 def apresentacao() -> str:
