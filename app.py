@@ -32,6 +32,7 @@ from report import gerar_pdf
 import voice
 import ai_text
 import persona
+import ui
 
 # --------------------------------------------------------------------------
 # Configuração geral
@@ -51,78 +52,8 @@ def asset(nome: str) -> str:
 def asset_existe(nome: str) -> bool:
     return (ASSETS / nome).exists()
 
-st.set_page_config(page_title="CamIA · Apoio ao Estagiário", page_icon="🦷", layout="wide")
-
-# Paleta / estilo acolhedor (tons suaves: verde-sálvia, azul-petróleo, rosa, areia)
-st.markdown(
-    """
-    <style>
-      :root{
-        --salvia:#7FB4A6; --salvia-bg:#E7F2EE;
-        --petroleo:#4E8290; --petroleo-bg:#E4EFF1;
-        --rosa:#E8A6B8; --rosa-bg:#FBEDF1;
-        --areia:#EBC88B; --areia-bg:#FBF1DD;
-        --tinta:#2E4A4F;
-      }
-      .stApp { background: #FAF7F2; }
-      .block-container { padding-top: 1.4rem; max-width: 920px; }
-      html, body, [class*="css"] { font-size: 17px; }
-      h1{ font-size:2.1rem; } h2{ font-size:1.7rem; } h3{ font-size:1.35rem; } h4{ font-size:1.15rem; }
-      h1,h2,h3,h4 { color:#2E4A4F; }
-      p, li, label, .stMarkdown { font-size:1.05rem; line-height:1.6; }
-
-      .camia-bubble {
-        background:var(--salvia-bg); border-left:5px solid var(--salvia);
-        padding:20px 22px; border-radius:18px; margin-bottom:16px;
-        font-size:1.15rem; line-height:1.6; color:#234;
-      }
-      .cola-card {
-        background:#fff; border:1px solid #ECE6DC; border-radius:18px;
-        padding:20px 22px; margin-bottom:14px; box-shadow:0 2px 10px rgba(46,74,79,.06);
-      }
-      .alerta {
-        background:#FCEBEB; border-left:5px solid #E57373;
-        padding:20px 22px; border-radius:18px; margin-bottom:16px; color:#7A2222;
-        font-size:1.08rem;
-      }
-      .selo {
-        display:inline-block; padding:5px 16px; border-radius:999px;
-        font-size:0.92rem; font-weight:700; margin-bottom:10px;
-      }
-      .fonte { color:#8A8174; font-size:0.9rem; font-style:italic; }
-
-      /* Campos bem maiores e mais macios */
-      .stTextArea textarea, .stTextInput input {
-        border-radius:14px !important; font-size:1.1rem !important; line-height:1.55 !important;
-        background:#FFFDFA !important; border:1.5px solid #E6DFD3 !important; padding:12px 14px !important;
-      }
-      .stTextArea textarea:focus, .stTextInput input:focus {
-        border-color:var(--salvia) !important; box-shadow:0 0 0 3px rgba(127,180,166,.20) !important;
-      }
-      .stTextArea label, .stTextInput label { font-size:1.05rem !important; font-weight:600 !important; }
-      /* Botões arredondados e acolhedores */
-      .stButton > button, .stFormSubmitButton > button {
-        border-radius:14px; padding:0.65rem 1.1rem; font-weight:600; font-size:1.05rem; border:1px solid #E6DFD3;
-      }
-      .stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"]{
-        background:var(--salvia); border-color:var(--salvia); color:#fff;
-      }
-      section[data-testid="stSidebar"] { background:#FFFDFA; border-right:1px solid #EFE9DF; }
-      .stProgress > div > div > div { background:var(--salvia) !important; }
-
-      /* Cola rica estruturada (modelo do video) */
-      .cola-rica h4 { color:#2E4A4F; margin:14px 0 6px; font-size:1.18rem; }
-      .cola-rica ul { margin:4px 0 10px; padding-left:22px; }
-      .cola-rica li { font-size:1.06rem; line-height:1.6; margin-bottom:5px; }
-      .cola-rica .sec-num {
-        display:inline-flex; width:26px; height:26px; border-radius:50%;
-        background:var(--salvia); color:#fff; align-items:center; justify-content:center;
-        font-size:0.95rem; font-weight:700; margin-right:8px;
-      }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+st.set_page_config(page_title="CamIA · Apoio ao estagiário", page_icon=AVATAR, layout="wide")
+ui.aplicar_estilo()
 
 # --------------------------------------------------------------------------
 # Estado da sessão
@@ -149,40 +80,38 @@ def init_state():
 init_state()
 
 
+
 # --------------------------------------------------------------------------
 # Renderização de resposta ancorada (RAG)
 # --------------------------------------------------------------------------
 def mostrar_citacoes(citacoes: list, chave: str):
     if not citacoes:
         return
-    with st.expander(f"🔎 Ver {len(citacoes)} trecho(s) citado(s) — confira na fonte"):
+    with st.expander(f"Trechos citados ({len(citacoes)}) · confira na fonte",
+                     icon=":material/format_quote:"):
         for c in citacoes:
-            icone = "🗂️" if c.get("tipo") == "caso" else "📄"
-            st.markdown(f"**[{c['n']}] {icone} {c['citacao']}**  ·  _similaridade {c.get('sim', 0):.2f}_")
-            st.caption(c["trecho"])
+            tipo = "Caso" if c.get("tipo") == "caso" else "Documento"
+            ui.md(f'<span class="cm-cit">[{c["n"]}]</span> <b>{ui.esc(c["citacao"])}</b>'
+                  f' <span class="cm-fonte">· {tipo} · similaridade {c.get("sim", 0):.2f}</span>'
+                  f'<div class="cm-trecho">{ui.esc(c["trecho"])}</div>')
 
 
-def status_ia() -> str:
+def estado_motor():
     ind = indice_global()
-    llm = "🟢" if llm_local.disponivel() else "🔴"
-    base = f"🟢 {ind.meta.get('n_trechos', 0)} trechos" if ind else "🔴 não indexada"
-    return f"LLM local {llm} `{config.LLM_MODEL}` · Base {base}"
+    return llm_local.disponivel(), (ind.meta.get("n_trechos", 0) if ind else None)
+
+
+def tela_atual() -> str:
+    return "base" if st.session_state.get("_ver_base") else st.session_state.etapa
 
 
 # --------------------------------------------------------------------------
-# Cabeçalho com avatar
+# Cabeçalho
 # --------------------------------------------------------------------------
 def cabecalho():
-    c1, c2 = st.columns([1, 6])
-    with c1:
-        if os.path.exists(AVATAR):
-            st.image(AVATAR, width=110)
-    with c2:
-        st.markdown("## CamIA 🦷")
-        st.caption(
-            "Sua assistente de apoio à decisão e à memória de protocolo. "
-            "**Não substitui** o julgamento clínico do aluno, do supervisor ou da professora."
-        )
+    llm_ok, n_trechos = estado_motor()
+    ui.cabecalho(AVATAR, llm_ok, config.LLM_MODEL, n_trechos)
+    ui.etapas(tela_atual())
 
 
 # --------------------------------------------------------------------------
@@ -190,22 +119,20 @@ def cabecalho():
 # --------------------------------------------------------------------------
 def painel_notas():
     with st.sidebar:
-        if os.path.exists(AVATAR):
-            st.image(AVATAR, width=110)
-
         n_notas = len(st.session_state.notas)
-        st.markdown(f"### 📝 Notas rápidas{f'  ·  {n_notas}' if n_notas else ''}")
+        ui.md(f'<div class="cm-side-t">Notas rápidas{f"<span>{n_notas}</span>" if n_notas else ""}</div>')
         st.caption("Anote observações sem sair do atendimento.")
 
         # Form limpa o campo automaticamente ao enviar (sem mexer em session_state
         # de um widget já instanciado -> evita o StreamlitAPIException).
-        with st.form("form_nota", clear_on_submit=True):
+        with st.form("form_nota", clear_on_submit=True, border=False):
             nova = st.text_area(
-                "Nova observação", height=80,
+                "Nova observação", height=90,
                 placeholder="Ex.: paciente relata dor pulsátil à noite...",
                 label_visibility="collapsed",
             )
-            enviar = st.form_submit_button("➕ Adicionar nota", use_container_width=True)
+            enviar = st.form_submit_button("Adicionar nota", icon=":material/add:",
+                                           use_container_width=True)
         if enviar and nova.strip():
             st.session_state.notas.append({
                 "hora": dt.datetime.now().strftime("%H:%M"),
@@ -217,24 +144,28 @@ def painel_notas():
             for i, n in enumerate(reversed(st.session_state.notas)):
                 real_i = len(st.session_state.notas) - 1 - i
                 with st.container(border=True):
-                    col_a, col_b = st.columns([6, 1])
-                    col_a.markdown(f"🕒 **{n['hora']}**  \n{n['texto']}")
-                    if col_b.button("✕", key=f"del_nota_{real_i}", help="Apagar nota"):
+                    col_a, col_b = st.columns([5, 1], vertical_alignment="top")
+                    col_a.markdown(f'<div class="cm-nota-h">{ui.esc(n["hora"])}</div>'
+                                   f'<div class="cm-nota-t">{ui.esc(n["texto"])}</div>',
+                                   unsafe_allow_html=True)
+                    if col_b.button("", key=f"del_nota_{real_i}", help="Apagar nota",
+                                    icon=":material/close:", type="tertiary"):
                         st.session_state.notas.pop(real_i)
                         st.rerun()
         else:
-            st.caption("_Nenhuma nota ainda._")
+            ui.md('<div class="cm-vazio" style="font-size:.88rem">Nenhuma nota ainda.</div>')
 
-        st.markdown("---")
-        st.caption(status_ia())
-        if st.session_state.etapa == "atendimento":
-            if st.button("✅ Encerrar e gerar relatório", use_container_width=True):
+        st.divider()
+        if st.session_state.etapa == "atendimento" and not st.session_state.get("_ver_base"):
+            if st.button("Encerrar e gerar relatório", icon=":material/assignment_turned_in:",
+                         use_container_width=True):
                 st.session_state.etapa = "relatorio"
                 st.rerun()
 
         ver_base = st.session_state.get("_ver_base", False)
-        rotulo = "↩ Voltar ao atendimento" if ver_base else "📚 Base de conhecimento"
-        if st.button(rotulo, use_container_width=True):
+        rotulo = "Voltar ao atendimento" if ver_base else "Base de conhecimento"
+        icone = ":material/arrow_back:" if ver_base else ":material/menu_book:"
+        if st.button(rotulo, icon=icone, use_container_width=True):
             st.session_state["_ver_base"] = not ver_base
             st.rerun()
 
@@ -243,37 +174,33 @@ def painel_notas():
 # TELA 1 — Abertura
 # --------------------------------------------------------------------------
 def tela_abertura():
-    bw1, bw2 = st.columns([5, 1])
-    bw1.markdown(f'<div class="camia-bubble">{persona.saudacao()}</div>',
-                 unsafe_allow_html=True)
+    ui.fala(persona.saudacao(), AVATAR)
     if persona.apresentacao():
-        with bw1.expander("Quem é a CamIA?"):
-            st.markdown(persona.apresentacao())
+        with st.expander("Quem é a CamIA?", icon=":material/info:"):
+            st.markdown(ui.sem_emoji(persona.apresentacao()))
             st.caption("A persona define só o jeito de falar. O conteúdo clínico vem "
                        "exclusivamente dos documentos internos, sempre com a fonte.")
-    if asset_existe("doctors_heart.png"):
-        bw2.image(asset("doctors_heart.png"), width=92)
 
-    st.markdown("#### 👋 Identificação")
-    c1, c2 = st.columns(2)
+    ui.secao("01", "Identificação")
+    c1, c2, c3 = st.columns([2, 1, 1.4])
     cirurgiao = c1.text_input("Nome do cirurgião (aluno)", st.session_state.cirurgiao)
     periodo = c2.text_input("Período / semestre", st.session_state.periodo,
                             placeholder="Ex.: 7º período")
-    paciente = st.text_input("Nome do paciente ou identificador anonimizado",
-                            st.session_state.paciente, placeholder="Ex.: PAC-0427")
+    paciente = c3.text_input("Paciente (identificador anonimizado)",
+                             st.session_state.paciente, placeholder="Ex.: PAC-0427")
 
-    st.markdown("#### 📝 Anamnese")
-    st.caption("Pode digitar, colar ou usar a **voz do paciente**. A CamIA organiza nos campos.")
+    ui.secao("02", "Anamnese", "Digite, cole ou capte pela voz do paciente")
 
     # ---- Captura de voz (Whisper) ----
-    with st.expander("🎙️ Captar anamnese por voz", expanded=False):
+    with st.expander("Captar anamnese por voz", icon=":material/mic:", expanded=False):
         if not voice.whisper_disponivel():
             st.warning(
                 "Transcrição por voz indisponível neste ambiente. "
                 "Instale com `pip install openai-whisper` e tenha o `ffmpeg` no sistema. "
-                "Você pode seguir digitando normalmente."
+                "Você pode seguir digitando normalmente.", icon=":material/mic_off:"
             )
-        st.caption("Grave a fala do paciente ou envie um arquivo de áudio (wav/mp3/m4a).")
+        st.caption("Grave a fala do paciente ou envie um arquivo de áudio (wav/mp3/m4a). "
+                   "A CamIA organiza a transcrição nos campos abaixo.")
 
         audio_val = None
         # st.audio_input existe no Streamlit recente; cai para file_uploader se não houver
@@ -283,7 +210,8 @@ def tela_abertura():
                                    type=["wav", "mp3", "m4a", "ogg"])
 
         fonte_audio = audio_val or arquivo
-        if fonte_audio is not None and st.button("Transcrever e organizar"):
+        if fonte_audio is not None and st.button("Transcrever e organizar",
+                                                 icon=":material/graphic_eq:"):
             if not voice.whisper_disponivel():
                 st.error("Whisper não está instalado neste ambiente.")
             else:
@@ -316,19 +244,22 @@ def tela_abertura():
             st.text(st.session_state["_transcricao_bruta"])
 
     a = st.session_state.anamnese
-    a["queixa"] = st.text_area("Queixa principal", a["queixa"], height=120,
+    a["queixa"] = st.text_area("Queixa principal", a["queixa"], height=100,
                                placeholder="O que trouxe o paciente hoje, nas palavras dele...")
     col1, col2 = st.columns(2)
-    a["historico"] = col1.text_area("Histórico médico/odontológico", a["historico"], height=160)
-    a["sinais"] = col2.text_area("Sinais e sintomas", a["sinais"], height=160)
+    a["historico"] = col1.text_area("Histórico médico/odontológico", a["historico"], height=120)
+    a["sinais"] = col2.text_area("Sinais e sintomas", a["sinais"], height=120)
     col3, col4 = st.columns(2)
-    a["alergias"] = col3.text_area("Alergias", a["alergias"], height=120)
-    a["medicacoes"] = col4.text_area("Medicações em uso", a["medicacoes"], height=120)
+    a["alergias"] = col3.text_area("Alergias", a["alergias"], height=90)
+    a["medicacoes"] = col4.text_area("Medicações em uso", a["medicacoes"], height=90)
     col5, col6 = st.columns(2)
-    a["comorbidades"] = col5.text_area("Comorbidades / gestação / hábitos", a["comorbidades"], height=120)
-    a["outros"] = col6.text_area("Outras observações", a["outros"], height=120)
+    a["comorbidades"] = col5.text_area("Comorbidades / gestação / hábitos", a["comorbidades"], height=90)
+    a["outros"] = col6.text_area("Outras observações", a["outros"], height=90)
 
-    if st.button("Iniciar atendimento ➜", type="primary", use_container_width=True):
+    st.write("")
+    _, cbtn = st.columns([2, 1])
+    if cbtn.button("Iniciar atendimento", type="primary", icon=":material/arrow_forward:",
+                   icon_position="right", use_container_width=True):
         if not (cirurgiao.strip() and periodo.strip() and paciente.strip()):
             st.error("Preencha cirurgião, período e identificação do paciente.")
         elif not a["queixa"].strip():
@@ -344,154 +275,149 @@ def tela_abertura():
 # --------------------------------------------------------------------------
 # TELA 2 — Atendimento (fluxo passo a passo)
 # --------------------------------------------------------------------------
+def render_cola(idx: int, fi: int, ref: dict):
+    """Uma fonte da cola: selo de origem, conteúdo e referência conferível."""
+    with st.container(border=True, key=f"cola_card_{idx}_{fi}"):
+        ui.md(ui.selo(ref["selo"]))
+        secoes = ref.get("secoes") or []
+        if ref.get("tipo") == "rag":
+            st.markdown(ref["detalhe"])
+            mostrar_citacoes(ref.get("citacoes") or [], f"cola_{idx}_{fi}")
+        elif secoes:
+            ui.md(f'<div class="cm-lead" style="font-size:1rem">{ref["detalhe"]}</div>')
+            html = ['<div class="cola-rica">']
+            for si, sec in enumerate(secoes, start=1):
+                html.append(f'<h4><span class="sec-num">{si:02d}</span>{sec["titulo"]}</h4><ul>')
+                for it in sec["itens"]:
+                    if isinstance(it, dict):
+                        html.append(f'<li><b>{it["termo"]}:</b> {it["texto"]}</li>')
+                    else:
+                        html.append(f'<li>{it}</li>')
+                html.append('</ul>')
+            html.append('</div>')
+            ui.md("".join(html))
+        else:
+            ui.md(f'<div style="margin:2px 0 8px;">{ref["detalhe"]}</div>')
+            sub = ref.get("passos") or []
+            if sub:
+                feitos = 0
+                for j, item in enumerate(sub):
+                    if st.checkbox(item, key=f"cola_{idx}_f{fi}_sub_{j}"):
+                        feitos += 1
+                st.progress(feitos / len(sub),
+                            text=f"{feitos} de {len(sub)} itens concluídos")
+
+        autor = f" · {ui.esc(ref['autor'])}" if ref.get("autor") else ""
+        ui.md(f'<div class="cm-fonte"><b>Fonte:</b> {ui.esc(ref["fonte"])}{autor}</div>')
+
+
 def tela_atendimento():
     idx = st.session_state.passo_atual
     total = len(FLUXO_UNIVERSAL)
     passo = FLUXO_UNIVERSAL[idx]
+    feitos = set(st.session_state.passos_feitos.keys())
 
-    # Trilha de progresso
-    st.progress((idx) / total, text=f"Passo {idx+1} de {total}")
-    with st.expander("Ver fluxo completo (12 passos)", expanded=False):
-        for i, p in enumerate(FLUXO_UNIVERSAL):
-            mark = "✅" if i in st.session_state.passos_feitos else ("👉" if i == idx else "▫️")
-            st.markdown(f"{mark} **{i+1}. {p['titulo']}**")
+    col_trilha, col_passo = st.columns([1, 3.2], gap="large")
+    with col_trilha:
+        ui.trilha(FLUXO_UNIVERSAL, idx, feitos)
+        ui.md(f'<div class="cm-fonte" style="margin-top:18px">Paciente '
+              f'<span class="cm-cit">{ui.esc(st.session_state.paciente)}</span><br>'
+              f'{ui.esc(st.session_state.cirurgiao)} · {ui.esc(st.session_state.periodo)}</div>')
 
-    # Cabeçalho do passo com ilustração
-    ch1, ch2 = st.columns([1, 5])
-    ic = passo.get("icone", "")
-    if ic and asset_existe(ic):
-        ch1.image(asset(ic), width=84)
-    ch2.markdown(f"### Passo {idx+1} — {passo['titulo']}")
-    st.markdown(f'<div class="camia-bubble">{passo["nivel1"]}</div>', unsafe_allow_html=True)
+    with col_passo:
+        ui.segmentos(total, idx, feitos)
+        ui.md(f'<div class="cm-passo-n">Passo {idx+1:02d} de {total}</div>'
+              f'<div class="cm-passo-t">{ui.esc(passo["titulo"])}</div>')
+        ui.fala(passo["nivel1"], AVATAR)
 
-    # Alerta de segurança clínica, se aplicável
-    if passo.get("alerta"):
-        st.markdown(f'<div class="alerta">⚠️ <b>Segurança clínica:</b> {passo["alerta"]}</div>',
-                    unsafe_allow_html=True)
+        # Alerta de segurança clínica, se aplicável
+        if passo.get("alerta"):
+            ui.atencao(passo["alerta"])
 
-    # COLA sob demanda — gerada a partir dos documentos internos (RAG local),
-    # cada uma com selo de origem e citações conferíveis.
-    rotulo_btn = "📋 Me dá a cola — como fazer este passo"
-    mostrar_cola = st.toggle(rotulo_btn, key=f"cola_{idx}")
+        # COLA sob demanda — gerada a partir dos documentos internos (RAG local),
+        # cada uma com selo de origem e citações conferíveis.
+        mostrar_cola = st.toggle("Mostrar a cola: como fazer este passo", key=f"cola_{idx}")
 
-    if mostrar_cola:
-        with st.spinner("CamIA está consultando os documentos internos..."):
-            fontes = buscar_todas_na_base(passo["chave"],
-                                          contexto=st.session_state.anamnese.get("queixa", ""))
-        if not fontes:
-            st.markdown(
-                '<div class="alerta">🔎 Isso não está no material de referência curado. '
-                "Recomendo consultar o supervisor presencial antes de prosseguir. "
-                "<b>A CamIA não inventa condutas.</b></div>",
-                unsafe_allow_html=True,
-            )
-        else:
-            st.caption(f"💡 {len(fontes)} fonte(s) validada(s) para este passo. "
-                       "Cada cola mostra sua origem.")
-            for fi, ref in enumerate(fontes):
-                selo = ref["selo"]
-                st.markdown(
-                    f'<div class="cola-card">'
-                    f'<span class="selo" style="background:{selo["bg"]};color:{selo["fg"]};">'
-                    f'{selo["emoji"]} {selo["rotulo"]}</span>',
-                    unsafe_allow_html=True,
-                )
+        if mostrar_cola:
+            with st.spinner("Consultando os documentos internos..."):
+                fontes = buscar_todas_na_base(passo["chave"],
+                                              contexto=st.session_state.anamnese.get("queixa", ""))
+            if not fontes:
+                ui.neutro("Isso não está no material de referência curado. "
+                          "Consulte o supervisor presencial antes de prosseguir. "
+                          "A CamIA não inventa condutas.")
+            else:
+                st.caption(f"{len(fontes)} fonte(s) validada(s) para este passo. "
+                           "Cada uma mostra sua origem.")
+                for fi, ref in enumerate(fontes):
+                    render_cola(idx, fi, ref)
 
-                secoes = ref.get("secoes") or []
-                if ref.get("tipo") == "rag":
-                    st.markdown(ref["detalhe"])
-                    mostrar_citacoes(ref.get("citacoes") or [], f"cola_{idx}_{fi}")
-                elif secoes:
-                    # Cola RICA: cabeçalho com avatar + seções numeradas (modelo do vídeo)
-                    av1, av2 = st.columns([1, 9])
-                    if os.path.exists(AVATAR):
-                        av1.image(AVATAR, width=46)
-                    av2.markdown(f"**CamIA:** {ref['detalhe']}")
-                    html = ['<div class="cola-rica">']
-                    for si, sec in enumerate(secoes, start=1):
-                        html.append(f'<h4><span class="sec-num">{si}</span>{sec["titulo"]}</h4><ul>')
-                        for it in sec["itens"]:
-                            if isinstance(it, dict):
-                                html.append(f'<li><b>{it["termo"]}:</b> {it["texto"]}</li>')
-                            else:
-                                html.append(f'<li>{it}</li>')
-                        html.append('</ul>')
-                    html.append('</div>')
-                    st.markdown("".join(html), unsafe_allow_html=True)
+        # Pergunta livre à base (sempre ancorada; fora da base → recusa)
+        with st.expander("Perguntar à base (responde só com os documentos internos)",
+                         icon=":material/search:", expanded=False):
+            with st.form(f"form_pergunta_{idx}", clear_on_submit=False, border=False):
+                pergunta = st.text_input("Sua dúvida", key=f"pergunta_{idx}",
+                                         placeholder="Ex.: como diferenciar pulpite reversível de irreversível?")
+                perguntar = st.form_submit_button("Perguntar")
+            if perguntar and pergunta.strip():
+                with st.spinner("Buscando nos documentos e casos..."):
+                    r = connector.responder(pergunta.strip(),
+                                            st.session_state.anamnese.get("queixa", "")) \
+                        if hasattr(connector, "responder") else None
+                if r is None:
+                    st.info("O conector atual não suporta perguntas livres (CAMIA_KB=json).")
                 else:
-                    st.markdown(f'<div style="margin:2px 0 8px;">{ref["detalhe"]}</div>',
-                                unsafe_allow_html=True)
-                    sub = ref.get("passos") or []
-                    if sub:
-                        feitos = 0
-                        for j, item in enumerate(sub):
-                            if st.checkbox(item, key=f"cola_{idx}_f{fi}_sub_{j}"):
-                                feitos += 1
-                        st.progress(feitos / len(sub),
-                                    text=f"{feitos} de {len(sub)} itens concluídos")
+                    st.session_state.consultas.append({
+                        "hora": dt.datetime.now().strftime("%H:%M"), "passo": passo["titulo"],
+                        "pergunta": r["pergunta"], "resposta": r["resposta"], "modo": r["modo"],
+                        "recusou": r["recusou"], "modelo": r["modelo"],
+                        "citacoes": [{k: c[k] for k in ("n", "citacao", "doc", "pagina", "caso_id")}
+                                     for c in r["citacoes"]],
+                    })
+            ultimas = [c for c in st.session_state.consultas if c["passo"] == passo["titulo"]]
+            for c in reversed(ultimas[-3:]):
+                ui.md(f'<div class="cm-pergunta">Pergunta · <span class="cm-cit">{c["hora"]}</span></div>'
+                      f'<div class="cm-q">{ui.esc(c["pergunta"])}</div>')
+                if c["recusou"]:
+                    ui.neutro(ui.esc(c["resposta"]))
+                else:
+                    if c["modo"] == "extrativo":
+                        st.caption("LLM local desligado: mostrando os trechos literais mais próximos.")
+                    st.markdown(c["resposta"])
+                    ui.md('<div class="cm-fonte"><b>Fontes:</b> ' + "; ".join(
+                        f'<span class="cm-cit">[{x["n"]}]</span> {ui.esc(x["citacao"])}'
+                        for x in c["citacoes"]) + "</div>")
 
-                st.markdown(f'<span class="fonte">Fonte: {ref["fonte"]}'
-                            f'{" · " + ref["autor"] if ref.get("autor") else ""}</span></div>',
-                            unsafe_allow_html=True)
+        # Registro da conduta executada neste passo
+        conduta = st.text_area("Registro deste passo: o que você executou ou observou?",
+                               value=st.session_state.passos_feitos.get(idx, {}).get("conduta", ""),
+                               key=f"conduta_{idx}", height=110,
+                               placeholder="Descreva com suas palavras o que foi feito...")
 
-    # Pergunta livre à base (sempre ancorada; fora da base → recusa)
-    with st.expander("💬 Pergunte à CamIA (só responde com os documentos internos)", expanded=False):
-        with st.form(f"form_pergunta_{idx}", clear_on_submit=False):
-            pergunta = st.text_input("Sua dúvida", key=f"pergunta_{idx}",
-                                     placeholder="Ex.: como diferenciar pulpite reversível de irreversível?")
-            perguntar = st.form_submit_button("Perguntar")
-        if perguntar and pergunta.strip():
-            with st.spinner("Buscando nos documentos e casos..."):
-                r = connector.responder(pergunta.strip(),
-                                        st.session_state.anamnese.get("queixa", "")) \
-                    if hasattr(connector, "responder") else None
-            if r is None:
-                st.info("O conector atual não suporta perguntas livres (CAMIA_KB=json).")
+        nav1, nav2, nav3 = st.columns([1, 2, 1])
+        if nav1.button("Voltar", icon=":material/arrow_back:", disabled=(idx == 0),
+                       use_container_width=True):
+            st.session_state.passo_atual = max(0, idx - 1)
+            st.rerun()
+
+        ultimo = idx + 1 >= total
+        rotulo_avancar = "Confirmar e finalizar" if ultimo else "Confirmar e avançar"
+        if nav2.button(rotulo_avancar, type="primary",
+                       icon=":material/check:" if ultimo else ":material/arrow_forward:",
+                       icon_position="right", use_container_width=True):
+            st.session_state.passos_feitos[idx] = {
+                "titulo": passo["titulo"],
+                "conduta": conduta.strip(),
+                "cola": bool(mostrar_cola),
+            }
+            if not ultimo:
+                st.session_state.passo_atual = idx + 1
             else:
-                st.session_state.consultas.append({
-                    "hora": dt.datetime.now().strftime("%H:%M"), "passo": passo["titulo"],
-                    "pergunta": r["pergunta"], "resposta": r["resposta"], "modo": r["modo"],
-                    "recusou": r["recusou"], "modelo": r["modelo"],
-                    "citacoes": [{k: c[k] for k in ("n", "citacao", "doc", "pagina", "caso_id")}
-                                 for c in r["citacoes"]],
-                })
-        ultimas = [c for c in st.session_state.consultas if c["passo"] == passo["titulo"]]
-        for c in reversed(ultimas[-3:]):
-            st.markdown(f"**🧑‍⚕️ {c['pergunta']}**")
-            if c["recusou"]:
-                st.markdown(f'<div class="alerta">🔎 {c["resposta"]}</div>', unsafe_allow_html=True)
-            else:
-                if c["modo"] == "extrativo":
-                    st.caption("LLM local desligado: mostrando os trechos literais mais próximos.")
-                st.markdown(c["resposta"])
-                st.caption("Fontes: " + "; ".join(f"[{x['n']}] {x['citacao']}" for x in c["citacoes"]))
+                st.session_state.etapa = "relatorio"
+            st.rerun()
 
-    # Registro da conduta executada neste passo
-    conduta = st.text_area("✍️ O que você executou / observou neste passo?",
-                            value=st.session_state.passos_feitos.get(idx, {}).get("conduta", ""),
-                            key=f"conduta_{idx}", height=130,
-                            placeholder="Descreva com suas palavras o que foi feito...")
-
-    nav1, nav2, nav3 = st.columns([1, 2, 1])
-    if nav1.button("⬅ Voltar", disabled=(idx == 0), use_container_width=True):
-        st.session_state.passo_atual = max(0, idx - 1)
-        st.rerun()
-
-    rotulo_avancar = "Confirmar e avançar ➜" if idx + 1 < total else "Confirmar e finalizar ✓"
-    if nav2.button(rotulo_avancar, type="primary", use_container_width=True):
-        st.session_state.passos_feitos[idx] = {
-            "titulo": passo["titulo"],
-            "conduta": conduta.strip(),
-            "cola": bool(mostrar_cola),
-        }
-        if idx + 1 < total:
-            st.session_state.passo_atual = idx + 1
-        else:
-            st.session_state.etapa = "relatorio"
-        st.rerun()
-
-    if nav3.button("Pular ⤳", use_container_width=True):
-        if idx + 1 < total:
+        if nav3.button("Pular", icon=":material/skip_next:", icon_position="right",
+                       disabled=ultimo, use_container_width=True):
             st.session_state.passo_atual = idx + 1
             st.rerun()
 
@@ -514,95 +440,99 @@ def montar_dados_relatorio():
     }
 
 
+def _hora(iso: str) -> str:
+    try:
+        return dt.datetime.fromisoformat(iso).strftime("%d/%m %H:%M")
+    except Exception:
+        return iso or "—"
+
+
 def tela_relatorio():
     dados = montar_dados_relatorio()
 
-    rh1, rh2 = st.columns([5, 1])
-    rh1.markdown("## 📄 Relatório final do atendimento")
-    rh1.caption("Resumo do caso, condutas e aprendizado. Disponível na tela e em PDF.")
-    if asset_existe("line_graph.png"):
-        rh2.image(asset("line_graph.png"), width=92)
-
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Cirurgião", dados["cirurgiao"])
-    c2.metric("Período", dados["periodo"])
-    c3.metric("Paciente", dados["paciente"])
+    st.markdown("## Relatório do atendimento")
+    st.caption("Resumo do caso, condutas e aprendizado. Disponível na tela e em PDF.")
+    ui.ficha([("Cirurgião (aluno)", dados["cirurgiao"], False),
+              ("Período", dados["periodo"], False),
+              ("Paciente", dados["paciente"], True),
+              ("Início", _hora(dados["iniciado_em"]), True),
+              ("Encerramento", _hora(dados["encerrado_em"]), True)])
 
     # ---- Documentação clínica redigida com apoio da IA ----
-    st.markdown("### 🩺 Documentação clínica do caso")
+    ui.secao("01", "Documentação clínica do caso")
     if ai_text.ia_disponivel():
         st.caption("A CamIA reescreve suas anotações em uma documentação profissional. "
                    "Os fatos são preservados; apenas a forma é aprimorada.")
     else:
-        st.caption("Documentação automática. _(Para reescrita avançada por IA, configure "
-                   "a chave da API — veja o README. Sem ela, é gerado um resumo simples.)_")
+        st.caption("LLM local indisponível: será gerado um resumo simples a partir das anotações.")
 
     dados_tmp = dict(dados)
     dados_tmp["aprendizado"] = st.session_state.get("aprendizado", "")
 
-    if st.button("✍️ Gerar documentação com a CamIA", type="primary"):
-        with st.spinner("CamIA está redigindo a documentação do caso..."):
+    if st.button("Redigir documentação com a CamIA", icon=":material/edit_note:"):
+        with st.spinner("Redigindo a documentação do caso..."):
             st.session_state["_doc_clinica"] = ai_text.redigir_resumo_caso(dados_tmp)
 
     if st.session_state.get("_doc_clinica"):
-        dc1, dc2 = st.columns([1, 11])
-        if os.path.exists(AVATAR):
-            dc1.image(AVATAR, width=52)
-        dc2.markdown(
-            f'<div class="camia-bubble" style="margin-top:0;">'
-            f'{st.session_state["_doc_clinica"]}</div>',
-            unsafe_allow_html=True,
-        )
-        st.caption("📝 Texto redigido com apoio da IA a partir das anotações do aluno. "
+        ui.md('<div class="cm-doc">' + st.session_state["_doc_clinica"].replace("\n", "<br>") + "</div>")
+        st.caption("Texto redigido com apoio da IA a partir das anotações do aluno. "
                    "Revise antes de validar.")
 
-    st.markdown("### Anamnese")
+    ui.secao("02", "Anamnese")
     a = dados["anamnese"]
-    st.markdown(
-        f"- **Queixa principal:** {a['queixa'] or '—'}\n"
-        f"- **Histórico:** {a['historico'] or '—'}\n"
-        f"- **Sinais/sintomas:** {a['sinais'] or '—'}\n"
-        f"- **Alergias:** {a['alergias'] or '—'}\n"
-        f"- **Medicações:** {a['medicacoes'] or '—'}\n"
-        f"- **Comorbidades/hábitos:** {a['comorbidades'] or '—'}\n"
-        f"- **Outros:** {a['outros'] or '—'}"
-    )
+    ui.lista_def([
+        ("Queixa principal", a["queixa"]), ("Histórico", a["historico"]),
+        ("Sinais e sintomas", a["sinais"]), ("Alergias", a["alergias"]),
+        ("Medicações", a["medicacoes"]), ("Comorbidades / hábitos", a["comorbidades"]),
+        ("Outros", a["outros"]),
+    ])
 
-    st.markdown("### Passos executados")
+    n_feitos = len(dados["passos_feitos"])
+    ui.secao("03", "Passos executados", f"{n_feitos} de {len(FLUXO_UNIVERSAL)}")
     if dados["passos_feitos"]:
+        linhas = []
         for i in sorted(dados["passos_feitos"].keys()):
             p = dados["passos_feitos"][i]
-            cola_tag = " · _consultou a cola_" if p.get("cola") else ""
-            st.markdown(f"**{i+1}. {p['titulo']}**{cola_tag}")
-            st.markdown(f"> {p['conduta'] or '_(sem registro de conduta)_'}")
+            tag = '<span class="tag">consultou a cola</span>' if p.get("cola") else ""
+            cond = ui.esc(p["conduta"]) if p["conduta"] else '<span class="cm-vazio">sem registro de conduta</span>'
+            linhas.append(f'<div class="cm-linha-passo"><span class="n">{i+1:02d}</span><div>'
+                          f'<span class="t">{ui.esc(p["titulo"])}</span>{tag}'
+                          f'<div class="c">{cond}</div></div></div>')
+        ui.md("".join(linhas))
     else:
-        st.info("Nenhum passo registrado.")
+        ui.md('<div class="cm-vazio">Nenhum passo registrado.</div>')
 
-    st.markdown("### Notas rápidas do atendimento")
+    ui.secao("04", "Notas rápidas do atendimento")
     if dados["notas"]:
-        for n in dados["notas"]:
-            st.markdown(f"- **{n['hora']}** — {n['texto']}")
+        ui.md("".join(f'<div class="cm-linha-passo"><span class="n">{ui.esc(n["hora"])}</span>'
+                      f'<div class="c" style="margin:0">{ui.esc(n["texto"])}</div></div>'
+                      for n in dados["notas"]))
     else:
-        st.info("Nenhuma nota registrada.")
+        ui.md('<div class="cm-vazio">Nenhuma nota registrada.</div>')
 
     if dados.get("consultas_base"):
-        st.markdown("### 💬 Consultas à base durante o atendimento")
+        ui.secao("05", "Consultas à base durante o atendimento")
+        linhas = []
         for c in dados["consultas_base"]:
             fontes_txt = "; ".join(x["citacao"] for x in c["citacoes"]) or "sem evidência (recusou)"
-            st.markdown(f"- **{c['hora']}** ({c['passo']}) — _{c['pergunta']}_ → {fontes_txt}")
+            linhas.append(f'<div class="cm-linha-passo"><span class="n">{c["hora"]}</span><div>'
+                          f'<span class="t">{ui.esc(c["pergunta"])}</span>'
+                          f'<div class="c">{ui.esc(c["passo"])} · {ui.esc(fontes_txt)}</div></div></div>')
+        ui.md("".join(linhas))
 
-    st.markdown("### 🎓 O que levo deste caso (aprendizado)")
+    ui.secao("06" if dados.get("consultas_base") else "05", "O que levo deste caso")
     aprendizado = st.text_area(
         "Síntese do aluno sobre o caso",
         placeholder="Ex.: aprendi a conduzir a anamnese antes da anestesia e a "
                     "reconhecer sinais de risco sistêmico...",
-        height=160, key="aprendizado",
+        height=140, key="aprendizado",
     )
 
-    st.markdown("---")
-    cga, cgb = st.columns([1, 1])
+    st.write("")
+    cga, cgb, _ = st.columns([1.2, 1, 1.4])
 
-    if cga.button("📥 Gerar PDF do relatório", type="primary"):
+    if cga.button("Gerar PDF do relatório", type="primary", icon=":material/picture_as_pdf:",
+                  use_container_width=True):
         dados["aprendizado"] = aprendizado.strip()
         dados["doc_clinica"] = st.session_state.get("_doc_clinica", "")
         nome_pdf = f"relatorio_{dados['paciente']}_{dt.datetime.now():%Y%m%d_%H%M}.pdf"
@@ -612,12 +542,12 @@ def tela_relatorio():
         with open(SESSOES_DIR / nome_pdf.replace(".pdf", ".json"), "w", encoding="utf-8") as f:
             json.dump(dados, f, ensure_ascii=False, indent=2)
         with open(caminho, "rb") as f:
-            st.download_button("⬇️ Baixar relatório em PDF", f.read(),
-                            file_name=nome_pdf, mime="application/pdf",
-                            use_container_width=True)
+            cga.download_button("Baixar PDF", f.read(), icon=":material/download:",
+                                file_name=nome_pdf, mime="application/pdf",
+                                use_container_width=True)
         st.success("Relatório gerado e sessão registrada (JSON auditável).")
 
-    if cgb.button("🔄 Novo atendimento"):
+    if cgb.button("Novo atendimento", icon=":material/restart_alt:", use_container_width=True):
         for k in list(st.session_state.keys()):
             del st.session_state[k]
         st.rerun()
@@ -627,18 +557,25 @@ def tela_relatorio():
 # TELA — Base de conhecimento (fontes + área de contribuição do aluno)
 # --------------------------------------------------------------------------
 def tela_base():
-    st.markdown("## 📚 Base de conhecimento da professora")
-    st.caption("A CamIA responde **exclusivamente** com este material. Item ausente → "
-               "ela avisa que não está na base e recomenda o supervisor. Nunca inventa.")
+    st.markdown("## Base de conhecimento da professora")
+    st.caption("A CamIA responde exclusivamente com este material. Item ausente: ela avisa "
+               "que não está na base e recomenda o supervisor. Nunca inventa.")
 
-    st.markdown("### ⚙️ Motor local")
-    st.markdown(status_ia())
-    st.caption(f"PDFs em `{config.DOCS_DIR}` · CSVs de casos em `{config.CASOS_DIR}` · "
-               f"embedding `{config.EMBED_MODEL}` · limiar de evidência {config.MIN_SIM}")
-    if not llm_local.disponivel():
+    llm_ok, n_trechos = estado_motor()
+    ui.secao("01", "Motor local")
+    ui.lista_def([
+        ("LLM", f"{config.LLM_MODEL} · {'disponível' if llm_ok else 'não encontrado'}"),
+        ("Embeddings", config.EMBED_MODEL),
+        ("Índice", f"{n_trechos} trechos" if n_trechos else "não indexado"),
+        ("Limiar de evidência", str(config.MIN_SIM)),
+        ("PDFs", str(config.DOCS_DIR)),
+        ("CSVs de casos", str(config.CASOS_DIR)),
+    ])
+    if not llm_ok:
         st.info(f"LLM local não encontrado. No terminal: `ollama pull {config.LLM_MODEL}` "
                 "e deixe o Ollama aberto. Sem ele, a CamIA mostra só os trechos literais.")
-    if st.button("🔄 (Re)indexar documentos e casos"):
+    st.write("")
+    if st.button("(Re)indexar documentos e casos", icon=":material/sync:"):
         with st.spinner("Indexando (só arquivos novos ou alterados)..."):
             try:
                 r = Indice().construir(progresso=lambda m: None)
@@ -651,17 +588,18 @@ def tela_base():
             except Exception as e:
                 st.error(f"Falha ao indexar: {e}. O Ollama está rodando com `{config.EMBED_MODEL}`?")
 
-    st.markdown("### Fontes ativas (validadas)")
+    ui.secao("02", "Fontes ativas (validadas)")
     fontes = connector.listar_fontes()
     if fontes:
-        for f in fontes:
-            st.markdown(f"- **[{f['tipo']}]** {f['fonte']} · _autor: {f['autor']}_")
+        ui.md("".join(f'<div class="cm-linha-passo" style="grid-template-columns:110px 1fr">'
+                      f'<span class="n">{ui.esc(f["tipo"])}</span><div><span class="t">'
+                      f'{ui.esc(f["fonte"])}</span><div class="c">autor: {ui.esc(f["autor"])}</div>'
+                      f'</div></div>' for f in fontes))
     else:
         st.info("Nenhuma fonte carregada.")
 
-    st.markdown("---")
-    st.markdown("### Área de contribuição do aluno")
-    st.caption("Papers e anotações entram aqui. Só passam para a base ativa **após validação**, "
+    ui.secao("03", "Área de contribuição do aluno")
+    st.caption("Papers e anotações entram aqui. Só passam para a base ativa após validação, "
                "preservando a autoria (ciência aberta).")
 
     with st.form("nova_contrib", clear_on_submit=True):
@@ -682,16 +620,18 @@ def tela_base():
 
     contribs = connector.listar_contribuicoes()
     if contribs:
-        st.markdown("#### Pendentes de validação")
+        ui.secao("04", "Pendentes de validação", f"{len(contribs)}")
         for i, c in enumerate(contribs):
             with st.container(border=True):
-                st.markdown(f"**[{c['tipo']}]** {c['chave']} · _autor: {c['autor']}_")
+                ui.md(f'<span class="cm-cit">{ui.esc(c["tipo"])}</span> · <b>{ui.esc(c["chave"])}</b>'
+                      f' <span class="cm-fonte">· autor: {ui.esc(c["autor"])}</span>')
                 st.markdown(f"> {c['detalhe']}")
                 st.caption(f"Fonte: {c['fonte']}")
-                vc1, vc2 = st.columns([3, 1])
+                vc1, vc2 = st.columns([3, 1], vertical_alignment="bottom")
                 validador = vc1.text_input("Validado por", key=f"val_{i}",
                                            placeholder="Nome da professora/supervisor")
-                if vc2.button("✅ Validar", key=f"btn_val_{i}"):
+                if vc2.button("Validar", key=f"btn_val_{i}", icon=":material/verified:",
+                              use_container_width=True):
                     if validador.strip():
                         connector.validar_contribuicao(i, validador.strip())
                         st.success("Promovido para a base ativa.")
@@ -705,7 +645,6 @@ def tela_base():
 # --------------------------------------------------------------------------
 cabecalho()
 painel_notas()
-st.markdown("---")
 
 if st.session_state.get("_ver_base"):
     tela_base()

@@ -1,4 +1,4 @@
-streamlit>=1.33
+streamlit>=1.46  # tema e fontes em .streamlit/config.toml
 reportlab>=4.0
 pypdf>=5.0
 numpy>=1.26
