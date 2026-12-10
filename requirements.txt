@@ -2,6 +2,7 @@ streamlit>=1.46  # tema e fontes em .streamlit/config.toml
 reportlab>=4.0
 pypdf>=5.0
 numpy>=1.26
+openpyxl>=3.1   # lê a planilha de casos de triagem (.xlsx)
 # LLM e embeddings rodam no Ollama (app separado, open source): https://ollama.com
 #   ollama pull qwen3.5:27b  (64 GB, padrão) | qwen3.5:9b (16 GB) | qwen3.5:4b (8 GB)
 #   ollama pull bge-m3

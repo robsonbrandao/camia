@@ -1,0 +1,124 @@
+"""
+Avalia a sugestão de urgência com validação cruzada "deixa um de fora"
+(leave-one-out): para cada caso, a CamIA é montada com os OUTROS casos e
+tenta acertar a cor dada pela professora ao caso que ficou de fora.
+
+    python avaliar_triagem.py              # sem LLM (rápido)
+    python avaliar_triagem.py --llm        # inclui o LLM local (Ollama ligado)
+    python avaliar_triagem.py --entrada so_texto   # itens Sim/Não extraídos do texto
+
+Entradas simuladas:
+  ficha     → relato + itens Sim/Não da planilha (como se o clínico tivesse a ficha)
+  so_texto  → só o relato; os itens são extraídos do texto (como na voz/digitação)
+
+Métricas: acurácia, acerto até 1 nível de distância, F1 macro, SUBTRIAGEM
+(cor menos grave que a da professora: o erro perigoso) e SOBRETRIAGEM, e a
+matriz de confusão. Resultado detalhado em avaliacao/resultado_triagem.json
+(fora do git, porque cita os casos).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+import triagem
+from triagem import CORES, GRAV, ROTULO
+
+SAIDA = Path(__file__).parent / "avaliacao" / "resultado_triagem.json"
+
+
+def metricas(y, p) -> dict:
+    y, p = np.array(y), np.array(p)
+    presentes = sorted(set(y))
+    f1s = []
+    for c in presentes:
+        tp = ((p == c) & (y == c)).sum()
+        prec = tp / max((p == c).sum(), 1)
+        rec = tp / max((y == c).sum(), 1)
+        f1s.append(0 if tp == 0 else 2 * prec * rec / (prec + rec))
+    return {"n": int(len(y)), "acuracia": float((y == p).mean()),
+            "ate_1_nivel": float((np.abs(y - p) <= 1).mean()),
+            "f1_macro": float(np.mean(f1s)),
+            "subtriagem": float((p > y).mean()),     # previu MENOS grave
+            "sobretriagem": float((p < y).mean())}
+
+
+def matriz(y, p) -> list[list[int]]:
+    m = np.zeros((len(CORES), len(CORES)), dtype=int)
+    for a, b in zip(y, p):
+        m[a, b] += 1
+    return m.tolist()
+
+
+def imprimir_matriz(m):
+    usados = [i for i in range(len(CORES)) if sum(m[i]) or sum(r[i] for r in m)]
+    print("  real \\ sugerida " + "".join(f"{ROTULO[CORES[j]]:>9}" for j in usados))
+    for i in usados:
+        print(f"  {ROTULO[CORES[i]]:<16}" + "".join(f"{m[i][j]:>9}" for j in usados))
+
+
+def avaliar(casos, entrada="ficha", llm=False, embeddings=False, **kw):
+    y, preds = [], {"sempre_mais_comum": [], "knn": [], "classificador": [], "combinado": [], "final": []}
+    detalhes = []
+    maj = Counter(c.cor for c in casos)
+    for i, c in enumerate(casos):
+        treino = casos[:i] + casos[i + 1:]
+        t = triagem.Triador(treino, usar_embeddings=embeddings, usar_llm=llm, **kw)
+        texto = c.texto() if entrada == "ficha" else triagem.texto_entrada(c.queixa, c.obs, c.idade, c.faixa, c.sexo)
+        itens = c.itens if entrada == "ficha" else None
+        s = t.sugerir(texto, idade=c.idade, faixa=c.faixa, itens=itens)
+        sims = t.similaridades(texto)
+        p_knn, _ = t.knn(sims)
+        xs = triagem._feat_estrut(itens if itens is not None else triagem.extrair_itens(texto),
+                                  c.idade, c.faixa, triagem.detectar_sinais(texto))
+        p_log = t.log.proba(np.hstack([xs, t.Mq([texto])[0]])[None, :])[0]
+        y.append(GRAV[c.cor])
+        preds["sempre_mais_comum"].append(GRAV[maj.most_common(1)[0][0]])
+        preds["knn"].append(int(np.argmax(p_knn)))
+        preds["classificador"].append(int(np.argmax(p_log)))
+        preds["combinado"].append(GRAV[s.cor_modelo])
+        preds["final"].append(GRAV[s.cor])
+        detalhes.append({"caso": c.id, "real": c.cor, "sugerida": s.cor, "modelo": s.cor_modelo,
+                         "escalado_de": s.escalado_de, "probs": s.probs,
+                         "sinais": [x["id"] for x in s.sinais],
+                         "vizinhos": [(v["id"], v["cor"], v["sim"]) for v in s.similares]})
+    return y, preds, detalhes
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--llm", action="store_true", help="usa o LLM local (Ollama)")
+    ap.add_argument("--embeddings", action="store_true", help="usa bge-m3 no Ollama")
+    ap.add_argument("--entrada", choices=["ficha", "so_texto"], default="ficha")
+    ap.add_argument("--k", type=int, default=7)
+    ap.add_argument("--margem", type=float, default=0.10)
+    a = ap.parse_args()
+
+    casos, exemplo = triagem.carregar_casos(incluir_confirmacoes=False)
+    print(f"{len(casos)} casos {'(EXEMPLO FICTÍCIO)' if exemplo else ''} · "
+          + ", ".join(f"{ROTULO[c]} {n}" for c, n in sorted(Counter(x.cor for x in casos).items(),
+                                                           key=lambda x: GRAV[x[0]])))
+    print(f"entrada={a.entrada} llm={a.llm} embeddings={a.embeddings} k={a.k} margem={a.margem}\n")
+    y, preds, det = avaliar(casos, a.entrada, a.llm, a.embeddings, k=a.k, margem=a.margem)
+    res = {"config": vars(a), "n_casos": len(casos), "metodos": {}}
+    print(f"{'método':<19}{'acurácia':>10}{'±1 nível':>10}{'F1 macro':>10}{'subtriagem':>12}{'sobretriagem':>14}")
+    for nome, p in preds.items():
+        m = metricas(y, p)
+        res["metodos"][nome] = {**m, "matriz": matriz(y, p)}
+        print(f"{nome:<19}{m['acuracia']:>10.0%}{m['ate_1_nivel']:>10.0%}{m['f1_macro']:>10.2f}"
+              f"{m['subtriagem']:>12.0%}{m['sobretriagem']:>14.0%}")
+    print("\nMatriz de confusão da sugestão final (linhas = professora):")
+    imprimir_matriz(res["metodos"]["final"]["matriz"])
+    res["detalhes"] = det
+    SAIDA.parent.mkdir(exist_ok=True)
+    SAIDA.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"\nDetalhes por caso: {SAIDA} (não versionado)")
+
+
+if __name__ == "__main__":
+    main()
