@@ -37,3 +37,8 @@ def registro(codigo: str, passo: str = "") -> dict:
             "cor_hex": n["cor_hex"], "cor_texto": n["cor_texto"],
             "definicao": n["definicao"], "fonte": FONTE,
             "hora": dt.datetime.now().strftime("%H:%M"), "passo": passo}
+
+
+def nivel_por_cor(cor: str) -> dict | None:
+    """Nível a partir do nome da cor (vermelho, laranja, amarelo, verde, azul)."""
+    return next((n for n in NIVEIS if n["cor"] == cor), None)
