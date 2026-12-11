@@ -1,16 +1,17 @@
 """
 Camada visual da CamIA: estilos e pequenos componentes HTML.
 
-Princípios: sóbria e clínica, sem emojis nem gradientes. Hierarquia por
-tipografia (serifa nos títulos, Open Sans no texto, mono para citações e
-horários), linhas finas em vez de cartões com sombra, e cor usada só onde
-carrega significado:
-  • azul USP  → marca, ação principal, progresso, evidência citada
-  • amarelo USP → só a faixa da marca no cabeçalho
+Visual "saúde moderna" (Interface 3.0): fundo claro com degradês suaves em
+azul USP, cartões brancos arredondados com sombra leve, ícones em círculos,
+títulos em Open Sans forte. A cor continua carregando significado:
+  • azul USP  → marca, ação principal, ícones, progresso, evidência citada
+  • amarelo USP → só a faixa da marca no topo
   • vermelho, laranja, amarelo, verde e azul-marinho → RESERVADOS para a
     classificação de urgência (5 níveis); nada mais na interface usa essas cores
+    (os degradês e sombras são só em azul/turquesa USP e cinza)
   • segurança clínica → tinta escura (contorno forte), sem cor de triagem
 As cores e fontes base vêm de .streamlit/config.toml; aqui ficam os detalhes.
+Ícones: SVG desenhados à mão no estilo de traço (sem dependência externa).
 """
 
 from __future__ import annotations
@@ -240,10 +241,6 @@ p, li {{ line-height: 1.6; }}
 """
 
 
-def aplicar_estilo():
-    st.markdown(CSS, unsafe_allow_html=True)
-
-
 # ---------------------------------------------------------------- utilidades
 _EMOJI = re.compile(
     "[\U0001F000-\U0001FAFF\U00002600-\U000027BF\U0001F900-\U0001F9FF"
@@ -413,20 +410,6 @@ def css_seletor_classificacao(niveis: list[dict], selecionado: str | None):
 
 
 # ------------------------------------------------ sugestão de urgência (triagem)
-def caixa_sugestao(n: dict | None, confianca: str = "", meta: str = "", alvo=None):
-    """Caixa grande e colorida com a cor sugerida (ou o espaço vazio antes)."""
-    if not n:
-        md('<div class="cm-sug-vazio">A classificação sugerida aparece aqui depois que o '
-           'relato for analisado.</div>', alvo)
-        return
-    md(f'<div class="cm-sug" style="{_vars(n)}"><div class="k">Sugestão da CamIA'
-       f'{f" · confiança {esc(confianca)}" if confianca else ""}</div>'
-       f'<div class="cor">{esc(n.get("cor", "").capitalize())} · {esc(n.get("rotulo", ""))}</div>'
-       f'<div class="def">{esc(n.get("definicao", ""))}</div>'
-       + (f'<div class="tempo">⏱ {esc(n.get("tempo_curto", "").capitalize())}</div>' if n.get("tempo_curto") else "")
-       + f'{f"<div class=meta>{esc(meta)}</div>" if meta else ""}</div>', alvo)
-
-
 def caso_parecido(n: dict, resumo: str, sim: float, alvo=None):
     md(f'<div class="cm-viz"><div>{chip_classificacao(n, cheio=True)}</div>'
        f'<div class="r">{esc(resumo)}</div><div class="s">{sim:.2f}</div></div>', alvo)
@@ -468,3 +451,281 @@ def caixa_encaminhamento(n: dict, enc: dict, selo: str, alvo=None):
        + f'<ol>{passos}</ol>'
        + (f'<div class="volta"><b>Orientação ao paciente:</b> {esc(enc["voltar_se"])}</div>' if enc["voltar_se"] else "")
        + '</div>', alvo)
+
+
+# =================================================================
+# Interface 3.0: visual "saúde moderna" (cartões, ícones, degradês azuis)
+# =================================================================
+# Ícones de traço (24x24, stroke=currentColor), desenhados para a CamIA.
+_ICONES = {
+    "mic": '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+    "arquivo": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8M16 17H8M10 9H8"/>',
+    "escudo": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+    "base": '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+    "chip": '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>',
+    "pulso": '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    "medidor": '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+    "lupa": '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    "marca_texto": '<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
+    "decisao": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/>',
+    "rota": '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+    "baixar": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+    "cadeado": '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    "pessoas": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    "engrenagem": '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>',
+}
+
+
+def icone(nome: str, tam: int = 20) -> str:
+    return (f'<svg width="{tam}" height="{tam}" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            f'{_ICONES.get(nome, "")}</svg>')
+
+
+CSS_MODERNO = """
+<style>
+:root {
+  --sombra: 0 1px 2px rgba(16,58,68,.05), 0 8px 28px -10px rgba(16,94,112,.20);
+  --sombra-forte: 0 2px 4px rgba(16,58,68,.06), 0 18px 40px -16px rgba(16,94,112,.32);
+  --raio: 22px; --raio-p: 14px;
+  --azul-suave:#E6F4F7; --azul-medio:#CBEAF0; --teal-escuro:#0A4D5A;
+}
+
+/* Fundo com degradês suaves em azul USP */
+[data-testid="stAppViewContainer"], .stApp {
+  background:
+    radial-gradient(900px 420px at 92% -6%, rgba(100,196,210,.28), transparent 60%),
+    radial-gradient(700px 380px at -8% 18%, rgba(16,148,171,.10), transparent 60%),
+    linear-gradient(180deg, #F4FAFB 0%, #FAFBFB 55%, #F6FAFB 100%) !important;
+}
+.block-container { max-width: 1240px; padding-top: 1.6rem; }
+h1, h2, h3, h4 { font-family: "Open Sans", system-ui, sans-serif !important; font-weight: 700 !important;
+  letter-spacing: -0.02em; }
+
+/* Barra lateral */
+section[data-testid="stSidebar"] { background: linear-gradient(180deg, #EAF6F8 0%, #F6FAFB 100%) !important; }
+[data-testid="stSidebarNav"] a { border-radius: 12px; }
+[data-testid="stSidebarNav"] a[aria-current="page"] { background: #FFFFFF; box-shadow: var(--sombra); }
+
+/* Botões em pílula */
+.stButton > button, .stFormSubmitButton > button, .stDownloadButton > button {
+  border-radius: 999px !important; padding-left: 1.1rem; padding-right: 1.1rem;
+  transition: transform .12s ease, box-shadow .12s ease; }
+.stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] {
+  background: linear-gradient(135deg, #0B6F81 0%, #1094AB 100%) !important; border: none !important;
+  box-shadow: 0 8px 20px -8px rgba(11,111,129,.65); }
+.stButton > button[kind="primary"]:hover { transform: translateY(-1px);
+  box-shadow: 0 12px 24px -8px rgba(11,111,129,.75); }
+.stButton > button[kind="primary"]:disabled { background: #B9C7CA !important; box-shadow: none; }
+
+/* Campos arredondados */
+.stTextArea textarea, .stTextInput input, .stNumberInput input { border-radius: 14px !important; }
+[data-baseweb="textarea"], [data-baseweb="input"], [data-baseweb="base-input"] { border-radius: 14px !important; }
+.stTextArea textarea { font-size: 1.02rem; line-height: 1.65; padding: 14px 16px; }
+[data-testid="stExpander"] details { border-radius: var(--raio-p) !important; }
+[data-testid="stAudioInput"] > div { border-radius: var(--raio-p); }
+[data-testid="stFileUploaderDropzone"] { border-radius: var(--raio-p); }
+[data-testid="stTabs"] [data-baseweb="tab-list"] { gap: 6px; flex-wrap: wrap; }
+[data-testid="stTabs"] button[role="tab"] { border-radius: 999px; padding: 6px 14px; background: #FFFFFF;
+  border: 1px solid var(--linha); }
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { background: var(--azul-texto); color: #fff; border-color: var(--azul-texto); }
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] p { color: #fff; }
+[data-testid="stTabs"] [data-baseweb="tab-highlight"], [data-testid="stTabs"] [data-baseweb="tab-border"] { display: none; }
+[data-testid="stForm"] { background: #FFFFFF; border-radius: var(--raio) !important; box-shadow: var(--sombra);
+  border: 1px solid rgba(203,234,240,.9) !important; padding: 22px 24px !important; }
+[data-testid="stMetric"] { background: #FFFFFF; border-radius: var(--raio-p); padding: 14px 16px; box-shadow: var(--sombra); }
+[data-testid="stAlertContainer"] { border-radius: var(--raio-p) !important; }
+
+/* Cartões: containers com key começando por "card" */
+[class*="st-key-card"] { background: #FFFFFF; border-radius: var(--raio); box-shadow: var(--sombra);
+  border: 1px solid rgba(203,234,240,.9); padding: 22px 24px 20px; }
+/* A caixa de urgência acompanha a rolagem enquanto o relato é longo */
+.st-key-card_urgencia, [data-testid="stLayoutWrapper"]:has(> .st-key-card_urgencia) {
+  position: sticky; top: 64px; z-index: 2; }
+[data-testid="stColumn"]:has(.st-key-card_urgencia) { align-self: stretch; }
+[data-testid="stColumn"]:has(.st-key-card_urgencia) > [data-testid="stVerticalBlock"] { height: 100%; }
+/* Caixa do relato: mostra o texto inteiro, sem barra de rolagem interna */
+.st-key-card_relato textarea { min-height: 220px; overflow-y: hidden; resize: none; }
+
+/* Topo (hero compacto) */
+.cm-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr auto; gap: 28px;
+  align-items: center; padding: 26px 32px; margin: 0 0 22px; border-radius: 28px;
+  background: linear-gradient(120deg, #FFFFFF 0%, #F1FAFB 45%, #DDF1F5 100%);
+  border: 1px solid rgba(203,234,240,.9); box-shadow: var(--sombra-forte); }
+.cm-hero::before { content:""; position:absolute; right:-80px; top:-120px; width:380px; height:380px;
+  border-radius:50%; background: radial-gradient(circle at 40% 40%, rgba(100,196,210,.45), rgba(16,148,171,.12) 60%, transparent 70%); }
+.cm-hero::after { content:""; position:absolute; left:0; top:0; height:4px; width:100%;
+  background: linear-gradient(90deg, #1094AB 0%, #64C4D2 85%, #FCB421 85%, #FCB421 100%); }
+.cm-hero > * { position: relative; }
+.cm-pilula { display:inline-flex; align-items:center; gap:8px; padding:6px 14px 6px 10px; border-radius:999px;
+  background:#FFFFFF; border:1px solid var(--azul-medio); color: var(--azul-texto); font-size:.8rem; font-weight:600;
+  box-shadow: 0 2px 8px -4px rgba(16,94,112,.25); }
+.cm-pilula svg { color: var(--azul); }
+.cm-hero h1 { font-size: 2.35rem !important; line-height: 1.12 !important; margin: 12px 0 8px !important;
+  padding: 0 !important; color: var(--tinta) !important; }
+.cm-hero h1 em { font-style: normal; color: var(--azul-texto);
+  background: linear-gradient(90deg, #0B6F81, #1094AB); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; }
+.cm-hero p.lead { font-size: 1rem; color: var(--tinta-2); margin: 0; max-width: 62ch; line-height: 1.55; }
+.cm-hero-dir { display:flex; align-items:center; gap:18px; }
+.cm-hero-foto { width: 128px; height: 128px; border-radius: 50%; padding: 6px;
+  background: linear-gradient(135deg, #64C4D2, #1094AB); box-shadow: var(--sombra-forte); }
+.cm-hero-foto img { width:100%; height:100%; border-radius:50%; object-fit:cover; object-position:50% 18%;
+  border: 4px solid #FFFFFF; }
+.cm-stats { display:flex; flex-direction:column; gap:10px; }
+.cm-stat { display:flex; align-items:center; gap:10px; background:#FFFFFF; border-radius:16px; padding:9px 14px 9px 10px;
+  box-shadow: var(--sombra); min-width: 210px; }
+.cm-stat .ic { width:34px; height:34px; border-radius:50%; display:grid; place-items:center;
+  background: var(--azul-suave); color: var(--azul-texto); flex: none; }
+.cm-stat .ic.off { background:#F1F3F3; color: var(--tinta-3); }
+.cm-stat b { display:block; font-size:.95rem; color: var(--tinta); line-height:1.2; }
+.cm-stat span { display:block; font-size:.74rem; color: var(--tinta-3); line-height:1.25; }
+
+/* Título de cartão: ícone em círculo + título + subtítulo */
+.cm-ct { display:flex; align-items:center; gap:14px; margin: 0 0 14px; }
+.cm-ct .ic { width:44px; height:44px; border-radius:14px; display:grid; place-items:center; flex:none;
+  background: linear-gradient(135deg, #E6F4F7, #CBEAF0); color: var(--azul-texto); }
+.cm-ct .t { font-size:1.18rem; font-weight:700; color: var(--tinta); line-height:1.2; letter-spacing:-.01em; }
+.cm-ct .s { font-size:.84rem; color: var(--tinta-3); margin-top:2px; }
+.cm-ct .n { margin-left:auto; font-family: var(--mono); font-size:.74rem; color: var(--azul-texto);
+  background: var(--azul-suave); border-radius: 999px; padding: 3px 10px; }
+
+/* Caixa de urgência (cores de triagem só aqui) */
+.cm-sug { border-radius: 20px; padding: 24px 26px; box-shadow: 0 16px 36px -18px rgba(0,0,0,.45);
+  position: relative; overflow: hidden; }
+.cm-sug::after { content:""; position:absolute; right:-60px; top:-60px; width:200px; height:200px; border-radius:50%;
+  background: rgba(255,255,255,.14); }
+.cm-sug .cor { font-family: "Open Sans", system-ui, sans-serif; font-size: 2.5rem; font-weight: 800;
+  letter-spacing: -.02em; }
+.cm-sug-vazio { border-radius: 20px; border: 2px dashed var(--azul-medio); background:
+  linear-gradient(135deg, #F7FCFD, #EEF8FA); color: var(--tinta-2); padding: 34px 24px; }
+.cm-sug-vazio .ic { width:56px; height:56px; margin:0 auto 10px; border-radius:50%; display:grid; place-items:center;
+  background:#FFFFFF; color: var(--azul-texto); box-shadow: var(--sombra); }
+.cm-sug-vazio b { display:block; color: var(--tinta); font-size: 1.05rem; margin-bottom: 4px; }
+.cm-escala { display:flex; gap:6px; margin-top: 16px; }
+.cm-escala i { flex:1; height:8px; border-radius:999px; background: var(--c); opacity: .35; }
+.cm-escala i.on { opacity: 1; outline: 2px solid #FFFFFF; box-shadow: 0 0 0 3px var(--c); }
+.cm-escala-rot { display:flex; justify-content:space-between; font-size:.7rem; color: var(--tinta-3); margin-top:6px; }
+
+/* Peças internas mais suaves */
+.cm-grifo { border-radius: var(--raio-p); background: #FBFDFD; }
+.cm-viz { border-bottom: 1px solid var(--linha-2); }
+.cm-tri-chip.cheio { border-radius: 999px; }
+.cm-enc { border-radius: var(--raio-p); }
+.cm-aviso-box { border-radius: var(--raio-p); }
+.cm-mini { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius: var(--raio-p);
+  background:#F3F6F6; color: var(--tinta-2); font-size:.88rem; margin: 2px 0 10px; }
+.cm-mini svg { flex:none; color: var(--tinta-3); }
+
+/* Rodapé em faixa */
+.cm-rodape { margin-top: 30px; border-radius: 24px; padding: 22px 28px; display:flex; gap:20px; align-items:center;
+  background: linear-gradient(120deg, #0A4D5A 0%, #0B6F81 60%, #1094AB 100%); color: #EAF7F9;
+  box-shadow: var(--sombra-forte); }
+.cm-rodape .ic { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; flex:none;
+  background: rgba(255,255,255,.14); color:#FFFFFF; }
+.cm-rodape b { color:#FFFFFF; font-size:1.05rem; display:block; margin-bottom:2px; }
+.cm-rodape span { font-size:.88rem; line-height:1.5; }
+.cm-rodape code { color:#FFFFFF; background: rgba(255,255,255,.14); }
+
+/* Cabeçalho de página (Administração) */
+.cm-pag { display:flex; align-items:center; gap:16px; margin: 0 0 20px; }
+.cm-pag .ic { width:56px; height:56px; border-radius:18px; display:grid; place-items:center;
+  background: linear-gradient(135deg, #0B6F81, #1094AB); color:#FFFFFF; box-shadow: 0 10px 24px -10px rgba(11,111,129,.7); }
+.cm-pag h1 { margin:0 !important; padding:0 !important; font-size: 2rem !important; }
+.cm-pag p { margin: 2px 0 0; color: var(--tinta-3); font-size: .92rem; }
+
+@media (max-width: 900px) {
+  .cm-hero { grid-template-columns: 1fr; padding: 22px; }
+  .cm-hero-dir { display: none; }
+  .st-key-card_urgencia, [data-testid="stLayoutWrapper"]:has(> .st-key-card_urgencia) { position: static; }
+}
+</style>
+"""
+
+
+def aplicar_estilo():
+    """Estilo base + Interface 3.0."""
+    st.markdown(CSS + CSS_MODERNO, unsafe_allow_html=True)
+
+
+def hero(avatar: str, llm_ok: bool, modelo: str, n_casos: int, voz_ok: bool):
+    """Topo compacto: chamada + foto da CamIA + três indicadores de estado."""
+    uri = avatar_data_uri(avatar, 256)
+    foto = f'<div class="cm-hero-foto"><img src="{uri}" alt=""></div>' if uri else ""
+
+    def stat(ic, titulo, sub, ok=True):
+        return (f'<div class="cm-stat"><div class="ic{"" if ok else " off"}">{icone(ic, 18)}</div>'
+                f'<div><b>{esc(titulo)}</b><span>{esc(sub)}</span></div></div>')
+
+    stats = (stat("base", f"{n_casos} casos" if n_casos else "Sem casos", "de referência classificados", bool(n_casos))
+             + stat("chip", "IA local ativa" if llm_ok else "IA local desligada", modelo if llm_ok else "funciona só com os casos", llm_ok)
+             + stat("mic", "Voz pronta" if voz_ok else "Voz indisponível", "transcrição no próprio Mac" if voz_ok else "digite o relato", voz_ok))
+    md(f"""
+    <div class="cm-hero">
+      <div>
+        <span class="cm-pilula">{icone("pulso", 16)}Apoio ao estagiário · Urgência odontológica</span>
+        <h1>Do relato à <em>cor de urgência</em>, com segurança.</h1>
+        <p class="lead">Fale ou digite o relato do paciente. A CamIA sugere a classificação, mostra o que pesou
+        e os casos parecidos. Quem decide é o clínico.</p>
+      </div>
+      <div class="cm-hero-dir">{foto}<div class="cm-stats">{stats}</div></div>
+    </div>""")
+
+
+def titulo_cartao(ic: str, titulo: str, sub: str = "", numero: str = "", alvo=None):
+    n = f'<span class="n">{esc(numero)}</span>' if numero else ""
+    s = f'<div class="s">{esc(sub)}</div>' if sub else ""
+    md(f'<div class="cm-ct"><div class="ic">{icone(ic, 22)}</div>'
+       f'<div><div class="t">{esc(titulo)}</div>{s}</div>{n}</div>', alvo)
+
+
+def titulo_pagina(ic: str, titulo: str, sub: str = ""):
+    md(f'<div class="cm-pag"><div class="ic">{icone(ic, 26)}</div><div><h1>{esc(titulo)}</h1>'
+       f'{f"<p>{esc(sub)}</p>" if sub else ""}</div></div>')
+
+
+def mini_aviso(ic: str, texto_html: str, alvo=None):
+    md(f'<div class="cm-mini">{icone(ic, 18)}<div>{texto_html}</div></div>', alvo)
+
+
+def rodape(texto_html: str):
+    md(f'<div class="cm-rodape"><div class="ic">{icone("escudo", 24)}</div><div>'
+       f'<b>A cor é uma sugestão. Quem decide é o clínico responsável.</b><span>{texto_html}</span></div></div>')
+
+
+def caixa_sugestao(n: dict | None, confianca: str = "", meta: str = "", alvo=None,
+                   niveis: list[dict] | None = None):
+    """Caixa grande e colorida com a cor sugerida (ou o convite antes da análise).
+    Com `niveis`, mostra embaixo a escala das 5 cores com a sugerida em destaque."""
+    if not n:
+        md(f'<div class="cm-sug-vazio" style="text-align:center"><div class="ic">{icone("medidor", 26)}</div>'
+           '<b>A classificação aparece aqui</b>Escreva ou dite o relato e clique em '
+           '<b style="display:inline">Classificar urgência</b>.</div>', alvo)
+        return
+    escala = ""
+    if niveis:
+        barras = "".join(f'<i class="{"on" if x["cor"] == n.get("cor") else ""}" style="--c:{x["cor_hex"]}" '
+                         f'title="{esc(x["cor"].capitalize())}"></i>' for x in niveis)
+        escala = (f'<div class="cm-escala">{barras}</div><div class="cm-escala-rot">'
+                  f'<span>Mais grave</span><span>Menos grave</span></div>')
+    md(f'<div class="cm-sug" style="{_vars(n)}"><div class="k">Sugestão da CamIA'
+       f'{f" · confiança {esc(confianca)}" if confianca else ""}</div>'
+       f'<div class="cor">{esc(n.get("cor", "").capitalize())} · {esc(n.get("rotulo", ""))}</div>'
+       f'<div class="def">{esc(n.get("definicao", ""))}</div>'
+       + (f'<div class="tempo">⏱ Tempo máximo de espera: {esc(n.get("tempo_curto", ""))}</div>'
+          if n.get("tempo_curto") else "")
+       + f'{f"<div class=meta>{esc(meta)}</div>" if meta else ""}</div>{escala}', alvo)
+
+
+def altura_relato(texto: str, minimo: int = 260):
+    """Altura da caixa do relato: cresce com o texto, sem barra de rolagem.
+    Streamlit 1.50+ ajusta sozinho ("content"); em versões antigas, estimamos."""
+    try:
+        from importlib.metadata import version
+        maior, menor = (int(x) for x in version("streamlit").split(".")[:2])
+        if (maior, menor) >= (1, 50):
+            return "content"
+    except Exception:
+        pass
+    linhas = sum(max(1, -(-len(l) // 62)) for l in (texto or "").split("\n"))
+    return max(minimo, 40 + linhas * 27)

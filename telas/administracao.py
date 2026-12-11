@@ -25,7 +25,7 @@ ROT = triagem.ROTULO
 CORES = triagem.CORES
 con = bc.conectar()
 
-st.title("Administração")
+ui.titulo_pagina("engrenagem", "Administração", "Importar casos, cor do professor, treino, versões e avaliação")
 
 # ------------------------------------------------------------------ senha
 if not st.session_state.get("admin_ok"):
