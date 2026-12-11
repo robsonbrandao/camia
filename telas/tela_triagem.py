@@ -113,6 +113,11 @@ def limpar_resultado(forcar: bool = False):
         st.session_state[k] = v
     for k in ("comentario", "nome_ficha", "senha_prof"):
         st.session_state.pop(k, None)
+    # A idade que veio sozinha (do caso de demonstração ou da ficha) é do
+    # paciente anterior; a que o clínico digitou fica.
+    auto = st.session_state.pop("idade_auto", None)
+    if auto is not None and st.session_state.get("idade") == auto:
+        st.session_state.idade = None
 
 
 def transcrever(audio):
@@ -151,7 +156,7 @@ def carregar_pdf():
     st.session_state.relato = st.session_state.relato_ficha = conv.relato
     st.session_state.polido_novas = None
     if conv.idade is not None:
-        st.session_state.idade = conv.idade
+        st.session_state.idade = st.session_state.idade_auto = conv.idade
     for aviso in conv.avisos:
         st.session_state["_erro_pdf"] = aviso
 
@@ -203,7 +208,7 @@ def carregar_demo(caso: dict):
     """Modo demonstração: põe o caso fictício na caixa e já classifica."""
     descartar_ficha()
     st.session_state.relato = caso["relato"]
-    st.session_state.idade = caso.get("idade")
+    st.session_state.idade = st.session_state.idade_auto = caso.get("idade")
     st.session_state.transcricao = ""
     st.session_state.demo_caso = caso
     analisar()
