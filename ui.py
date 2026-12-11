@@ -205,6 +205,7 @@ p, li {{ line-height: 1.6; }}
 .cm-sug .k {{ font-size:.74rem; text-transform:uppercase; letter-spacing:.1em; opacity:.9; }}
 .cm-sug .cor {{ font-family:var(--serif); font-size:2.3rem; font-weight:700; line-height:1.1; margin:4px 0 6px; }}
 .cm-sug .def {{ font-size:.98rem; line-height:1.5; }}
+.cm-sug .tempo {{ font-size:1.05rem; font-weight:700; margin-top:8px; }}
 .cm-sug .meta {{ font-size:.82rem; margin-top:10px; opacity:.92; }}
 .cm-sug-vazio {{ border:2px dashed #9AA8AC; color:var(--tinta-3); padding:34px 26px; text-align:center; margin:4px 0 12px; }}
 .cm-viz {{ display:grid; grid-template-columns: 120px 1fr 52px; gap:10px; padding:9px 0; border-bottom:1px solid var(--linha-2); align-items:start; }}
@@ -229,6 +230,7 @@ p, li {{ line-height: 1.6; }}
 /* Encaminhamento por cor */
 .cm-enc {{ border:1px solid var(--linha); border-left:8px solid var(--c); background:var(--superficie); padding:14px 18px; margin:6px 0 10px; }}
 .cm-enc .res {{ font-weight:600; color:var(--tinta); margin-bottom:6px; }}
+.cm-enc .tempo {{ font-size:.9rem; color:var(--tinta-2); margin-bottom:6px; }}
 .cm-enc ol {{ margin:0 0 6px 18px; padding:0; }}
 .cm-enc li {{ margin:3px 0; color:var(--tinta); font-size:.95rem; }}
 .cm-enc .volta {{ font-size:.86rem; color:var(--tinta-2); margin-top:8px; }}
@@ -444,7 +446,9 @@ def caixa_encaminhamento(n: dict, enc: dict, selo: str, alvo=None):
     passos = "".join(f"<li>{esc(p)}</li>" for p in enc["passos"])
     md(f'<div class="cm-enc" style="{_vars(n)}">'
        f'<span class="cm-selo{" ok" if enc["validado"] else ""}">{esc(selo)}</span>'
-       f'<div class="res">{esc(enc["resumo"])}</div><ol>{passos}</ol>'
+       f'<div class="res">{esc(enc["resumo"])}</div>'
+       + (f'<div class="tempo">⏱ {esc(enc["tempo_linha"])}</div>' if enc.get("tempo_linha") else "")
+       + f'<ol>{passos}</ol>'
        + (f'<div class="volta"><b>Orientação ao paciente:</b> {esc(enc["voltar_se"])}</div>' if enc["voltar_se"] else "")
        + '</div>', alvo)
 
@@ -642,6 +646,17 @@ section[data-testid="stSidebar"] { background: linear-gradient(180deg, #EAF6F8 0
 .cm-pag h1 { margin:0 !important; padding:0 !important; font-size: 2rem !important; }
 .cm-pag p { margin: 2px 0 0; color: var(--tinta-3); font-size: .92rem; }
 
+/* Palavras-chave do caso: neutras (as 5 cores são só da triagem) */
+.cm-chaves { margin: 2px 0 14px; }
+.cm-chaves .k { font-size:.72rem; text-transform:uppercase; letter-spacing:.1em; color: var(--tinta-3);
+  margin-bottom:6px; font-weight:600; }
+.cm-chaves .lista { display:flex; flex-wrap:wrap; gap:6px; }
+.cm-chave { display:inline-flex; align-items:center; padding:4px 11px; border-radius:999px; font-size:.86rem;
+  background:#FFFFFF; color: var(--tinta); border:1px solid #CFD8DA; line-height:1.35; }
+.cm-chave.perfil { background: var(--azul-suave); border-color: var(--azul-medio); font-weight:700; color: var(--teal-escuro); }
+.cm-chave.alergia { border:1.5px solid var(--tinta); font-weight:700; }
+.cm-chave small { color: var(--tinta-3); font-size:.7rem; margin-right:5px; text-transform:uppercase; letter-spacing:.06em; }
+
 @media (max-width: 900px) {
   .cm-hero { grid-template-columns: 1fr; padding: 22px; }
   .cm-hero-dir { display: none; }
@@ -692,6 +707,18 @@ def titulo_pagina(ic: str, titulo: str, sub: str = ""):
        f'{f"<p>{esc(sub)}</p>" if sub else ""}</div></div>')
 
 
+def palavras_chave(chaves: list[dict], titulo: str = "Dados do caso", alvo=None):
+    """Chips neutros com o que importa do paciente ('41 anos · diabético · dor
+    intensa'). Nunca usam as cores da triagem."""
+    if not chaves:
+        return
+    itens = "".join(f'<span class="cm-chave {esc(c["tipo"])}" title="{esc(c.get("nome_tipo", ""))}">'
+                    f'{"<small>alergia</small>" if c["tipo"] == "alergia" else ""}'
+                    f'{esc(re.sub(r"^alergia (a )?", "", c["rotulo"]) if c["tipo"] == "alergia" else c["rotulo"])}</span>'
+                    for c in chaves)
+    md(f'<div class="cm-chaves"><div class="k">{esc(titulo)}</div><div class="lista">{itens}</div></div>', alvo)
+
+
 def mini_aviso(ic: str, texto_html: str, alvo=None):
     md(f'<div class="cm-mini">{icone(ic, 18)}<div>{texto_html}</div></div>', alvo)
 
@@ -720,7 +747,9 @@ def caixa_sugestao(n: dict | None, confianca: str = "", meta: str = "", alvo=Non
        f'{f" · confiança {esc(confianca)}" if confianca else ""}</div>'
        f'<div class="cor">{esc(n.get("cor", "").capitalize())} · {esc(n.get("rotulo", ""))}</div>'
        f'<div class="def">{esc(n.get("definicao", ""))}</div>'
-       f'{f"<div class=meta>{esc(meta)}</div>" if meta else ""}</div>{escala}', alvo)
+       + (f'<div class="tempo">⏱ Tempo máximo de espera: {esc(n.get("tempo_curto", ""))}</div>'
+          if n.get("tempo_curto") else "")
+       + f'{f"<div class=meta>{esc(meta)}</div>" if meta else ""}</div>{escala}', alvo)
 
 
 def altura_relato(texto: str, minimo: int = 260):
