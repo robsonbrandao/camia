@@ -302,6 +302,53 @@ with abas[3]:
         st.caption("Voltar de versão não apaga nada: os casos que só estavam nas versões mais novas voltam a "
                    "ficar 'prontos para treino'. Se algum deles era o problema, descarte-o na aba Casos.")
 
+def mostrar_vies(rel: dict):
+    """Relatório de viés: acerto e subtriagem por grupo, com aviso de amostra pequena."""
+    import altair as alt
+
+    st.subheader("Relatório de viés", anchor=False)
+    g = rel["geral"]
+    st.write(f"A CamIA erra mais para algum grupo? Mesmo teste acima (sugestão final), separado por grupo. "
+             f"No geral: acerto **{pct(g['acuracia'])}** (intervalo de 95%: {pct(g['ic_baixo'])} a "
+             f"{pct(g['ic_alto'])}), subtriagem **{pct(g['subtriagem'])}**.")
+    df = pd.DataFrame([{
+        "Dimensão": r["dimensao"], "Grupo": r["grupo"], "Casos": r["n"], "Acerto": r["acuracia"],
+        "IC baixo": r["ic_baixo"], "IC alto": r["ic_alto"], "Até 1 nível": r["ate_1_nivel"],
+        "Subtriagem": r["subtriagem"], "Sobretriagem": r["sobretriagem"],
+        "Amostra": "pequena (menos de 10)" if r["amostra_pequena"] else "ok"} for r in rel["linhas"]])
+    df["Rótulo"] = df["Grupo"] + " (" + df["Casos"].astype(str) + ")"
+    df["Geral"] = g["acuracia"]
+    for dim in df["Dimensão"].unique():
+        sub = df[df["Dimensão"] == dim]
+        base = alt.Chart(sub).encode(
+            y=alt.Y("Rótulo:N", sort=list(sub["Rótulo"]), title=None, axis=alt.Axis(labelLimit=220)),
+            tooltip=["Grupo", "Casos", alt.Tooltip("Acerto:Q", format=".0%"),
+                     alt.Tooltip("IC baixo:Q", format=".0%", title="IC 95% de"),
+                     alt.Tooltip("IC alto:Q", format=".0%", title="IC 95% até"),
+                     alt.Tooltip("Subtriagem:Q", format=".0%"), "Amostra"])
+        barra = base.mark_rule(strokeWidth=2, color="#64C4D2").encode(
+            x=alt.X("IC baixo:Q", axis=alt.Axis(format="%", title="Acerto (ponto) e intervalo de 95% (linha)"),
+                    scale=alt.Scale(domain=[0, 1])), x2="IC alto:Q")
+        ponto = base.mark_point(size=90, filled=True, color="#0B6F81").encode(
+            x="Acerto:Q", opacity=alt.condition("datum.Amostra == 'ok'", alt.value(1), alt.value(0.45)))
+        geral = base.mark_tick(color="#8A9A9E", thickness=1.5).encode(x="Geral:Q")
+        st.caption(f"**{dim}**")
+        st.altair_chart(alt.layer(barra, geral, ponto).properties(height=alt.Step(34)), use_container_width=True)
+    tab = df[["Dimensão", "Grupo", "Casos", "Acerto", "Até 1 nível", "Subtriagem", "Sobretriagem", "Amostra"]].copy()
+    for c in ("Acerto", "Até 1 nível", "Subtriagem", "Sobretriagem"):
+        tab[c] = tab[c].map(pct)
+    with st.expander("Ver a tabela"):
+        st.dataframe(tab, hide_index=True, use_container_width=True)
+        st.download_button("Baixar a tabela (CSV)", tab.to_csv(index=False).encode("utf-8"),
+                           file_name="camia_relatorio_vies.csv", mime="text/csv")
+    for a in rel["alertas"]:
+        ui.mini_aviso("pulso", ui.esc(a))
+    st.caption("Traço cinza: acerto geral. Ponto claro: grupo com menos de 10 casos. Com 50 casos, intervalos "
+               "largos e sobrepostos querem dizer que não dá para afirmar diferença entre os grupos: o relatório "
+               "mostra onde olhar, não prova viés. Comorbidade = alguma doença marcada na anamnese (pressão alta, "
+               "coração, diabetes, sangramento, respiratória, rim, fígado, tireoide, saúde mental...).")
+
+
 # ------------------------------------------------------------ 5 avaliar
 with abas[4]:
     st.write("Testa o modelo ativo deixando um caso de fora de cada vez: a CamIA tenta acertar a cor que o "
@@ -316,6 +363,8 @@ with abas[4]:
         casos, _ = triagem.carregar_casos()
         with st.spinner(f"Avaliando {len(casos)} casos..."):
             y, preds, _det = av.avaliar(casos, entrada, usar_llm, usar_emb)
+        import vies
+        st.session_state.vies = vies.relatorio(casos, y, preds["final"])
         nomes = {"sempre_mais_comum": "Chutar sempre a cor mais comum", "knn": "Só casos parecidos",
                  "classificador": "Só classificador", "combinado": "Combinado", "final": "CamIA (sugestão final)"}
         metodos = {k: av.metricas(y, pr) for k, pr in preds.items()}
@@ -330,6 +379,11 @@ with abas[4]:
         st.dataframe(st.session_state.aval, hide_index=True, use_container_width=True)
         if st.session_state.get("msg_aval"):
             st.caption(st.session_state.msg_aval)
+    if st.session_state.get("vies"):
+        mostrar_vies(st.session_state.vies)
+    else:
+        st.caption("Depois de avaliar, aparece aqui o **relatório de viés**: o acerto separado por faixa etária, "
+                   "sexo e comorbidade.")
     teste = bc.casos_de_teste(con)
     if teste:
         st.write(f"Conjunto de teste (nunca treinou): {metr(bc.avaliar_no_teste(bc.casos_do_modelo(con), teste))}.")

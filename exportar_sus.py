@@ -291,8 +291,12 @@ def resumo_texto(a: at.Atendimento) -> str:
          f"Início: {a.data_inicio():%d/%m/%Y %H:%M}  ·  Fim: {a.data_fim():%d/%m/%Y %H:%M}  ·  "
          f"{at.TIPO_ATENDIMENTO.get(a.tipo_atendimento, '')}",
          f"Responsável: {at.PAPEIS.get(a.papel, a.papel)} (CBO {a.cbo})", ""]
+    if a.espera_min() is not None:
+        l.insert(3, f"Chegada: {a.data_chegada():%d/%m/%Y %H:%M}  ·  Espera até o início: {a.espera_min()} min")
     if a.palavras_chave:
         l.append("Dados do caso: " + " · ".join(a.palavras_chave))
+    if a.perguntas_rapidas:
+        l.append("Perguntas rápidas: " + " · ".join(a.perguntas_rapidas))
     if a.destino_triagem:
         l.append(f"Direcionamento sugerido na triagem: {a.destino_triagem}")
     if a.hipoteses_triagem:

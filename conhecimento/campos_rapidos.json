@@ -1,0 +1,36 @@
+{
+  "titulo": "Perguntas rápidas da triagem: dor de 0 a 10, início, tipo da dor, anticoagulante e imunossupressão",
+  "situacao": "PROPOSTA da equipe CamIA, ainda NÃO validada pela professora responsável",
+  "validado_por": "",
+  "validado_em": "",
+  "fonte": "Faixas da escala de dor como no Sistema Manchester de Classificação de Risco (dor leve 1 a 4, moderada 5 a 7, intensa 8 a 10). Os pisos de cor abaixo são proposta da equipe CamIA para a professora validar: não é protocolo oficial do SUS nem da faculdade. Os 50 casos tabulados não têm estes campos, então estas regras não foram medidas neles. Edite este arquivo para ajustar.",
+  "dor": {
+    "faixas": [
+      {"de": 0, "ate": 0, "nome": "sem dor"},
+      {"de": 1, "ate": 4, "nome": "leve"},
+      {"de": 5, "ate": 7, "nome": "moderada"},
+      {"de": 8, "ate": 10, "nome": "intensa"}
+    ],
+    "pisos": [
+      {"id": "dor_intensa", "de": 8, "nivel": "piso_laranja",
+       "descricao": "Dor intensa (nota 8 a 10 de 10)"},
+      {"id": "dor_moderada", "de": 5, "nivel": "piso_amarelo",
+       "descricao": "Dor moderada (nota 5 a 7 de 10)"}
+    ]
+  },
+  "inicio": ["Hoje (menos de 24 h)", "1 a 3 dias", "4 a 7 dias", "Mais de 1 semana", "Mais de 1 mês"],
+  "tipo_dor": {
+    "Espontânea (dói sozinha)": "dor espontânea",
+    "Provocada (frio, quente ou mastigar)": "dor provocada por frio, quente ou ao mastigar",
+    "Latejante": "dor latejante, pulsátil",
+    "Contínua": "dor contínua",
+    "Acorda à noite": "dor que acorda à noite, piora à noite",
+    "Irradia (ouvido, cabeça)": "dor irradiada para ouvido ou cabeça"
+  },
+  "combinacoes": [
+    {"id": "anticoagulante_sangramento", "nivel": "piso_laranja",
+     "campo": "anticoagulante",
+     "padroes": ["sangr", "hemorrag"],
+     "descricao": "Sangramento em quem usa anticoagulante"}
+  ]
+}

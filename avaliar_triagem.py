@@ -116,6 +116,11 @@ def main():
               f"{m['subtriagem']:>12.0%}{m['sobretriagem']:>14.0%}")
     print("\nMatriz de confusão da sugestão final (linhas = professora):")
     imprimir_matriz(res["metodos"]["final"]["matriz"])
+    import vies
+    rel = vies.relatorio(casos, y, preds["final"])
+    res["vies"] = rel
+    print("\nRelatório de viés (sugestão final, por grupo):")
+    print(vies.texto(rel))
     res["detalhes"] = det
     SAIDA.parent.mkdir(exist_ok=True)
     SAIDA.write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")

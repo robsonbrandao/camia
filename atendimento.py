@@ -128,6 +128,7 @@ class Atendimento:
     cor_triagem: str | None = None
     demo: bool = False
     situacao: str = "aberto"
+    chegada: str = ""                    # ISO: quando o paciente chegou (padrão: hora da triagem)
     inicio: str = ""                     # ISO, AAAA-MM-DDTHH:MM
     fim: str = ""
     tipo_atendimento: int = 6
@@ -139,6 +140,7 @@ class Atendimento:
     palavras_chave: list[str] = field(default_factory=list)
     destino_triagem: str = ""            # direcionamento sugerido na triagem
     hipoteses_triagem: list[str] = field(default_factory=list)   # hipóteses (não diagnóstico)
+    perguntas_rapidas: list[str] = field(default_factory=list)   # dor 0-10, início... (campos_rapidos.linhas)
     informacoes_clinicas: str = ""
     problemas: list[str] = field(default_factory=list)           # chaves de PROBLEMAS
     vigilancia: list[int] = field(default_factory=list)
@@ -161,6 +163,16 @@ class Atendimento:
     # ---- derivados
     def data_inicio(self) -> dt.datetime:
         return dt.datetime.fromisoformat(self.inicio) if self.inicio else dt.datetime.now()
+
+    def data_chegada(self) -> dt.datetime | None:
+        return dt.datetime.fromisoformat(self.chegada) if self.chegada else None
+
+    def espera_min(self) -> int | None:
+        """Minutos entre a chegada e o início do atendimento (None sem a hora de chegada)."""
+        c = self.data_chegada()
+        if c is None or not self.inicio:
+            return None
+        return max(0, round((self.data_inicio() - c).total_seconds() / 60))
 
     def data_fim(self) -> dt.datetime:
         return dt.datetime.fromisoformat(self.fim) if self.fim else self.data_inicio()
@@ -276,6 +288,13 @@ def carregar(codigo: str, con=None) -> Atendimento | None:
     con = conectar(con)
     r = con.execute("SELECT dados FROM atendimentos WHERE codigo=?", (codigo,)).fetchone()
     return Atendimento.de_dict(json.loads(r[0])) if r else None
+
+
+def todos(con=None, incluir_demo: bool = False) -> list["Atendimento"]:
+    """Todos os atendimentos (para o painel do gestor)."""
+    con = conectar(con)
+    q = "SELECT dados FROM atendimentos" + ("" if incluir_demo else " WHERE demo = 0") + " ORDER BY id"
+    return [Atendimento.de_dict(json.loads(r[0])) for r in con.execute(q).fetchall()]
 
 
 def listar(con=None, limite: int = 50) -> list[dict]:
