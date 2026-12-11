@@ -14,6 +14,7 @@ ESPERADO = {
     "Onde ficam os dados?": "Artigos, dados e problemas comuns › Onde ficam os dados",
     "Como uso a voz?": "Triagem, passo a passo › 1. Colocar o relato",
     "Como apresento sem dados reais?": "Triagem, passo a passo › O modo demonstração",
+    "Como treino com o paciente simulado?": "Novidades da Interface 3.7 › Paciente simulado",
 }
 
 
@@ -102,6 +103,11 @@ def test_novidades_da_interface_3_7():
         "como funciona o paciente simulado?": "Paciente simulado",
         "o que é o grau de confiança?": "Grau de confiança",
         "o que mudaria a cor?": "O que mudaria a cor",
+        "o que faltou perguntar": "Paciente simulado",
+        "por que a febre aparece riscada?": "O que mudaria a cor",
+        "o que significa confiança baixa?": "Grau de confiança",
+        "o que há de novo na versão 3.7?": "Novidades da Interface 3.7",
+        "como baixo o resumo do treino?": "Paciente simulado",
     }
     for q, sec in casos.items():
         r = ajuda.responder(q, usar_llm=False)

@@ -86,6 +86,9 @@ _SINONIMOS = {
     "mascote": "mascote", "ajuda": "mascote", "voce": "mascote",
     "subtriagem": "glossario", "sobretriagem": "glossario", "carencia": "glossario",
     "urgente": "cor tempo", "artigos": "documentos", "protocolos": "documentos",
+    "faltou": "paciente simulado", "virtual": "paciente simulado", "treinar": "paciente simulado",
+    "novo": "novidades interface", "novidade": "novidades interface", "novidades": "novidades interface",
+    "riscado": "o que mudaria a cor", "riscada": "o que mudaria a cor", "contrafactual": "o que mudaria a cor",
 }
 
 # Perguntas quebra-gelo mostradas ao abrir a conversa, cada uma com a seção
@@ -98,6 +101,7 @@ SECAO_QUEBRA_GELO = {
     "Onde ficam os dados?": ("Artigos, dados e problemas comuns › Onde ficam os dados", ""),
     "Como uso a voz?": ("Triagem, passo a passo › 1.", "- **Voz.**"),
     "Como apresento sem dados reais?": ("Triagem, passo a passo › O modo demonstração", ""),
+    "Como treino com o paciente simulado?": ("Novidades da Interface 3.7 › Paciente simulado", ""),
 }
 QUEBRA_GELO = list(SECAO_QUEBRA_GELO)
 
