@@ -103,6 +103,53 @@ def aviso_voz(faltam: list[dict]):
               "reabra a CamIA. A situação completa está em Administração > Sistema.")
 
 
+def _outro_paciente(relato_novo: str, relato_antigo: str) -> bool:
+    """Relato muito diferente do analisado = outro paciente (não uma correção)."""
+    import difflib
+    if not relato_antigo:
+        return False
+    if not relato_novo.strip():
+        return True
+    a, b = triagem.termos(relato_antigo), triagem.termos(relato_novo)
+    return difflib.SequenceMatcher(None, a, b).ratio() < 0.5
+
+
+def limpar_paciente_anterior():
+    """Apaga as perguntas rápidas e a idade que ficaram do paciente anterior.
+    Só apaga o que continua igual ao que foi classificado: se o clínico já
+    mudou uma resposta (ou digitou a idade) para o paciente novo, ela fica."""
+    anteriores = st.session_state.pop("campos_analisados", None)
+    if anteriores is not None:
+        atuais = campos_atuais()
+        novos = cr.CamposRapidos(
+            dor=None if atuais.dor == anteriores.dor else atuais.dor,
+            inicio="" if atuais.inicio == anteriores.inicio else atuais.inicio,
+            tipo_dor=[] if atuais.tipo_dor == anteriores.tipo_dor else atuais.tipo_dor,
+            anticoagulante="" if atuais.anticoagulante == anteriores.anticoagulante else atuais.anticoagulante,
+            imunossupressao="" if atuais.imunossupressao == anteriores.imunossupressao else atuais.imunossupressao)
+        por_campos(novos)
+    st.session_state.pop("relato_paciente", None)
+    # A idade do paciente anterior (classificada, ou que veio da demonstração
+    # ou da ficha) sai; a que o clínico já trocou fica.
+    for chave in ("idade_analisada", "idade_auto"):
+        ant = st.session_state.pop(chave, None)
+        if ant is not None and st.session_state.get("idade") == ant:
+            st.session_state.idade = None
+
+
+def limpar_ao_editar_relato():
+    """Relato editado: se virou outro paciente, também limpa as respostas antigas."""
+    if _outro_paciente(st.session_state.relato, st.session_state.get("relato_paciente", "")):
+        limpar_paciente_anterior()
+    limpar_resultado()
+
+
+def limpar_nova_entrada():
+    """Áudio novo: outro paciente."""
+    limpar_paciente_anterior()
+    limpar_resultado(forcar=True)
+
+
 def limpar_resultado(forcar: bool = False):
     """Nova entrada (áudio, PDF ou relato editado): apaga a classificação
     anterior inteira (cor, palavras-chave, casos parecidos, passos e ficha),
@@ -116,11 +163,6 @@ def limpar_resultado(forcar: bool = False):
         st.session_state[k] = v
     for k in ("comentario", "nome_ficha", "senha_prof"):
         st.session_state.pop(k, None)
-    # A idade que veio sozinha (do caso de demonstração ou da ficha) é do
-    # paciente anterior; a que o clínico digitou fica.
-    auto = st.session_state.pop("idade_auto", None)
-    if auto is not None and st.session_state.get("idade") == auto:
-        st.session_state.idade = None
 
 
 def transcrever(audio):
@@ -147,6 +189,7 @@ def carregar_pdf():
     arq = st.session_state.get("pdf_anamnese")
     if arq is None:
         return
+    limpar_paciente_anterior()
     limpar_resultado(forcar=True)
     por_campos(None)
     try:
@@ -166,6 +209,7 @@ def carregar_pdf():
 
 
 def descartar_ficha():
+    limpar_paciente_anterior()
     limpar_resultado(forcar=True)
     st.session_state.ficha = None
     st.session_state.texto_pdf = None
@@ -284,6 +328,8 @@ def analisar():
     completo = f"{texto}\n{extra}" if extra else texto
     st.session_state.texto_completo = completo
     st.session_state.campos_analisados = campos
+    st.session_state.idade_analisada = st.session_state.get("idade")
+    st.session_state.relato_paciente = texto       # para reconhecer quando começa outro paciente
     conv = st.session_state.ficha
     st.session_state.palavras_chave = palavras_chave.extrair(
         completo, idade=st.session_state.get("idade") or None,
@@ -315,7 +361,7 @@ with col_relato, st.container(key="card_relato"):
             aviso_voz(faltam)
         else:
             audio = st.audio_input("Gravar a fala do paciente", label_visibility="collapsed",
-                                   key="audio_relato", on_change=limpar_resultado, kwargs={"forcar": True}) \
+                                   key="audio_relato", on_change=limpar_nova_entrada) \
                 if hasattr(st, "audio_input") else None
             if audio is not None:
                 st.button("Transcrever para a caixa de texto", icon=":material/graphic_eq:",
@@ -357,7 +403,7 @@ with col_relato, st.container(key="card_relato"):
     if st.session_state.get("_erro_pdf"):
         st.warning(st.session_state.pop("_erro_pdf"))
     st.text_area("Queixa, há quanto tempo, sinais, remédios, doenças e hábitos",
-                 key="relato", height=ui.altura_relato(st.session_state.relato), on_change=limpar_resultado,
+                 key="relato", height=ui.altura_relato(st.session_state.relato), on_change=limpar_ao_editar_relato,
                  placeholder="Ex.: Dor no dente de baixo há 3 dias, lateja à noite, tomou dipirona "
                              "e não passou. Rosto inchado desde ontem. Hipertensa, toma losartana.")
     with st.expander("Perguntas rápidas (opcional): dor, início, anticoagulante, imunidade", expanded=True,
