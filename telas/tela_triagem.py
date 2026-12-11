@@ -83,7 +83,10 @@ def voz_faltando() -> list[dict]:
 
 
 ui.hero(AVATAR, llm_ok(), config.LLM_MODEL, len(triador.casos), voz_ok=not voz_faltando())
-if exemplo:
+if exemplo and config.NUVEM:
+    ui.mini_aviso("base", "<b>Base de exemplo:</b> nesta versão online a CamIA compara o relato com casos "
+                  "<b>fictícios</b>. Os casos reais da faculdade ficam só no computador da equipe.")
+elif exemplo:
     ui.mini_aviso("base", "<b>Base de exemplo:</b> usando casos fictícios. Coloque a planilha real de casos em "
                   "<code>dados_triagem/</code> (fica fora do git) e recarregue.")
 
@@ -221,7 +224,7 @@ col_relato, col_sug = st.columns([1.12, 1], gap="medium")
 
 # ------------------------------------------------------------- relato
 with col_relato, st.container(key="card_relato"):
-    ui.titulo_cartao("mic", "Relato do paciente", "Fale, digite ou carregue a ficha em PDF", "01")
+    ui.titulo_cartao("mic", "Relato do paciente", "Fale ou digite o relato" if config.NUVEM else "Fale, digite ou carregue a ficha em PDF", "01")
     # Entradas lado a lado (voz | PDF + demonstração) para a caixa do relato subir na tela
     faltam = voz_faltando()
     erro_voz = st.session_state.pop("_erro_voz", None)
@@ -238,11 +241,14 @@ with col_relato, st.container(key="card_relato"):
             if isinstance(erro_voz, str):
                 st.warning(erro_voz)
     with c_mais:
-        with st.popover("PDF da ficha", icon=":material/description:", use_container_width=True):
-            st.file_uploader("Impressão de Anamnese (PDF do sistema)", type=["pdf"],
-                             key="pdf_anamnese", on_change=carregar_pdf,
-                             help="O PDF é lido só em memória e não é salvo. Nome, documentos, "
-                                  "datas e prontuário são descartados do texto.")
+        if config.NUVEM:
+            st.caption("PDF da ficha: desligado na versão online.")
+        else:
+            with st.popover("PDF da ficha", icon=":material/description:", use_container_width=True):
+                st.file_uploader("Impressão de Anamnese (PDF do sistema)", type=["pdf"],
+                                 key="pdf_anamnese", on_change=carregar_pdf,
+                                 help="O PDF é lido só em memória e não é salvo. Nome, documentos, "
+                                      "datas e prontuário são descartados do texto.")
         demo = st.toggle("Demonstração", key="modo_demo",
                          help="Casos fictícios prontos, um de cada cor, para apresentar sem microfone e sem "
                               "dados reais. Neste modo nada é gravado na base de casos.")

@@ -1,0 +1,7 @@
+# Tudo do requirements.txt + a voz local (Whisper) + testes. Use no Mac:
+#   pip install -r requirements-mac.txt
+-r requirements.txt
+# Voz -> texto (Whisper, local). Precisa também do programa ffmpeg no Mac:
+#   brew install ffmpeg     (o instalar_mac.sh e o instalar_voz.sh já fazem)
+openai-whisper>=20240930
+pytest>=8.0   # só para os testes (tests/)

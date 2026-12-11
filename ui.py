@@ -665,9 +665,12 @@ def hero(avatar: str, llm_ok: bool, modelo: str, n_casos: int, voz_ok: bool):
         return (f'<div class="cm-stat"><div class="ic{"" if ok else " off"}">{icone(ic, 18)}</div>'
                 f'<div><b>{esc(titulo)}</b><span>{esc(sub)}</span></div></div>')
 
+    import config
+    ia = "IA open source online" if config.NUVEM else "IA local"
+    onde_voz = "transcrição online (Whisper)" if config.VOZ_BACKEND == "api" else "transcrição no próprio Mac"
     stats = (stat("base", f"{n_casos} casos" if n_casos else "Sem casos", "de referência classificados", bool(n_casos))
-             + stat("chip", "IA local ativa" if llm_ok else "IA local desligada", modelo if llm_ok else "funciona só com os casos", llm_ok)
-             + stat("mic", "Voz pronta" if voz_ok else "Voz indisponível", "transcrição no próprio Mac" if voz_ok else "digite o relato", voz_ok))
+             + stat("chip", f"{ia} ativa" if llm_ok else f"{ia} desligada", modelo if llm_ok else "funciona só com os casos", llm_ok)
+             + stat("mic", "Voz pronta" if voz_ok else "Voz indisponível", onde_voz if voz_ok else "digite o relato", voz_ok))
     md(f"""
     <div class="cm-hero">
       <div>
