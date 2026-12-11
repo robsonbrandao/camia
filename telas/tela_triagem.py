@@ -100,6 +100,26 @@ def aviso_voz(faltam: list[dict]):
               "reabra a CamIA. A situação completa está em Administração > Sistema.")
 
 
+def limpar_resultado(forcar: bool = False):
+    """Nova entrada (áudio, PDF ou relato editado): apaga a classificação
+    anterior inteira (cor, palavras-chave, casos parecidos, passos e ficha),
+    para não misturar um paciente com o outro. Só apaga se o relato mudou
+    desde a última análise (ou se `forcar`)."""
+    if not forcar and st.session_state.relato.strip() == st.session_state.relato_analisado:
+        return
+    for k, v in {"sugestao": None, "relato_analisado": "", "confirmado": None, "cor_escolhida": None,
+                 "palavras_chave": [], "caso_registrado": None, "confirmado_em": None,
+                 "texto_triado": ""}.items():
+        st.session_state[k] = v
+    for k in ("comentario", "nome_ficha", "senha_prof"):
+        st.session_state.pop(k, None)
+    # A idade que veio sozinha (do caso de demonstração ou da ficha) é do
+    # paciente anterior; a que o clínico digitou fica.
+    auto = st.session_state.pop("idade_auto", None)
+    if auto is not None and st.session_state.get("idade") == auto:
+        st.session_state.idade = None
+
+
 def transcrever(audio):
     voz_faltando.clear()
     if voice.faltando():
@@ -124,6 +144,7 @@ def carregar_pdf():
     arq = st.session_state.get("pdf_anamnese")
     if arq is None:
         return
+    limpar_resultado(forcar=True)
     try:
         bruto = anamnese_pdf.texto_do_pdf(arq.getvalue())
         conv = anamnese_pdf.converter(anamnese_pdf.ler_anamnese(bruto))
@@ -135,12 +156,13 @@ def carregar_pdf():
     st.session_state.relato = st.session_state.relato_ficha = conv.relato
     st.session_state.polido_novas = None
     if conv.idade is not None:
-        st.session_state.idade = conv.idade
+        st.session_state.idade = st.session_state.idade_auto = conv.idade
     for aviso in conv.avisos:
         st.session_state["_erro_pdf"] = aviso
 
 
 def descartar_ficha():
+    limpar_resultado(forcar=True)
     st.session_state.ficha = None
     st.session_state.texto_pdf = None
     st.session_state.relato_ficha = ""
@@ -155,11 +177,13 @@ def polir():
         return
     st.session_state.relato = st.session_state.relato_ficha = texto
     st.session_state.polido_novas = novas
+    limpar_resultado()
 
 
 def voltar_texto_ficha():
     st.session_state.relato = st.session_state.relato_ficha = st.session_state.ficha.relato
     st.session_state.polido_novas = None
+    limpar_resultado()
 
 
 def entrada_triagem(texto: str) -> dict:
@@ -184,7 +208,7 @@ def carregar_demo(caso: dict):
     """Modo demonstração: põe o caso fictício na caixa e já classifica."""
     descartar_ficha()
     st.session_state.relato = caso["relato"]
-    st.session_state.idade = caso.get("idade")
+    st.session_state.idade = st.session_state.idade_auto = caso.get("idade")
     st.session_state.transcricao = ""
     st.session_state.demo_caso = caso
     analisar()
@@ -236,7 +260,8 @@ with col_relato, st.container(key="card_relato"):
         if faltam:
             aviso_voz(faltam)
         else:
-            audio = st.audio_input("Gravar a fala do paciente", label_visibility="collapsed") \
+            audio = st.audio_input("Gravar a fala do paciente", label_visibility="collapsed",
+                                   key="audio_relato", on_change=limpar_resultado, kwargs={"forcar": True}) \
                 if hasattr(st, "audio_input") else None
             if audio is not None:
                 st.button("Transcrever para a caixa de texto", icon=":material/graphic_eq:",
@@ -278,7 +303,7 @@ with col_relato, st.container(key="card_relato"):
     if st.session_state.get("_erro_pdf"):
         st.warning(st.session_state.pop("_erro_pdf"))
     st.text_area("Queixa, há quanto tempo, sinais, remédios, doenças e hábitos",
-                 key="relato", height=ui.altura_relato(st.session_state.relato),
+                 key="relato", height=ui.altura_relato(st.session_state.relato), on_change=limpar_resultado,
                  placeholder="Ex.: Dor no dente de baixo há 3 dias, lateja à noite, tomou dipirona "
                              "e não passou. Rosto inchado desde ontem. Hipertensa, toma losartana.")
     c1, c2 = st.columns([1, 2])
