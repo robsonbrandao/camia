@@ -20,4 +20,5 @@ pagina = st.navigation([
     st.Page(RAIZ / "telas" / "administracao.py", title="Administração", icon=":material/admin_panel_settings:",
             url_path="administracao"),
 ])
+st.sidebar.caption("CamIA · Interface 3.0")
 pagina.run()

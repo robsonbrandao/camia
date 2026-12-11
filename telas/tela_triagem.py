@@ -75,12 +75,6 @@ for k, v in {"relato": "", "sugestao": None, "relato_analisado": "", "confirmado
     st.session_state.setdefault(k, v)
 
 triador, exemplo = obter_triador(_assinatura_dados())
-ui.cabecalho(AVATAR, llm_ok(), config.LLM_MODEL, len(triador.casos),
-             rotulo_base="casos de referência", vazio_base="Sem casos de referência")
-if exemplo:
-    ui.neutro("Usando <b>casos fictícios de exemplo</b>. Coloque a planilha real de casos em "
-              "<code>dados_triagem/</code> (fica fora do git) e recarregue.",
-              rotulo="Base de exemplo")
 
 
 @st.cache_data(ttl=30, show_spinner=False)
@@ -88,13 +82,20 @@ def voz_faltando() -> list[dict]:
     return voice.faltando()
 
 
+ui.hero(AVATAR, llm_ok(), config.LLM_MODEL, len(triador.casos), voz_ok=not voz_faltando())
+if exemplo:
+    ui.mini_aviso("base", "<b>Base de exemplo:</b> usando casos fictícios. Coloque a planilha real de casos em "
+                  "<code>dados_triagem/</code> (fica fora do git) e recarregue.")
+
+
 def aviso_voz(faltam: list[dict]):
-    itens = "".join(f"<li><b>{ui.esc(d['item'])}</b>: falta. {ui.esc(d['como_resolver'])}</li>" for d in faltam)
-    ui.neutro("A transcrição por voz ainda não funciona neste Mac. Você pode digitar o relato.<ul "
-              f'style="margin:6px 0 0 18px;padding:0">{itens}</ul>'
+    """Aviso compacto (uma linha) com os detalhes num expansor: não empurra a caixa do relato."""
+    ui.mini_aviso("mic", "<b>Voz indisponível.</b> Digite o relato.")
+    with st.expander("Como ativar a voz"):
+        itens = "".join(f"<li><b>{ui.esc(d['item'])}</b>: falta. {ui.esc(d['como_resolver'])}</li>" for d in faltam)
+        ui.md(f'<ul style="margin:0 0 6px 18px;padding:0">{itens}</ul>'
               "Atalho: no Terminal, dentro da pasta camia, rode <code>bash instalar_voz.sh</code> e depois "
-              "reabra a CamIA. A situação completa está em Administração > Sistema.",
-              rotulo="Voz indisponível")
+              "reabra a CamIA. A situação completa está em Administração > Sistema.")
 
 
 def transcrever(audio):
@@ -216,14 +217,35 @@ def analisar():
     st.session_state.pop("senha_prof", None)      # senha do professor vale para um caso só
 
 
-col_relato, col_sug = st.columns([1.05, 1], gap="large")
+col_relato, col_sug = st.columns([1.12, 1], gap="large")
 
 # ------------------------------------------------------------- relato
-with col_relato:
-    ui.secao("01", "Relato do paciente", "Fale ou digite")
-    demo = st.toggle("Modo demonstração", key="modo_demo",
-                     help="Casos fictícios prontos, um de cada cor, para apresentar sem microfone e sem "
-                          "dados reais. Neste modo nada é gravado na base de casos.")
+with col_relato, st.container(key="card_relato"):
+    ui.titulo_cartao("mic", "Relato do paciente", "Fale, digite ou carregue a ficha em PDF", "01")
+    # Entradas lado a lado (voz | PDF + demonstração) para a caixa do relato subir na tela
+    faltam = voz_faltando()
+    erro_voz = st.session_state.pop("_erro_voz", None)
+    c_voz, c_mais = st.columns([1.3, 1], gap="small")
+    with c_voz:
+        if faltam:
+            aviso_voz(faltam)
+        else:
+            audio = st.audio_input("Gravar a fala do paciente", label_visibility="collapsed") \
+                if hasattr(st, "audio_input") else None
+            if audio is not None:
+                st.button("Transcrever para a caixa de texto", icon=":material/graphic_eq:",
+                          on_click=transcrever, args=(audio,), use_container_width=True)
+            if isinstance(erro_voz, str):
+                st.warning(erro_voz)
+    with c_mais:
+        with st.popover("PDF da ficha", icon=":material/description:", use_container_width=True):
+            st.file_uploader("Impressão de Anamnese (PDF do sistema)", type=["pdf"],
+                             key="pdf_anamnese", on_change=carregar_pdf,
+                             help="O PDF é lido só em memória e não é salvo. Nome, documentos, "
+                                  "datas e prontuário são descartados do texto.")
+        demo = st.toggle("Demonstração", key="modo_demo",
+                         help="Casos fictícios prontos, um de cada cor, para apresentar sem microfone e sem "
+                              "dados reais. Neste modo nada é gravado na base de casos.")
     if demo:
         ui.neutro("Casos <b>fictícios</b>, escritos para a apresentação. Clique em um para carregar e "
                   "classificar. Nada do modo demonstração é gravado na base de casos.",
@@ -231,42 +253,26 @@ with col_relato:
         for i, c in enumerate(casos_demo()):
             st.button(f"{i + 1}. {c['titulo']}", key=f"demo_{c['id']}", on_click=carregar_demo, args=(c,),
                       icon=":material/play_arrow:", use_container_width=True)
-    audio = st.audio_input("Gravar a fala do paciente") if hasattr(st, "audio_input") else None
-    if audio is not None:
-        st.button("Transcrever para a caixa de texto", icon=":material/graphic_eq:",
-                  on_click=transcrever, args=(audio,))
-    erro_voz = st.session_state.pop("_erro_voz", None)
-    faltam = voz_faltando()
-    if faltam:
-        aviso_voz(faltam)
-    elif isinstance(erro_voz, str):
-        st.warning(erro_voz)
-    with st.expander("Ou carregue o PDF da ficha de anamnese", icon=":material/description:",
-                     expanded=st.session_state.ficha is not None):
-        st.file_uploader("Impressão de Anamnese (PDF do sistema)", type=["pdf"],
-                         key="pdf_anamnese", on_change=carregar_pdf,
-                         help="O PDF é lido só em memória e não é salvo. Nome, documentos, "
-                              "datas e prontuário são descartados do texto.")
-        conv = st.session_state.ficha
-        if conv is not None:
-            pos = [k for k, v in conv.itens.items() if v]
-            st.caption("Ficha carregada. Itens positivos que vão para a triagem: "
-                       + (", ".join(pos) if pos else "nenhum") + ".")
-            b1, b2, b3 = st.columns(3)
-            b1.button("Polir (LLM)", on_click=polir, disabled=not llm_ok(),
-                      help="Só melhora a redação; números novos são recusados e palavras "
-                           "novas são mostradas para conferência.")
-            b2.button("Texto da ficha", on_click=voltar_texto_ficha)
-            b3.button("Descartar", on_click=descartar_ficha)
-            if st.session_state.polido_novas:
-                st.warning("Confira: o LLM usou palavras que não estavam no texto da ficha: "
-                           + ", ".join(st.session_state.polido_novas) + ".")
-            elif st.session_state.polido_novas == []:
-                st.caption("Redação polida pelo LLM local, sem palavras novas de conteúdo.")
+    conv = st.session_state.ficha
+    if conv is not None:
+        pos = [k for k, v in conv.itens.items() if v]
+        ui.mini_aviso("arquivo", "<b>Ficha em PDF carregada.</b> Itens positivos que vão para a triagem: "
+                      + ui.esc(", ".join(pos) if pos else "nenhum") + ".")
+        b1, b2, b3 = st.columns(3)
+        b1.button("Polir (LLM)", on_click=polir, disabled=not llm_ok(), use_container_width=True,
+                  help="Só melhora a redação; números novos são recusados e palavras "
+                       "novas são mostradas para conferência.")
+        b2.button("Texto da ficha", on_click=voltar_texto_ficha, use_container_width=True)
+        b3.button("Descartar ficha", on_click=descartar_ficha, use_container_width=True)
+        if st.session_state.polido_novas:
+            st.warning("Confira: o LLM usou palavras que não estavam no texto da ficha: "
+                       + ", ".join(st.session_state.polido_novas) + ".")
+        elif st.session_state.polido_novas == []:
+            st.caption("Redação polida pelo LLM local, sem palavras novas de conteúdo.")
     if st.session_state.get("_erro_pdf"):
         st.warning(st.session_state.pop("_erro_pdf"))
-    st.text_area("Relato (queixa, há quanto tempo, sinais, remédios, doenças, hábitos)",
-                 key="relato", height=320 if st.session_state.ficha is not None else 230,
+    st.text_area("Queixa, há quanto tempo, sinais, remédios, doenças e hábitos",
+                 key="relato", height=ui.altura_relato(st.session_state.relato),
                  placeholder="Ex.: Dor no dente de baixo há 3 dias, lateja à noite, tomou dipirona "
                              "e não passou. Rosto inchado desde ontem. Hipertensa, toma losartana.")
     c1, c2 = st.columns([1, 2])
@@ -281,11 +287,11 @@ with col_relato:
             st.text(st.session_state.transcricao)
 
 # ------------------------------------------------------------- sugestão
-with col_sug:
-    ui.secao("02", "Classificação de urgência", "Sugestão para confirmar")
-    s: triagem.Sugestao | None = st.session_state.sugestao
+s: triagem.Sugestao | None = st.session_state.sugestao
+with col_sug, st.container(key="card_urgencia"):
+    ui.titulo_cartao("medidor", "Classificação de urgência", "Sugestão para o clínico confirmar", "02")
     if s and st.session_state.relato.strip() != st.session_state.relato_analisado:
-        st.caption("O relato mudou desde a última análise. Clique em Classificar de novo.")
+        ui.mini_aviso("pulso", "O relato mudou desde a última análise. Clique em <b>Classificar urgência</b> de novo.")
     if not s:
         ui.caixa_sugestao(None)
     else:
@@ -293,37 +299,46 @@ with col_sug:
         if s.escalado_de:
             meta = (f"Subiu de {triagem.ROTULO[s.escalado_de]} para {triagem.ROTULO[s.cor]}: "
                     "na dúvida ou com sinal de alerta, fica a cor mais grave.")
-        ui.caixa_sugestao(classificacao.nivel_por_cor(s.cor), s.confianca, meta)
+        ui.caixa_sugestao(classificacao.nivel_por_cor(s.cor), s.confianca, meta, niveis=classificacao.NIVEIS)
         if s.alerta_vermelho:
             ui.atencao("Sinal de emergência no relato: chame o supervisor <b>agora</b>. "
                        + "; ".join(ui.esc(x["descricao"]) for x in s.sinais if x["nivel"] == "vermelho") + ".",
                        rotulo="Emergência")
-        ui.md(f'<p><b>Por quê.</b> {ui.esc(s.justificativa)}</p>')
+        ui.md(f'<p style="margin-top:14px"><b>Por quê.</b> {ui.esc(s.justificativa)}</p>')
         dc = st.session_state.demo_caso
         if demo and dc:
             certo = dc["cor_pensada"] == s.cor
             st.caption(f"Exemplo fictício pensado como **{triagem.ROTULO[dc['cor_pensada']]}**. "
                        + ("A CamIA chegou à mesma cor." if certo else
                           "A CamIA sugeriu outra cor: bom momento para discutir a decisão do clínico."))
-        texto_an = st.session_state.relato_analisado
-        # Palavras do classificador só quando ele decidiu a cor (se uma regra ou
-        # a "dúvida → mais grave" subiu a cor, o motivo são os sinais, não as palavras)
-        palavras = [] if s.cor_modelo != s.cor else triador.palavras_que_pesaram(
-            st.session_state.get("texto_triado") or texto_an, s.cor)
-        trechos = triagem.trechos_que_pesaram(texto_an, palavras)
-        if trechos:
-            ui.md('<p style="margin:10px 0 4px"><b>O que pesou no relato</b> '
-                  '<span class="cm-fonte">(passe o mouse sobre o grifo para ver o motivo)</span></p>')
-            ui.relato_grifado(texto_an, trechos)
-        if s.similares:
-            ui.md('<p style="margin:14px 0 2px"><b>Casos parecidos e a cor que receberam</b></p>')
-            for v in s.similares:
-                ui.caso_parecido(chip(v["cor"]), v["resumo"], v["sim"])
         ui.md(f'<div class="cm-fonte"><b>Método:</b> {ui.esc(s.metodo)} · '
               f'<b>Sinais:</b> {ui.esc(triagem.FONTE_SINAIS[:90])}…</div>')
 
-        # ---------------------------------------------- confirmação do clínico
-        ui.secao("03", "Decisão do clínico", "Confirme ou troque")
+if s:
+    texto_an = st.session_state.relato_analisado
+    # Palavras do classificador só quando ele decidiu a cor (se uma regra ou
+    # a "dúvida → mais grave" subiu a cor, o motivo são os sinais, não as palavras)
+    palavras = [] if s.cor_modelo != s.cor else triador.palavras_que_pesaram(
+        st.session_state.get("texto_triado") or texto_an, s.cor)
+    trechos = triagem.trechos_que_pesaram(texto_an, palavras)
+    g1, g2 = st.columns([1.12, 1], gap="large")
+    with g1, st.container(key="card_grifo"):
+        ui.titulo_cartao("marca_texto", "O que pesou no relato", "Passe o mouse sobre o grifo para ver o motivo")
+        if trechos:
+            ui.relato_grifado(texto_an, trechos)
+        else:
+            st.caption("Nenhum trecho do relato pesou de forma especial nesta sugestão.")
+    with g2, st.container(key="card_casos"):
+        ui.titulo_cartao("lupa", "Casos parecidos", "E a cor que cada um recebeu")
+        if s.similares:
+            for v in s.similares:
+                ui.caso_parecido(chip(v["cor"]), v["resumo"], v["sim"])
+        else:
+            st.caption("Nenhum caso parecido na base de referência.")
+
+    d1, d2 = st.columns([1.12, 1], gap="large")
+    with d1, st.container(key="card_decisao"):
+        ui.titulo_cartao("decisao", "Decisão do clínico", "Confirme a sugestão ou troque a cor", "03")
         escolhida = st.session_state.cor_escolhida
         ui.css_seletor_classificacao(classificacao.NIVEIS, classificacao.nivel_por_cor(escolhida)["codigo"])
         for n in classificacao.NIVEIS:
@@ -388,38 +403,39 @@ with col_sug:
                            "Para servir de treino, o professor precisa confirmar a cor na "
                            "Administração (barra lateral), aba Cor do professor.")
 
-        # ---------------------------------------------- próximos passos
-        cor_passos = st.session_state.confirmado or escolhida
-        ui.secao("04", "Próximos passos", triagem.ROTULO[cor_passos])
-        nome_prof = nome_professora()
-        ui.caixa_encaminhamento(classificacao.nivel_por_cor(cor_passos), encaminhamento.para_cor(cor_passos),
-                                encaminhamento.selo(nome_prof))
+    with d2:
+        with st.container(key="card_passos"):
+            cor_passos = st.session_state.confirmado or escolhida
+            ui.titulo_cartao("rota", "Próximos passos", f"Para a cor {triagem.ROTULO[cor_passos]}", "04")
+            nome_prof = nome_professora()
+            ui.caixa_encaminhamento(classificacao.nivel_por_cor(cor_passos), encaminhamento.para_cor(cor_passos),
+                                    encaminhamento.selo(nome_prof))
 
-        # ---------------------------------------------- exportar
         if st.session_state.confirmado:
-            ui.secao("05", "Exportar para o prontuário", "PDF ou texto")
-            cod, papel_reg = st.session_state.caso_registrado or ("", "")
-            caso_exp = exportar_caso.CasoExportado(
-                cor_final=st.session_state.confirmado, papel=papel_reg, relato=st.session_state.relato_analisado,
-                quando=st.session_state.confirmado_em or dt.datetime.now(), codigo=cod,
-                cor_sugerida=s.cor, confianca=s.confianca, metodo=s.metodo,
-                comentario=st.session_state.get("comentario", ""),
-                idade=st.session_state.get("idade") or None,
-                sinais=[x["descricao"] for x in s.sinais], versao_modelo=st.session_state.versao_modelo,
-                nome_professora=nome_prof, demo=bool(demo))
-            e1, e2 = st.columns(2)
-            e1.download_button("Baixar PDF", exportar_caso.pdf(caso_exp), icon=":material/picture_as_pdf:",
-                               file_name=exportar_caso.nome_arquivo(caso_exp, "pdf"), mime="application/pdf",
-                               use_container_width=True)
-            txt = exportar_caso.texto(caso_exp)
-            e2.download_button("Baixar texto", txt.encode("utf-8"), icon=":material/description:",
-                               file_name=exportar_caso.nome_arquivo(caso_exp, "txt"), mime="text/plain",
-                               use_container_width=True)
-            with st.expander("Ver o texto para copiar e colar no prontuário"):
-                st.code(txt, language=None)
-            st.caption("Sem nome, documentos ou prontuário do paciente: datas e números longos do relato "
-                       "são mascarados. Confira o texto antes de colar.")
+            with st.container(key="card_exportar"):
+                ui.titulo_cartao("baixar", "Exportar para o prontuário", "PDF ou texto, sem identificação", "05")
+                cod, papel_reg = st.session_state.caso_registrado or ("", "")
+                caso_exp = exportar_caso.CasoExportado(
+                    cor_final=st.session_state.confirmado, papel=papel_reg, relato=st.session_state.relato_analisado,
+                    quando=st.session_state.confirmado_em or dt.datetime.now(), codigo=cod,
+                    cor_sugerida=s.cor, confianca=s.confianca, metodo=s.metodo,
+                    comentario=st.session_state.get("comentario", ""),
+                    idade=st.session_state.get("idade") or None,
+                    sinais=[x["descricao"] for x in s.sinais], versao_modelo=st.session_state.versao_modelo,
+                    nome_professora=nome_prof, demo=bool(demo))
+                e1, e2 = st.columns(2)
+                e1.download_button("Baixar PDF", exportar_caso.pdf(caso_exp), icon=":material/picture_as_pdf:",
+                                   file_name=exportar_caso.nome_arquivo(caso_exp, "pdf"), mime="application/pdf",
+                                   use_container_width=True)
+                txt = exportar_caso.texto(caso_exp)
+                e2.download_button("Baixar texto", txt.encode("utf-8"), icon=":material/description:",
+                                   file_name=exportar_caso.nome_arquivo(caso_exp, "txt"), mime="text/plain",
+                                   use_container_width=True)
+                with st.expander("Ver o texto para copiar e colar no prontuário"):
+                    st.code(txt, language=None)
+                st.caption("Sem nome, documentos ou prontuário do paciente: datas e números longos do relato "
+                           "são mascarados. Confira o texto antes de colar.")
 
-ui.md('<div class="cm-aviso" style="margin-top:28px">A cor é uma sugestão para apoiar o '
-      'estagiário. Quem decide é o clínico responsável. O fluxo completo de 12 passos continua '
-      'disponível em <code>streamlit run app_fluxo_completo.py</code>.</div>')
+
+ui.rodape('O fluxo completo de 12 passos continua disponível em <code>streamlit run app_fluxo_completo.py</code>. '
+          'Tudo roda neste computador: o relato não sai do Mac.')
