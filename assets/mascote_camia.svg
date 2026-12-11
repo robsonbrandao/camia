@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 240" role="img" aria-label="Mascote da CamIA: um dente de jaleco e estetoscópio">
+  <title>CamIA, mascote de ajuda</title>
+  <defs>
+    <linearGradient id="esmalte" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E6F4F7"/>
+    </linearGradient>
+    <linearGradient id="jaleco" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EEF3F4"/>
+    </linearGradient>
+  </defs>
+  <!-- sombra no chão -->
+  <ellipse cx="110" cy="228" rx="58" ry="7" fill="#0B6F81" opacity=".12"/>
+  <!-- raízes (pernas) -->
+  <path d="M74 176 C72 200 74 214 84 222 C94 228 100 214 100 196 L100 176 Z" fill="url(#esmalte)" stroke="#0B6F81" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M146 176 C148 200 146 214 136 222 C126 228 120 214 120 196 L120 176 Z" fill="url(#esmalte)" stroke="#0B6F81" stroke-width="4" stroke-linejoin="round"/>
+  <!-- braço esquerdo (abaixado) -->
+  <path d="M52 132 C38 140 34 156 40 166" fill="none" stroke="#0B6F81" stroke-width="13" stroke-linecap="round"/>
+  <path d="M52 132 C38 140 34 156 40 166" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <!-- braço direito (acenando) -->
+  <path d="M168 128 C184 118 192 100 188 84" fill="none" stroke="#0B6F81" stroke-width="13" stroke-linecap="round"/>
+  <path d="M168 128 C184 118 192 100 188 84" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="188" cy="80" r="9" fill="#FFFFFF" stroke="#0B6F81" stroke-width="4"/>
+  <!-- coroa do dente (cabeça e corpo) -->
+  <path d="M110 30 C96 16 66 12 50 30 C34 48 38 84 46 112 C52 134 54 160 64 180 L156 180 C166 160 168 134 174 112 C182 84 186 48 170 30 C154 12 124 16 110 30 Z"
+        fill="url(#esmalte)" stroke="#0B6F81" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- brilho do esmalte -->
+  <path d="M62 40 C56 48 54 60 56 72" fill="none" stroke="#64C4D2" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+  <!-- jaleco -->
+  <path d="M52 120 C70 112 90 110 110 110 C130 110 150 112 168 120 C166 140 162 162 156 182 L64 182 C58 162 54 140 52 120 Z"
+        fill="url(#jaleco)" stroke="#0B6F81" stroke-width="4" stroke-linejoin="round"/>
+  <!-- lapelas -->
+  <path d="M84 112 L110 150 L96 112 Z" fill="#FFFFFF" stroke="#0B6F81" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M136 112 L110 150 L124 112 Z" fill="#FFFFFF" stroke="#0B6F81" stroke-width="3" stroke-linejoin="round"/>
+  <line x1="110" y1="150" x2="110" y2="180" stroke="#0B6F81" stroke-width="3"/>
+  <circle cx="117" cy="160" r="2.6" fill="#0B6F81"/>
+  <circle cx="117" cy="171" r="2.6" fill="#0B6F81"/>
+  <!-- bolso com caneta -->
+  <rect x="128" y="150" width="22" height="18" rx="3" fill="#FFFFFF" stroke="#0B6F81" stroke-width="3"/>
+  <rect x="134" y="140" width="5" height="16" rx="2" fill="#1094AB"/>
+  <!-- crachá -->
+  <rect x="70" y="146" width="26" height="15" rx="3" fill="#1094AB"/>
+  <rect x="74" y="151" width="18" height="2.6" rx="1.3" fill="#FFFFFF"/>
+  <rect x="74" y="155.5" width="12" height="2.6" rx="1.3" fill="#FFFFFF" opacity=".8"/>
+  <!-- estetoscópio -->
+  <path d="M80 114 C78 136 90 148 104 150" fill="none" stroke="#1094AB" stroke-width="5" stroke-linecap="round"/>
+  <path d="M140 114 C142 136 132 150 120 156 C112 160 106 166 106 174" fill="none" stroke="#1094AB" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="106" cy="178" r="7.5" fill="#64C4D2" stroke="#0B6F81" stroke-width="3"/>
+  <circle cx="106" cy="178" r="2.8" fill="#FFFFFF"/>
+  <!-- rosto -->
+  <ellipse cx="88" cy="74" rx="9" ry="12" fill="#13262C"/>
+  <ellipse cx="132" cy="74" rx="9" ry="12" fill="#13262C"/>
+  <circle cx="91" cy="69" r="3.6" fill="#FFFFFF"/>
+  <circle cx="135" cy="69" r="3.6" fill="#FFFFFF"/>
+  <ellipse cx="72" cy="94" rx="9" ry="5.5" fill="#F2A7BE" opacity=".55"/>
+  <ellipse cx="148" cy="94" rx="9" ry="5.5" fill="#F2A7BE" opacity=".55"/>
+  <path d="M96 94 C102 104 118 104 124 94" fill="none" stroke="#13262C" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- sobrancelhas -->
+  <path d="M78 56 C84 52 92 52 97 55" fill="none" stroke="#0B6F81" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M123 55 C128 52 136 52 142 56" fill="none" stroke="#0B6F81" stroke-width="3.5" stroke-linecap="round"/>
+</svg>
