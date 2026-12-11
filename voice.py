@@ -13,7 +13,7 @@ Design de fallback (importante para a PoC):
 Instalação da voz no Mac (uma vez, dentro da pasta camia):
     bash instalar_voz.sh
 O que ele faz: instala o ffmpeg pelo Homebrew (brew install ffmpeg), instala
-o openai-whisper no .venv (já está no requirements.txt) e baixa o modelo.
+o openai-whisper no .venv (está no requirements-mac.txt) e baixa o modelo.
 diagnostico() diz o que falta; a Triagem e a Administração > Sistema mostram.
 """
 
@@ -21,7 +21,13 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import json
+import urllib.error
+import urllib.request
+import uuid
 from pathlib import Path
+
+import config
 
 # Modelo carregado uma vez (lazy)
 _MODELO = None
@@ -87,9 +93,55 @@ def _modelo_em_cache() -> bool:
     return (pasta / f"{_MODELO_NOME}.pt").exists()
 
 
+def usa_api() -> bool:
+    """True na versão online: a voz vai para uma API de transcrição (Whisper
+    open source hospedado, ex.: Groq) em vez do Whisper instalado no Mac."""
+    return config.VOZ_BACKEND == "api"
+
+
+def _diagnostico_api() -> list[dict]:
+    return [
+        {"item": "Endereço da API de transcrição", "ok": bool(config.VOZ_URL), "obrigatorio": True,
+         "detalhe": config.VOZ_URL or "vazio",
+         "como_resolver": "Nos segredos do app, preencha CAMIA_LLM_URL (ou CAMIA_VOZ_URL)."},
+        {"item": "Chave da API de transcrição", "ok": bool(config.VOZ_API_KEY), "obrigatorio": True,
+         "detalhe": "preenchida" if config.VOZ_API_KEY else "vazia",
+         "como_resolver": "Nos segredos do app, preencha CAMIA_LLM_API_KEY (ou CAMIA_VOZ_API_KEY)."},
+    ]
+
+
+def transcrever_api(caminho_audio: str, idioma: str = "pt") -> str:
+    """POST multipart em {VOZ_URL}/audio/transcriptions (formato OpenAI/Groq)."""
+    fronteira = uuid.uuid4().hex
+    dados = Path(caminho_audio).read_bytes()
+    partes = []
+    for nome, valor in (("model", config.VOZ_MODELO), ("language", idioma),
+                        ("response_format", "json"), ("temperature", "0")):
+        partes.append(f'--{fronteira}\r\nContent-Disposition: form-data; name="{nome}"\r\n\r\n'
+                      f'{valor}\r\n'.encode())
+    partes.append(f'--{fronteira}\r\nContent-Disposition: form-data; name="file"; '
+                  f'filename="{Path(caminho_audio).name}"\r\nContent-Type: audio/wav\r\n\r\n'.encode()
+                  + dados + b"\r\n")
+    partes.append(f"--{fronteira}--\r\n".encode())
+    req = urllib.request.Request(
+        f"{config.VOZ_URL}/audio/transcriptions", data=b"".join(partes), method="POST",
+        headers={"Content-Type": f"multipart/form-data; boundary={fronteira}",
+                 "Authorization": f"Bearer {config.VOZ_API_KEY}", "User-Agent": "camia"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return (json.loads(r.read().decode("utf-8")).get("text") or "").strip()
+    except urllib.error.HTTPError as e:
+        corpo = e.read().decode("utf-8", "replace")[:300]
+        raise ModeloIndisponivel(f"A API de transcrição respondeu erro {e.code}: {corpo}") from e
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        raise ModeloIndisponivel(f"Não consegui falar com a API de transcrição: {e}") from e
+
+
 def diagnostico() -> list[dict]:
     """O que a transcrição por voz precisa, item por item:
     [{"item", "ok", "obrigatorio", "detalhe", "como_resolver"}]."""
+    if usa_api():
+        return _diagnostico_api()
     ok_pac, erro_pac = _pacote_whisper()
     ffmpeg = achar_ffmpeg()
     brew = _brew()
@@ -102,7 +154,7 @@ def diagnostico() -> list[dict]:
         {"item": "Pacote openai-whisper (transcreve a fala)", "ok": ok_pac, "obrigatorio": True,
          "detalhe": "instalado" if ok_pac else erro_pac,
          "como_resolver": "No Terminal, dentro da pasta camia: source .venv/bin/activate e depois "
-                          "pip install -r requirements.txt"},
+                          "pip install -r requirements-mac.txt"},
         {"item": f"Modelo de voz '{_MODELO_NOME}' baixado", "ok": _modelo_em_cache(), "obrigatorio": False,
          "detalhe": "já está no Mac" if _modelo_em_cache() else "será baixado na 1ª transcrição (cerca de 140 MB)",
          "como_resolver": "Opcional: bash instalar_voz.sh já baixa o modelo antes da apresentação."},
@@ -128,7 +180,7 @@ def _carregar_modelo():
     except Exception as e:
         raise WhisperIndisponivel(
             "O pacote openai-whisper não está instalado. No Terminal, dentro da pasta camia: "
-            "source .venv/bin/activate e depois pip install -r requirements.txt"
+            "source .venv/bin/activate e depois pip install -r requirements-mac.txt"
         ) from e
 
     # 1) Caminho explícito para um .pt local -> nunca baixa nada.
@@ -168,6 +220,8 @@ def transcrever(caminho_audio: str, idioma: str = "pt") -> str:
     Levanta WhisperIndisponivel se o pacote faltar, ou ModeloIndisponivel se o
     modelo não puder ser carregado (ex.: erro de SSL no download).
     """
+    if usa_api():
+        return transcrever_api(caminho_audio, idioma)
     if not achar_ffmpeg():
         raise FfmpegIndisponivel(
             "O programa ffmpeg não foi encontrado; sem ele o Whisper não consegue ler o áudio. "

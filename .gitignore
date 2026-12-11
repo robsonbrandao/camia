@@ -29,3 +29,6 @@ persona/persona_local.json
 *.pdf
 !tests/fixtures/anamnese_sintetica.pdf
 !exemplos/*.pdf
+
+# Segredos do Streamlit (chaves de API e senhas) — nunca versionar
+.streamlit/secrets.toml

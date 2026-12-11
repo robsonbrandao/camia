@@ -190,6 +190,10 @@ with painel:
 
 # ------------------------------------------------------------ 1 importar
 with abas[0]:
+    if config.NUVEM:
+        st.warning("Versão online de avaliação: **não importe fichas reais** aqui. A importação de PDFs é "
+                   "para o computador da equipe. Nesta versão a base tem só casos fictícios e é apagada "
+                   "quando o app reinicia.")
     bc.ENTRADA.mkdir(parents=True, exist_ok=True)
     pdfs = sorted(p for p in bc.ENTRADA.iterdir() if p.suffix.lower() == ".pdf")
     st.write(f"Copie os PDFs de anamnese (Impressão de Anamnese) para a pasta abaixo, pelo Finder, e clique em "
@@ -375,13 +379,23 @@ with abas[6]:
 
     mods = ollama_modelos() if config.LLM_BACKEND == "ollama" else None
     import voice
-    checks = [
-        ("Ollama ligado", mods is not None, "Abra o app Ollama no Mac (ou rode `ollama serve`)."),
-        (f"Modelo de linguagem baixado ({config.LLM_MODEL})", bool(mods) and tem(mods, config.LLM_MODEL),
-         f"No Terminal: `ollama pull {config.LLM_MODEL}`"),
-        (f"Modelo de embeddings baixado ({config.EMBED_MODEL})", bool(mods) and tem(mods, config.EMBED_MODEL),
-         f"No Terminal: `ollama pull {config.EMBED_MODEL}`"),
-    ] + [(f"Voz: {d['item']}" + ("" if d["obrigatorio"] else " (opcional)"),
+    if config.LLM_BACKEND == "ollama":
+        checks = [
+            ("Ollama ligado", mods is not None, "Abra o app Ollama no Mac (ou rode `ollama serve`)."),
+            (f"Modelo de linguagem baixado ({config.LLM_MODEL})", bool(mods) and tem(mods, config.LLM_MODEL),
+             f"No Terminal: `ollama pull {config.LLM_MODEL}`"),
+        ]
+    else:
+        import llm_local
+        checks = [(f"Modelo de linguagem online respondendo ({config.LLM_MODEL} em {config.LLM_URL})",
+                   llm_local.disponivel(),
+                   "Confira nos Secrets do app: CAMIA_LLM_URL, CAMIA_LLM_API_KEY e CAMIA_LLM_MODEL "
+                   "(o nome do modelo tem de ser igual ao da lista de modelos do provedor).")]
+    if not config.SEM_EMBEDDINGS:
+        checks.append((f"Modelo de embeddings baixado ({config.EMBED_MODEL})",
+                       bool(mods) and tem(mods, config.EMBED_MODEL),
+                       f"No Terminal: `ollama pull {config.EMBED_MODEL}`"))
+    checks = checks + [(f"Voz: {d['item']}" + ("" if d["obrigatorio"] else " (opcional)"),
           d["ok"], d["como_resolver"] + f"  \n  Situação: {d['detalhe']}") for d in voice.diagnostico()] + [
         (f"Modelo ativo com casos (versão {r['versao_ativa'] or '—'}, {r['treinado']} casos)", r["treinado"] > 0,
          "Coloque a planilha dos 50 casos em dados_triagem/ e recarregue."),

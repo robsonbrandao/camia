@@ -509,7 +509,7 @@ class Triador:
         self.emb = None
         self.E = None
         if usar_embeddings is None:
-            usar_embeddings = config.EMBED_BACKEND != "hash"
+            usar_embeddings = config.EMBED_BACKEND != "hash" and not config.SEM_EMBEDDINGS
         if usar_embeddings:
             try:
                 import embeddings
@@ -565,7 +565,7 @@ class Triador:
                 one[GRAV[r["cor"]]] = 1.0
                 p = 0.5 * p + 0.5 * one / one.sum()
                 justificativa = r.get("justificativa", "")
-                metodo = "LLM local (few-shot com casos parecidos) + casos + classificador"
+                metodo = ("LLM open source online" if config.NUVEM else "LLM local") + " (few-shot com casos parecidos) + casos + classificador"
 
         p = p / p.sum()
         ordem = list(np.argsort(-p))

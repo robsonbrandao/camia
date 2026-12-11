@@ -20,6 +20,13 @@ Sem evidência suficiente ela **recusa** e manda chamar o supervisor.
 
 > Não substitui o julgamento clínico do aluno, do supervisor ou da professora.
 
+## Versão online para o comitê (sem o Mac)
+
+Para avaliação por quem não tem acesso ao Mac existe um modo online
+(Streamlit Community Cloud + modelo open source hospedado na Groq), **só com
+casos fictícios**, senha de acesso e aviso de uso educacional. Passo a passo
+completo em [NUVEM.md](NUVEM.md).
+
 ## Instalar e rodar (MacBook M3, 64 GB)
 
 ```bash
@@ -312,8 +319,8 @@ cores; o alerta de segurança clínica usa tinta escura com contorno forte.
 
 ## Voz (Whisper)
 
-Roda local. Precisa de duas coisas: o pacote `openai-whisper` (já está no
-`requirements.txt`) e o programa `ffmpeg` (Homebrew). Num Mac já instalado,
+Roda local. Precisa de duas coisas: o pacote `openai-whisper` (está no
+`requirements-mac.txt`) e o programa `ffmpeg` (Homebrew). Num Mac já instalado,
 dentro da pasta camia:
 
 ```bash

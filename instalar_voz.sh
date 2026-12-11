@@ -27,7 +27,7 @@ fi
 echo "== 2/3 openai-whisper =="
 [ -d .venv ] || python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-mac.txt
 
 echo "== 3/3 modelo de voz (${CAMIA_WHISPER_MODEL:-base}) =="
 python -c "import whisper, os; whisper.load_model(os.environ.get('CAMIA_WHISPER_MODEL', 'base')); print('modelo pronto')"

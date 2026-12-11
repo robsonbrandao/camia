@@ -18,7 +18,7 @@ if ! command -v ffmpeg >/dev/null; then
        echo "       Instale o Homebrew (https://brew.sh) e rode: bash instalar_voz.sh"; fi
 fi
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-mac.txt
 [ -d documentos ] && ls documentos/*.pdf >/dev/null 2>&1 || python gerar_exemplos.py
 CAMIA_LLM_MODEL="$MODELO" python ingest.py
 echo
