@@ -539,8 +539,16 @@ class Triador:
 
     # -------------------------------------------------- previsão
     def sugerir(self, texto: str, idade=None, faixa: str = "", itens: dict | None = None,
-                excluir: int | None = None, llm: bool | None = None) -> Sugestao:
+                excluir: int | None = None, llm: bool | None = None, campos=None) -> Sugestao:
+        """`campos`: perguntas rápidas (campos_rapidos.CamposRapidos), opcionais.
+        Em branco (ou None), a sugestão é exatamente a mesma de antes."""
+        import campos_rapidos
+        extra = campos_rapidos.frase(campos)
+        if extra:
+            texto = f"{texto.rstrip()}\n{extra}"
         sinais = detectar_sinais(texto)
+        sinais_campos = campos_rapidos.sinais(campos, texto)
+        sinais = sinais + [x for x in sinais_campos if x["id"] not in {y["id"] for y in sinais}]
         if itens is None:
             itens = extrair_itens(texto)
         if idade is None:
@@ -584,6 +592,9 @@ class Triador:
         elif any(s["nivel"] == "piso_laranja" for s in sinais) and GRAV[cor] > GRAV["laranja"]:
             escalado_de = escalado_de or cor
             cor = "laranja"
+        elif any(s["nivel"] == "piso_amarelo" for s in sinais) and GRAV[cor] > GRAV["amarelo"]:
+            escalado_de = escalado_de or cor
+            cor = "amarelo"
 
         top = float(p.max())
         confianca = "alta" if top >= 0.6 else ("média" if top >= 0.4 else "baixa")
@@ -615,8 +626,12 @@ class Triador:
 
     def _justificar(self, cor, sinais, itens, similares) -> str:
         partes = []
-        if sinais:
-            partes.append("Sinais no relato: " + "; ".join(s["descricao"].lower() for s in sinais) + ".")
+        do_relato = [s for s in sinais if not s.get("origem")]
+        das_perguntas = [s for s in sinais if s.get("origem")]
+        if do_relato:
+            partes.append("Sinais no relato: " + "; ".join(s["descricao"].lower() for s in do_relato) + ".")
+        if das_perguntas:
+            partes.append("Perguntas rápidas: " + "; ".join(s["descricao"].lower() for s in das_perguntas) + ".")
         pos = [k for k, v in itens.items() if v]
         if pos:
             partes.append("Anamnese: " + ", ".join(pos) + ".")

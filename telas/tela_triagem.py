@@ -24,6 +24,7 @@ import streamlit as st
 
 import anamnese_pdf
 import base_casos
+import campos_rapidos as cr
 import classificacao
 import config
 import direcionamento
@@ -75,7 +76,7 @@ for k, v in {"relato": "", "sugestao": None, "relato_analisado": "", "confirmado
              "cor_escolhida": None, "transcricao": "", "ficha": None, "relato_ficha": "",
              "polido_novas": None, "idade": None, "texto_pdf": None, "caso_registrado": None,
              "demo_caso": None, "confirmado_em": None, "versao_modelo": None,
-             "palavras_chave": [], "hipoteses": [], "hip_llm_msg": ""}.items():
+             "palavras_chave": [], "hipoteses": [], "hip_llm_msg": "", "texto_completo": ""}.items():
     st.session_state.setdefault(k, v)
 
 triador, exemplo = obter_triador(_assinatura_dados())
@@ -111,7 +112,7 @@ def limpar_resultado(forcar: bool = False):
         return
     for k, v in {"sugestao": None, "relato_analisado": "", "confirmado": None, "cor_escolhida": None,
                  "palavras_chave": [], "caso_registrado": None, "confirmado_em": None,
-                 "texto_triado": "", "hipoteses": [], "hip_llm_msg": ""}.items():
+                 "texto_triado": "", "hipoteses": [], "hip_llm_msg": "", "texto_completo": ""}.items():
         st.session_state[k] = v
     for k in ("comentario", "nome_ficha", "senha_prof"):
         st.session_state.pop(k, None)
@@ -147,6 +148,7 @@ def carregar_pdf():
     if arq is None:
         return
     limpar_resultado(forcar=True)
+    por_campos(None)
     try:
         bruto = anamnese_pdf.texto_do_pdf(arq.getvalue())
         conv = anamnese_pdf.converter(anamnese_pdf.ler_anamnese(bruto))
@@ -188,6 +190,32 @@ def voltar_texto_ficha():
     limpar_resultado()
 
 
+CR = "cr_"     # chaves dos widgets das perguntas rápidas
+
+
+def campos_atuais() -> cr.CamposRapidos:
+    g = st.session_state.get
+    dor = g(CR + "dor", "—")
+    return cr.CamposRapidos(dor=None if dor in (None, "—") else int(dor), inicio=g(CR + "inicio") or "",
+                            tipo_dor=list(g(CR + "tipo") or []), anticoagulante=g(CR + "anticoag") or "",
+                            imunossupressao=g(CR + "imuno") or "")
+
+
+def por_campos(c: cr.CamposRapidos | None):
+    """Põe as respostas nos widgets (só dentro de callbacks)."""
+    c = c or cr.CamposRapidos()
+    st.session_state[CR + "dor"] = "—" if c.dor is None else c.dor
+    st.session_state[CR + "inicio"] = c.inicio or None
+    st.session_state[CR + "tipo"] = list(c.tipo_dor)
+    st.session_state[CR + "anticoag"] = c.anticoagulante or None
+    st.session_state[CR + "imuno"] = c.imunossupressao or None
+
+
+def texto_completo() -> str:
+    """Relato + frase das perguntas rápidas (o que foi efetivamente classificado)."""
+    return st.session_state.texto_completo or st.session_state.relato_analisado
+
+
 def entrada_triagem(texto: str) -> dict:
     """O que vai para o triador. Com a ficha em PDF, os itens Sim/Não vêm da
     ficha e, se o relato não foi editado, usa-se o texto no formato dos casos
@@ -209,6 +237,7 @@ def casos_demo() -> list[dict]:
 def carregar_demo(caso: dict):
     """Modo demonstração: põe o caso fictício na caixa e já classifica."""
     descartar_ficha()
+    por_campos(cr.CamposRapidos.de_dict(caso.get("perguntas_rapidas")))
     st.session_state.relato = caso["relato"]
     st.session_state.idade = st.session_state.idade_auto = caso.get("idade")
     st.session_state.transcricao = ""
@@ -218,7 +247,7 @@ def carregar_demo(caso: dict):
 
 def revisar_hipoteses_llm():
     """LLM local restrito: só escolhe da lista curada e cita trechos do relato."""
-    texto = st.session_state.relato_analisado
+    texto = texto_completo()
     regras = hipoteses.por_regras(texto)
     todas, msg = hipoteses.com_llm(texto, regras)
     st.session_state.hipoteses = todas[: max(3, len([h for h in todas if h.pelo_llm]))][:5]
@@ -228,7 +257,7 @@ def revisar_hipoteses_llm():
 def destino_atual(s: triagem.Sugestao) -> dict:
     """Destino para a cor confirmada (ou a escolhida, antes de confirmar)."""
     cor = st.session_state.confirmado or st.session_state.cor_escolhida or s.cor
-    return direcionamento.para(cor, s.sinais, st.session_state.relato_analisado, itens=s.itens or None,
+    return direcionamento.para(cor, s.sinais, texto_completo(), itens=s.itens or None,
                                hipoteses=st.session_state.hipoteses)
 
 
@@ -247,14 +276,19 @@ def analisar():
     if st.session_state.demo_caso and texto != st.session_state.demo_caso["relato"].strip():
         st.session_state.demo_caso = None          # relato editado: não é mais o exemplo
     entrada = entrada_triagem(texto)
+    campos = campos_atuais()
     st.session_state.texto_triado = entrada["texto"]
-    st.session_state.sugestao = triador.sugerir(**entrada)
+    st.session_state.sugestao = triador.sugerir(**entrada, campos=campos)
     st.session_state.relato_analisado = texto
+    extra = cr.frase(campos)
+    completo = f"{texto}\n{extra}" if extra else texto
+    st.session_state.texto_completo = completo
+    st.session_state.campos_analisados = campos
     conv = st.session_state.ficha
     st.session_state.palavras_chave = palavras_chave.extrair(
-        texto, idade=st.session_state.get("idade") or None,
+        completo, idade=st.session_state.get("idade") or None,
         sexo=conv.sexo if conv is not None else "", itens=conv.itens if conv is not None else None)
-    st.session_state.hipoteses = hipoteses.sugerir(texto)
+    st.session_state.hipoteses = hipoteses.sugerir(completo)
     st.session_state.hip_llm_msg = ""
     st.session_state.cor_escolhida = st.session_state.sugestao.cor
     st.session_state.confirmado = None
@@ -326,6 +360,28 @@ with col_relato, st.container(key="card_relato"):
                  key="relato", height=ui.altura_relato(st.session_state.relato), on_change=limpar_resultado,
                  placeholder="Ex.: Dor no dente de baixo há 3 dias, lateja à noite, tomou dipirona "
                              "e não passou. Rosto inchado desde ontem. Hipertensa, toma losartana.")
+    with st.expander("Perguntas rápidas (opcional): dor, início, anticoagulante, imunidade", expanded=True,
+                     icon=":material/checklist:"):
+        q1, q2 = st.columns([1.25, 1])
+        q1.select_slider("Dor agora, de 0 a 10", options=["—", *range(11)], key=CR + "dor",
+                         on_change=limpar_resultado, kwargs={"forcar": True},
+                         help="0 = sem dor · 1 a 4 leve · 5 a 7 moderada · 8 a 10 intensa. "
+                              "Deixe em — se não perguntou.")
+        q2.selectbox("Começou há", cr.INICIOS, index=None, key=CR + "inicio", placeholder="Não perguntado",
+                     on_change=limpar_resultado, kwargs={"forcar": True})
+        st.pills("Tipo da dor (pode marcar mais de um)", cr.TIPOS, selection_mode="multi", key=CR + "tipo",
+                 on_change=limpar_resultado, kwargs={"forcar": True})
+        q3, q4 = st.columns(2)
+        q3.segmented_control("Usa anticoagulante?", cr.SIM_NAO, key=CR + "anticoag",
+                             on_change=limpar_resultado, kwargs={"forcar": True},
+                             help="Ex.: varfarina (Marevan), rivaroxabana (Xarelto), apixabana (Eliquis), "
+                                  "clopidogrel. Sem marcar = não perguntado.")
+        q4.segmented_control("Imunidade baixa?", cr.SIM_NAO, key=CR + "imuno",
+                             on_change=limpar_resultado, kwargs={"forcar": True},
+                             help="Quimioterapia, transplante, corticoide por muito tempo, HIV sem controle. "
+                                  "Sem marcar = não perguntado.")
+        st.caption("Respostas viram uma frase somada ao relato. Dor 8 a 10 não deixa a cor abaixo de Laranja e "
+                   "dor 5 a 7 não deixa abaixo de Amarelo (" + cr.selo(nome_professora()) + ").")
     c1, c2 = st.columns([1, 2])
     c1.number_input("Idade (opcional)", min_value=0, max_value=110, step=1, key="idade")
     c2.write("")
@@ -449,12 +505,15 @@ if s:
             if demo:
                 cod = ""                      # demonstração: nada vai para a base
             elif conv is not None:
+                extra = cr.frase(st.session_state.get("campos_analisados"))
                 cod = triagem.registrar_confirmacao(conv.queixa, s, escolhida, comentario,
                                                     idade=st.session_state.get("idade"), sexo=conv.sexo,
-                                                    itens=conv.itens, detalhes=conv.detalhes, papel=papel,
+                                                    itens=conv.itens,
+                                                    detalhes=(f"{conv.detalhes}\n{extra}".strip() if extra
+                                                              else conv.detalhes), papel=papel,
                                                     texto_pdf=st.session_state.texto_pdf)
             else:
-                cod = triagem.registrar_confirmacao(st.session_state.relato_analisado, s, escolhida,
+                cod = triagem.registrar_confirmacao(texto_completo(), s, escolhida,
                                                     comentario, idade=st.session_state.get("idade") or None,
                                                     papel=papel)
             st.session_state.confirmado = escolhida
@@ -482,7 +541,9 @@ if s:
                     "chave": f"{cod}|{st.session_state.confirmado_em}", "caso_codigo": cod,
                     "cor": st.session_state.confirmado, "demo": bool(demo), "papel": papel_reg,
                     "idade": st.session_state.get("idade") or None, "sexo": conv.sexo if conv else "",
-                    "relato": st.session_state.relato_analisado,
+                    "relato": texto_completo(),
+                    "perguntas_rapidas": cr.linhas(st.session_state.get("campos_analisados")),
+                    "chegada": (st.session_state.confirmado_em or dt.datetime.now()).isoformat(timespec="minutes"),
                     "palavras_chave": [x["rotulo"] for x in st.session_state.palavras_chave],
                     "destino": destino_atual(s)["rotulo"],
                     "hipoteses": [h.nome for h in st.session_state.hipoteses]}
@@ -504,7 +565,7 @@ if s:
                                           placeholder="Nome de quem confirmou a cor (não o do paciente)",
                                           help="Aparece só na ficha baixada. Não é gravado na base de casos.")
                 caso_exp = exportar_caso.CasoExportado(
-                    cor_final=st.session_state.confirmado, papel=papel_reg, relato=st.session_state.relato_analisado,
+                    cor_final=st.session_state.confirmado, papel=papel_reg, relato=texto_completo(),
                     quando=st.session_state.confirmado_em or dt.datetime.now(), codigo=cod,
                     cor_sugerida=s.cor, confianca=s.confianca, metodo=s.metodo,
                     comentario=st.session_state.get("comentario", ""),

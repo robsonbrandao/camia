@@ -12,6 +12,7 @@ import datetime as dt
 import streamlit as st
 
 import atendimento as at
+import classificacao
 import exportar_sus
 import triagem
 import ui
@@ -30,6 +31,8 @@ def _para_widgets(a: at.Atendimento):
         st.session_state[CHAVE + f] = getattr(a, f)
     ini = a.data_inicio()
     st.session_state[CHAVE + "ini_data"], st.session_state[CHAVE + "ini_hora"] = ini.date(), ini.time()
+    chg = a.data_chegada() or ini
+    st.session_state[CHAVE + "chg_data"], st.session_state[CHAVE + "chg_hora"] = chg.date(), chg.time()
     fim = a.data_fim() if a.fim else dt.datetime.now()
     st.session_state[CHAVE + "fim_data"], st.session_state[CHAVE + "fim_hora"] = fim.date(), fim.time()
     st.session_state[CHAVE + "proc_sel"] = list(a.procedimentos)
@@ -45,6 +48,8 @@ def _dos_widgets() -> at.Atendimento:
         if CHAVE + f in st.session_state and f not in ("codigo", "situacao", "demo", "caso_codigo"):
             setattr(a, f, g(f))
     a.inicio = dt.datetime.combine(g("ini_data"), g("ini_hora")).isoformat(timespec="minutes")
+    if g("chg_data") and g("chg_hora"):
+        a.chegada = dt.datetime.combine(g("chg_data"), g("chg_hora")).isoformat(timespec="minutes")
     a.fim = dt.datetime.combine(g("fim_data"), g("fim_hora")).isoformat(timespec="minutes")
     a.procedimentos = {s: int(st.session_state.get(f"{CHAVE}qtd_{s}", 1)) for s in (g("proc_sel") or [])}
     return a
@@ -55,6 +60,7 @@ def abrir_da_triagem(origem: dict):
                        demo=bool(origem.get("demo")), idade=origem.get("idade"), sexo=origem.get("sexo") or "",
                        palavras_chave=origem.get("palavras_chave", []),
                        destino_triagem=origem.get("destino", ""), hipoteses_triagem=origem.get("hipoteses", []),
+                       chegada=origem.get("chegada", ""), perguntas_rapidas=origem.get("perguntas_rapidas", []),
                        papel=origem.get("papel") or "estagiario",
                        vigilancia=at.sugerir_vigilancia(origem.get("relato", "")))
     a = at.abrir(a)
@@ -104,6 +110,8 @@ st.markdown(f"**{a0.codigo}** · caso da triagem {a0.caso_codigo or ('demonstra�
             + (" · *demonstração*" if a0.demo else "") + (" · **finalizado**" if fechado else ""))
 if a0.palavras_chave:
     ui.palavras_chave([{"rotulo": p, "tipo": "dado"} for p in a0.palavras_chave])
+if a0.perguntas_rapidas:
+    ui.mini_aviso("pulso", "<b>Perguntas rápidas da triagem:</b> " + ui.esc(" · ".join(a0.perguntas_rapidas)) + ".")
 if a0.destino_triagem or a0.hipoteses_triagem:
     ui.mini_aviso("rota", (f"<b>Da triagem:</b> direcionamento <b>{ui.esc(a0.destino_triagem or '—')}</b>"
                            + (" · hipóteses a conferir no exame: " + ui.esc("; ".join(a0.hipoteses_triagem))
@@ -120,8 +128,23 @@ with esq:
         c2.selectbox("Local", list(at.LOCAL_ATENDIMENTO), format_func=at.LOCAL_ATENDIMENTO.get,
                      key=CHAVE + "local", disabled=fechado)
         c1, c2 = st.columns(2)
+        c1.date_input("Data da chegada", key=CHAVE + "chg_data", format="DD/MM/YYYY", disabled=fechado,
+                      help="Quando o paciente chegou. Vem preenchida com a hora da triagem; corrija se ele "
+                           "chegou antes. Serve para o Painel do gestor medir a espera.")
+        c2.time_input("Hora da chegada", key=CHAVE + "chg_hora", disabled=fechado, step=300)
+        c1, c2 = st.columns(2)
         c1.date_input("Data do início", key=CHAVE + "ini_data", format="DD/MM/YYYY", disabled=fechado)
         c2.time_input("Hora do início", key=CHAVE + "ini_hora", disabled=fechado, step=300)
+        _chg = dt.datetime.combine(st.session_state[CHAVE + "chg_data"], st.session_state[CHAVE + "chg_hora"])
+        _ini = dt.datetime.combine(st.session_state[CHAVE + "ini_data"], st.session_state[CHAVE + "ini_hora"])
+        _esp = round((_ini - _chg).total_seconds() / 60)
+        _max = classificacao.nivel_por_cor(a0.cor_triagem or "") or {}
+        if _esp < 0:
+            st.warning("O início está antes da chegada. Confira as horas.")
+        else:
+            st.caption(f"Espera até o início: **{_esp} min**"
+                       + (f" · tempo máximo pela cor {triagem.ROTULO[a0.cor_triagem]}: "
+                          f"**{_max['tempo_max_min']} min**" if _max.get("tempo_max_min") is not None else ""))
         c1, c2 = st.columns(2)
         c1.date_input("Data do fim", key=CHAVE + "fim_data", format="DD/MM/YYYY", disabled=fechado)
         c2.time_input("Hora do fim", key=CHAVE + "fim_hora", disabled=fechado, step=300)

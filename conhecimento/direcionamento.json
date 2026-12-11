@@ -31,7 +31,10 @@
   },
   "combinacoes_avaliacao_medica": [
     {"todos": ["inchaco_face", "febre"], "descricao": "Inchaço com febre: a infecção pode estar se espalhando"},
-    {"todos": ["inchaco_face", "disfagia"], "descricao": "Inchaço com dificuldade para engolir"}
+    {"todos": ["inchaco_face", "disfagia"], "descricao": "Inchaço com dificuldade para engolir"},
+    {"todos": ["imunossupressao", "inchaco_face"], "descricao": "Imunidade baixa com inchaço: a infecção pode se espalhar rápido"},
+    {"todos": ["imunossupressao", "febre"], "descricao": "Imunidade baixa com febre"},
+    {"todos": ["imunossupressao", "pus"], "descricao": "Imunidade baixa com pus"}
   ],
   "atencao_saude_geral": {
     "descricao": "Não mudam o destino, mas pedem cuidado ou conversa com o médico antes de alguns procedimentos.",

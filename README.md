@@ -261,6 +261,21 @@ Os dois arquivos são **PROPOSTA** até a professora validar (preencha `validado
 o acerto das hipóteses: para isso, a professora precisa anotar o diagnóstico dos casos.
 Destino e hipóteses também saem na Ficha do caso e passam para o Atendimento.
 
+## Perguntas rápidas, relatório de viés e painel do gestor (Interface 3.5)
+
+- **Perguntas rápidas (Triagem, opcional):** dor de 0 a 10, início, tipo da dor, anticoagulante e
+  imunidade baixa. Viram uma frase somada ao relato e "sinais" com piso de cor
+  (`conhecimento/campos_rapidos.json`, PROPOSTA a validar): dor 8 a 10 não deixa a cor abaixo de
+  Laranja, dor 5 a 7 não deixa abaixo de Amarelo, sangramento com anticoagulante não deixa abaixo de
+  Laranja; imunidade baixa com inchaço, febre ou pus leva à avaliação médica. Em branco, a sugestão
+  é idêntica à de antes (os 50 casos não têm estes campos).
+- **Relatório de viés (Administração > 5 · Avaliar):** depois de "Avaliar agora", acerto e
+  subtriagem por faixa etária, sexo e com/sem comorbidade, com intervalo de 95% e aviso de amostra
+  pequena (menos de 10 casos). No terminal, `python avaliar_triagem.py` também imprime.
+- **Painel do gestor (barra lateral):** atendimentos por cor e por destino, espera real (início do
+  atendimento menos a chegada) contra o tempo máximo da cor. A hora de chegada fica na página
+  Atendimento. Para apresentar, há um "Exemplo fictício" gerado na hora (nada é gravado).
+
 ## Colocar a base real
 
 ```

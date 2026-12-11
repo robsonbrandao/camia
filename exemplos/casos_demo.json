@@ -13,21 +13,48 @@
    "titulo": "Siso com rosto inchado e febre",
    "cor_pensada": "laranja",
    "idade": 28,
-   "relato": "Dor muito forte no siso de baixo há 3 dias, que não passa com remédio. Rosto inchado do lado esquerdo desde ontem, febre de 38 graus e dificuldade para abrir a boca. Tomou dipirona de 6 em 6 horas. Não tem doenças, não fuma."
+   "relato": "Dor muito forte no siso de baixo há 3 dias, que não passa com remédio. Rosto inchado do lado esquerdo desde ontem, febre de 38 graus e dificuldade para abrir a boca. Tomou dipirona de 6 em 6 horas. Não tem doenças, não fuma.",
+   "perguntas_rapidas": {
+    "dor": 9,
+    "inicio": "1 a 3 dias",
+    "tipo_dor": [
+     "Espontânea (dói sozinha)",
+     "Latejante",
+     "Acorda à noite"
+    ],
+    "anticoagulante": "Não",
+    "imunossupressao": "Não"
+   }
   },
   {
    "id": "demo_amarelo",
    "titulo": "Dor latejante há dois dias",
    "cor_pensada": "amarelo",
    "idade": 52,
-   "relato": "Dor de dente há dois dias, pulsátil, que dói quando mastiga. Tomou dipirona e não passou. Sem inchaço e sem febre. Hipertensa, toma losartana."
+   "relato": "Dor de dente há dois dias, pulsátil, que dói quando mastiga. Tomou dipirona e não passou. Sem inchaço e sem febre. Hipertensa, toma losartana.",
+   "perguntas_rapidas": {
+    "dor": 6,
+    "inicio": "1 a 3 dias",
+    "tipo_dor": [
+     "Latejante",
+     "Provocada (frio, quente ou mastigar)"
+    ],
+    "anticoagulante": "Não"
+   }
   },
   {
    "id": "demo_verde",
    "titulo": "Dente do fundo quebrou",
    "cor_pensada": "verde",
    "idade": 34,
-   "relato": "O dente do fundo quebrou ontem enquanto comia. Tem receio de mastigar desse lado. Dor leve só com gelado, que passa logo. Nega inchaço e febre."
+   "relato": "O dente do fundo quebrou ontem enquanto comia. Tem receio de mastigar desse lado. Dor leve só com gelado, que passa logo. Nega inchaço e febre.",
+   "perguntas_rapidas": {
+    "dor": 2,
+    "inicio": "Hoje (menos de 24 h)",
+    "tipo_dor": [
+     "Provocada (frio, quente ou mastigar)"
+    ]
+   }
   },
   {
    "id": "demo_azul",
