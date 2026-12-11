@@ -535,17 +535,29 @@ section[data-testid="stSidebar"] { background: linear-gradient(180deg, #EAF6F8 0
 /* Cartões: containers com key começando por "card" */
 [class*="st-key-card"] { background: #FFFFFF; border-radius: var(--raio); box-shadow: var(--sombra);
   border: 1px solid rgba(203,234,240,.9); padding: 22px 24px 20px; }
-/* A caixa de urgência acompanha a rolagem enquanto o relato é longo */
-.st-key-card_urgencia, [data-testid="stLayoutWrapper"]:has(> .st-key-card_urgencia) {
-  position: sticky; top: 64px; z-index: 2; }
-[data-testid="stColumn"]:has(.st-key-card_urgencia) { align-self: stretch; }
-[data-testid="stColumn"]:has(.st-key-card_urgencia) > [data-testid="stVerticalBlock"] { height: 100%; }
+/* Espaçamento uniforme: 24px entre todos os blocos (linhas, colunas e cartões empilhados) */
+.block-container > div > [data-testid="stVerticalBlock"],
+.block-container > [data-testid="stVerticalBlock"] { gap: 24px; }
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"] > [class*="st-key-card"]),
+[data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [class*="st-key-card"]) { gap: 24px !important; }
+/* O Streamlit puxa cada texto 16px para cima; nos blocos soltos isso encolhia o espaço */
+[data-testid="stMarkdownContainer"]:has(> .cm-hero), [data-testid="stMarkdownContainer"]:has(> .cm-mini),
+[data-testid="stMarkdownContainer"]:has(> .cm-rodape), [data-testid="stMarkdownContainer"]:has(> .cm-pag) { margin-bottom: 0 !important; }
+.st-key-card_relato [data-testid="stMarkdownContainer"]:has(> .cm-mini) { margin-bottom: -16px !important; }
+/* Cartões lado a lado com a mesma altura (sem buraco branco embaixo do mais curto) */
+[data-testid="stColumn"]:has([class*="st-key-card"]) { align-self: stretch; }
+[data-testid="stColumn"]:has([class*="st-key-card"]) > [data-testid="stVerticalBlock"] { height: 100%; gap: 24px; }
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(> [class*="st-key-card"]):last-child { flex: 1 1 auto; }
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(> [class*="st-key-card"]):last-child > [class*="st-key-card"],
+[data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [class*="st-key-card"]:last-child { height: 100%; }
+/* A caixa de urgência acompanha a rolagem dentro do cartão enquanto o relato é longo */
+.st-key-urg_fixo, [data-testid="stLayoutWrapper"]:has(> .st-key-urg_fixo) { position: sticky; top: 64px; z-index: 2; }
 /* Caixa do relato: mostra o texto inteiro, sem barra de rolagem interna */
 .st-key-card_relato textarea { min-height: 220px; overflow-y: hidden; resize: none; }
 
 /* Topo (hero compacto) */
 .cm-hero { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr auto; gap: 28px;
-  align-items: center; padding: 26px 32px; margin: 0 0 22px; border-radius: 28px;
+  align-items: center; padding: 26px 32px; margin: 0; border-radius: 28px;
   background: linear-gradient(120deg, #FFFFFF 0%, #F1FAFB 45%, #DDF1F5 100%);
   border: 1px solid rgba(203,234,240,.9); box-shadow: var(--sombra-forte); }
 .cm-hero::before { content:""; position:absolute; right:-80px; top:-120px; width:380px; height:380px;
@@ -610,11 +622,11 @@ section[data-testid="stSidebar"] { background: linear-gradient(180deg, #EAF6F8 0
 .cm-enc { border-radius: var(--raio-p); }
 .cm-aviso-box { border-radius: var(--raio-p); }
 .cm-mini { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius: var(--raio-p);
-  background:#F3F6F6; color: var(--tinta-2); font-size:.88rem; margin: 2px 0 10px; }
+  background:#F3F6F6; color: var(--tinta-2); font-size:.88rem; margin: 0; }
 .cm-mini svg { flex:none; color: var(--tinta-3); }
 
 /* Rodapé em faixa */
-.cm-rodape { margin-top: 30px; border-radius: 24px; padding: 22px 28px; display:flex; gap:20px; align-items:center;
+.cm-rodape { margin-top: 0; border-radius: 24px; padding: 22px 28px; display:flex; gap:20px; align-items:center;
   background: linear-gradient(120deg, #0A4D5A 0%, #0B6F81 60%, #1094AB 100%); color: #EAF7F9;
   box-shadow: var(--sombra-forte); }
 .cm-rodape .ic { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; flex:none;
@@ -624,7 +636,7 @@ section[data-testid="stSidebar"] { background: linear-gradient(180deg, #EAF6F8 0
 .cm-rodape code { color:#FFFFFF; background: rgba(255,255,255,.14); }
 
 /* Cabeçalho de página (Administração) */
-.cm-pag { display:flex; align-items:center; gap:16px; margin: 0 0 20px; }
+.cm-pag { display:flex; align-items:center; gap:16px; margin: 0; }
 .cm-pag .ic { width:56px; height:56px; border-radius:18px; display:grid; place-items:center;
   background: linear-gradient(135deg, #0B6F81, #1094AB); color:#FFFFFF; box-shadow: 0 10px 24px -10px rgba(11,111,129,.7); }
 .cm-pag h1 { margin:0 !important; padding:0 !important; font-size: 2rem !important; }
@@ -633,7 +645,7 @@ section[data-testid="stSidebar"] { background: linear-gradient(180deg, #EAF6F8 0
 @media (max-width: 900px) {
   .cm-hero { grid-template-columns: 1fr; padding: 22px; }
   .cm-hero-dir { display: none; }
-  .st-key-card_urgencia, [data-testid="stLayoutWrapper"]:has(> .st-key-card_urgencia) { position: static; }
+  .st-key-urg_fixo, [data-testid="stLayoutWrapper"]:has(> .st-key-urg_fixo) { position: static; }
 }
 </style>
 """

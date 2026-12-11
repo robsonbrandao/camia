@@ -217,7 +217,7 @@ def analisar():
     st.session_state.pop("senha_prof", None)      # senha do professor vale para um caso só
 
 
-col_relato, col_sug = st.columns([1.12, 1], gap="large")
+col_relato, col_sug = st.columns([1.12, 1], gap="medium")
 
 # ------------------------------------------------------------- relato
 with col_relato, st.container(key="card_relato"):
@@ -289,30 +289,32 @@ with col_relato, st.container(key="card_relato"):
 # ------------------------------------------------------------- sugestão
 s: triagem.Sugestao | None = st.session_state.sugestao
 with col_sug, st.container(key="card_urgencia"):
-    ui.titulo_cartao("medidor", "Classificação de urgência", "Sugestão para o clínico confirmar", "02")
-    if s and st.session_state.relato.strip() != st.session_state.relato_analisado:
-        ui.mini_aviso("pulso", "O relato mudou desde a última análise. Clique em <b>Classificar urgência</b> de novo.")
-    if not s:
-        ui.caixa_sugestao(None)
-    else:
-        meta = ""
-        if s.escalado_de:
-            meta = (f"Subiu de {triagem.ROTULO[s.escalado_de]} para {triagem.ROTULO[s.cor]}: "
-                    "na dúvida ou com sinal de alerta, fica a cor mais grave.")
-        ui.caixa_sugestao(classificacao.nivel_por_cor(s.cor), s.confianca, meta, niveis=classificacao.NIVEIS)
-        if s.alerta_vermelho:
-            ui.atencao("Sinal de emergência no relato: chame o supervisor <b>agora</b>. "
-                       + "; ".join(ui.esc(x["descricao"]) for x in s.sinais if x["nivel"] == "vermelho") + ".",
-                       rotulo="Emergência")
-        ui.md(f'<p style="margin-top:14px"><b>Por quê.</b> {ui.esc(s.justificativa)}</p>')
-        dc = st.session_state.demo_caso
-        if demo and dc:
-            certo = dc["cor_pensada"] == s.cor
-            st.caption(f"Exemplo fictício pensado como **{triagem.ROTULO[dc['cor_pensada']]}**. "
-                       + ("A CamIA chegou à mesma cor." if certo else
-                          "A CamIA sugeriu outra cor: bom momento para discutir a decisão do clínico."))
-        ui.md(f'<div class="cm-fonte"><b>Método:</b> {ui.esc(s.metodo)} · '
-              f'<b>Sinais:</b> {ui.esc(triagem.FONTE_SINAIS[:90])}…</div>')
+    # O cartão ocupa a altura toda da linha; o conteúdo dentro dele acompanha a rolagem
+    with st.container(key="urg_fixo"):
+        ui.titulo_cartao("medidor", "Classificação de urgência", "Sugestão para o clínico confirmar", "02")
+        if s and st.session_state.relato.strip() != st.session_state.relato_analisado:
+            ui.mini_aviso("pulso", "O relato mudou desde a última análise. Clique em <b>Classificar urgência</b> de novo.")
+        if not s:
+            ui.caixa_sugestao(None)
+        else:
+            meta = ""
+            if s.escalado_de:
+                meta = (f"Subiu de {triagem.ROTULO[s.escalado_de]} para {triagem.ROTULO[s.cor]}: "
+                        "na dúvida ou com sinal de alerta, fica a cor mais grave.")
+            ui.caixa_sugestao(classificacao.nivel_por_cor(s.cor), s.confianca, meta, niveis=classificacao.NIVEIS)
+            if s.alerta_vermelho:
+                ui.atencao("Sinal de emergência no relato: chame o supervisor <b>agora</b>. "
+                           + "; ".join(ui.esc(x["descricao"]) for x in s.sinais if x["nivel"] == "vermelho") + ".",
+                           rotulo="Emergência")
+            ui.md(f'<p style="margin-top:14px"><b>Por quê.</b> {ui.esc(s.justificativa)}</p>')
+            dc = st.session_state.demo_caso
+            if demo and dc:
+                certo = dc["cor_pensada"] == s.cor
+                st.caption(f"Exemplo fictício pensado como **{triagem.ROTULO[dc['cor_pensada']]}**. "
+                           + ("A CamIA chegou à mesma cor." if certo else
+                              "A CamIA sugeriu outra cor: bom momento para discutir a decisão do clínico."))
+            ui.md(f'<div class="cm-fonte"><b>Método:</b> {ui.esc(s.metodo)} · '
+                  f'<b>Sinais:</b> {ui.esc(triagem.FONTE_SINAIS[:90])}…</div>')
 
 if s:
     texto_an = st.session_state.relato_analisado
@@ -321,14 +323,16 @@ if s:
     palavras = [] if s.cor_modelo != s.cor else triador.palavras_que_pesaram(
         st.session_state.get("texto_triado") or texto_an, s.cor)
     trechos = triagem.trechos_que_pesaram(texto_an, palavras)
-    g1, g2 = st.columns([1.12, 1], gap="large")
-    with g1, st.container(key="card_grifo"):
+    # Duas colunas independentes (cartões empilhados em cada uma), sem linhas rígidas:
+    # o grifo longo à esquerda não deixa buraco embaixo dos casos parecidos à direita.
+    esq, dir_ = st.columns([1.12, 1], gap="medium")
+    with esq, st.container(key="card_grifo"):
         ui.titulo_cartao("marca_texto", "O que pesou no relato", "Passe o mouse sobre o grifo para ver o motivo")
         if trechos:
             ui.relato_grifado(texto_an, trechos)
         else:
             st.caption("Nenhum trecho do relato pesou de forma especial nesta sugestão.")
-    with g2, st.container(key="card_casos"):
+    with dir_, st.container(key="card_casos"):
         ui.titulo_cartao("lupa", "Casos parecidos", "E a cor que cada um recebeu")
         if s.similares:
             for v in s.similares:
@@ -336,8 +340,7 @@ if s:
         else:
             st.caption("Nenhum caso parecido na base de referência.")
 
-    d1, d2 = st.columns([1.12, 1], gap="large")
-    with d1, st.container(key="card_decisao"):
+    with esq, st.container(key="card_decisao"):
         ui.titulo_cartao("decisao", "Decisão do clínico", "Confirme a sugestão ou troque a cor", "03")
         escolhida = st.session_state.cor_escolhida
         ui.css_seletor_classificacao(classificacao.NIVEIS, classificacao.nivel_por_cor(escolhida)["codigo"])
@@ -403,7 +406,7 @@ if s:
                            "Para servir de treino, o professor precisa confirmar a cor na "
                            "Administração (barra lateral), aba Cor do professor.")
 
-    with d2:
+    with dir_:
         with st.container(key="card_passos"):
             cor_passos = st.session_state.confirmado or escolhida
             ui.titulo_cartao("rota", "Próximos passos", f"Para a cor {triagem.ROTULO[cor_passos]}", "04")
