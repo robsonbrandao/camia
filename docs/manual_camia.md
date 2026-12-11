@@ -1,216 +1,465 @@
-# Manual de uso da CamIA (base da ajuda da mascote)
-
 <!--
-Este arquivo é a ÚNICA fonte que a mascote de ajuda (canto inferior da tela)
-usa para responder. Cada seção começa com "## ". Para mudar uma resposta,
-mude o texto aqui; a mascote relê o arquivo sozinha.
-Versão de origem: "Manual de uso da CamIA" (Claude Doc), Interface 3.5.
+Base da AJUDA DA MASCOTE (canto inferior da tela). A mascote responde só com
+o que está aqui e cita a seção ("## " ou "### ").
+Origem: Claude Doc "Manual de uso da CamIA"
+https://claude.ai/artifact/MSfd8URBX33cytG7sGjxNR  (exportado em markdown em 2026-12-11)
+Para atualizar: exporte o doc de novo em Markdown e cole aqui, mantendo a
+seção final "Sobre a mascote de ajuda". As figuras ficam de fora (só no doc).
 -->
+
+# Manual de uso da CamIA
 
 ## Antes de começar
 
-A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Ela é apoio ao estagiário e não substitui o supervisor.
+A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e seis casos práticos do começo ao fim. Ele vale para a **Interface 3.6** (o número aparece no pé da barra lateral).
 
-Três regras que valem para todo mundo:
+**Para quem é cada parte**
 
-1. **A CamIA não substitui o supervisor.** Com sinal de emergência (falta de ar, inchaço descendo para o pescoço, sangramento que não para), chame o supervisor na hora, sem esperar a tela.
-2. **Nunca use dados reais em demonstração, prints ou no GitHub.** Para apresentar, use o modo Demonstração. O repositório no GitHub é público.
-3. **O que está marcado como PROPOSTA ainda não foi validado pela professora responsável.** Isso inclui as regras de sinais de alerta, os próximos passos por cor, os três destinos, a lista de hipóteses diagnósticas e as regras das perguntas rápidas de dor.
+| Quem | Leia primeiro | Casos práticos |
+| --- | --- | --- |
+| Aluno ou estagiário | Abrir a CamIA, Triagem, Ficha do caso | Casos 1, 2 e 3 |
+| Professor ou supervisor | Triagem (confirmar como professor), Administração | Casos 4 e 5 |
+| Quem cuida do sistema e do treino | Tudo, com atenção a Administração e Onde ficam os dados | Casos 5 e 6 |
+
+**Três regras que valem para todo mundo**
+
+1. **A CamIA não substitui o supervisor.** Ela é apoio ao estagiário. Com sinal de emergência (falta de ar, inchaço descendo para o pescoço, sangramento que não para), chame o supervisor na hora, sem esperar a tela.
+2. **Nunca use dados reais em demonstração, prints ou no GitHub.** Todos os exemplos deste manual são fictícios e saíram do **modo demonstração**. O repositório no GitHub é público.
+3. **O que está marcado como PROPOSTA ainda não foi validado pela professora responsável.** Isso inclui: as regras de sinais de alerta, os próximos passos por cor, os três destinos (urgência odontológica, avaliação médica, agendamento eletivo), a lista de hipóteses diagnósticas e as regras das perguntas rápidas de dor. Na tela elas aparecem com o selo "proposta: a validar pela professora responsável". Os tempos máximos de espera por cor já foram confirmados: Vermelho imediato, Laranja 10 min, Amarelo 60 min, Verde 120 min e Azul 240 min.
+
+**Sobre os prints.** Foram tirados num computador de teste com a base de exemplo (15 casos fictícios) e sem a IA local e sem a voz ligadas. Por isso aparecem os avisos "Base de exemplo", "IA local desligada" e "Voz indisponível". No Mac da equipe, com a planilha dos 50 casos e o Ollama aberto, esses avisos não aparecem.
 
 ## Abrir a CamIA no Mac
 
-A CamIA roda inteira no Mac da equipe: nada do relato sai do computador.
+A CamIA roda inteira no Mac da equipe: nada do relato sai do computador. São três etapas: abrir o Ollama, rodar um comando no Terminal e abrir o endereço no navegador.
 
-1. Abra o **Ollama** (Finder > Aplicativos > Ollama). Sem ele, a CamIA funciona só com os casos de referência e mostra "IA local desligada" no topo.
-2. Abra o **Terminal** (Cmd+Espaço, digite Terminal, Enter) e rode, uma linha de cada vez:
-   `cd ~/Library/CloudStorage/OneDrive-Pessoal/TTT2027/camia`
-   `source .venv/bin/activate`
-   `streamlit run app.py`
-3. O navegador abre sozinho em `http://localhost:8501`. Se não abrir, digite esse endereço no Chrome ou no Safari.
-4. Confira no pé da barra lateral, à esquerda, o número da Interface.
+**Etapa 1. Abrir o Ollama (a IA local)**
 
-Para fechar, volte ao Terminal e aperte **Control+C**. Não feche o Terminal enquanto estiver usando a CamIA.
+1. Abra o **Finder** > **Aplicativos** > **Ollama** (ícone de lhama). Aparece um ícone na barra de menus, no alto da tela.
+2. Se o Ollama estiver fechado, a CamIA funciona só com os casos de referência e mostra "IA local desligada" no topo. A cor continua sendo sugerida, mas sem a revisão da IA.
 
-## As páginas do app
+**Etapa 2. Rodar a CamIA no Terminal**
 
-Na barra lateral, à esquerda, há quatro páginas:
+1. Abra o **Terminal** (Cmd+Espaço, digite Terminal, Enter).
+2. Copie e cole estas três linhas, uma de cada vez, apertando Enter depois de cada uma:
 
-- **Triagem**: relato do paciente (voz, digitação ou PDF), sugestão de cor, decisão do clínico, próximos passos e ficha do caso.
-- **Atendimento**: o que foi feito depois da triagem (clínica, procedimentos, complicação, conduta e retorno), com exportação para e-SUS APS e RNDS.
-- **Painel do gestor**: quantos pacientes por cor e por destino, e se a espera ficou dentro do tempo máximo de cada cor.
-- **Administração** (com senha): importar PDFs, cor do professor, treinar, versões, avaliar, casos, sistema e ajustes.
+```
+cd ~/Library/CloudStorage/OneDrive-Pessoal/TTT2027/camia
+source .venv/bin/activate
+CAMIA_LLM_MODEL=qwen3.5:27b streamlit run app.py --server.port 8501
+```
 
-## Como começar uma triagem
+3. Depois da segunda linha, o começo da linha do Terminal passa a mostrar `(.venv)`. Isso indica que o ambiente da CamIA está ativo.
+4. Depois da terceira linha, aparece `Local URL: http://localhost:8501`. **Não feche essa janela do Terminal** enquanto estiver usando a CamIA.
 
-1. Abra a página **Triagem** na barra lateral.
-2. No cartão **01 Relato do paciente**, coloque o relato de um destes jeitos: grave a fala do paciente no microfone e clique em **Transcrever para a caixa de texto**; ou digite na caixa; ou clique em **PDF da ficha** para carregar a Impressão de Anamnese.
-3. Escreva a queixa, há quanto tempo, sinais, remédios, doenças e hábitos. Se souber, preencha a **Idade**.
-4. Se quiser, responda as **Perguntas rápidas** (dor de 0 a 10, quando começou, tipo da dor, anticoagulante, imunidade baixa).
-5. Clique em **Classificar urgência**. A sugestão aparece no cartão **02 Classificação de urgência**, à direita.
-6. Confira a sugestão e confirme ou troque a cor no cartão **03 Decisão do clínico**.
+**Etapa 3. Abrir no navegador**
 
-Se você mudar o relato depois, clique em **Classificar urgência** de novo.
+1. O navegador costuma abrir sozinho. Se não abrir, digite `http://localhost:8501` na barra de endereço do Chrome ou do Safari.
+2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 3.6**. Se estiver outro número, veja "Problemas comuns".
 
-## Usar a voz
+**Para fechar.** Volte ao Terminal e aperte **Control+C**. Depois feche o navegador. O Ollama pode continuar aberto.
 
-No cartão **01 Relato do paciente**, clique no microfone, deixe o paciente falar e clique para parar. Depois clique em **Transcrever para a caixa de texto**. A transcrição é feita no próprio Mac (Whisper), sem internet.
+**Para atualizar o código** (quando alguém avisar que há versão nova no GitHub), com a CamIA fechada, no Terminal:
 
-Sempre leia o texto transcrito e corrija o que estiver errado antes de classificar. A transcrição bruta fica guardada em **Transcrição bruta (auditoria)**, embaixo da caixa.
+```
+cd ~/Library/CloudStorage/OneDrive-Pessoal/TTT2027/camia
+git pull
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-Se aparecer **Voz indisponível**, falta instalar o Whisper ou o ffmpeg no Mac: rode o `instalar_voz.sh` na pasta da CamIA, ou digite o relato.
+Depois abra de novo pela Etapa 2 e, no navegador, aperte **Cmd+Shift+R** para limpar a página antiga.
 
-## Carregar o PDF da ficha
+## As quatro páginas da CamIA
 
-Clique em **PDF da ficha** e escolha a Impressão de Anamnese (PDF do sistema). O PDF é lido só na memória e não é salvo. Nome, documentos, datas e prontuário são descartados do texto.
+A barra lateral, à esquerda, tem quatro páginas. O caminho normal de um paciente é Triagem, depois Atendimento; as outras duas são para quem acompanha e cuida do sistema.
 
-Depois de carregado aparecem três botões: **Polir (LLM)** melhora só a redação (números novos são recusados), **Texto da ficha** volta ao texto original e **Descartar ficha** tira o PDF.
+| Página | Quem usa | Para que serve | Pede senha? |
+| --- | --- | --- | --- |
+| Triagem | Aluno, estagiário, professor | Relato do paciente, cor de urgência, destino, hipóteses, próximos passos, Ficha do caso | Só para confirmar como professor |
+| Atendimento | Aluno, estagiário, professor | Registrar o que foi feito depois da triagem e exportar exemplos para e-SUS e RNDS | Não |
+| Painel do gestor | Coordenação | Quantos pacientes por cor e destino, e se a espera ficou dentro do tempo máximo | Não |
+| Administração | Professor e quem cuida do treino | Importar PDFs, dar a cor do professor, treinar, voltar versão, avaliar, ajustes | Sim |
 
-## Perguntas rápidas de dor
+**As cinco cores e o tempo máximo de espera**
 
-São opcionais e ficam embaixo da caixa do relato: dor agora de 0 a 10, há quanto tempo começou, tipo da dor, se usa anticoagulante e se tem imunidade baixa. Deixe em branco o que você não perguntou.
+| Cor | Nome | Tempo máximo de espera |
+| --- | --- | --- |
+| Vermelho | Emergência | Imediato |
+| Laranja | Muito urgente | até 10 min |
+| Amarelo | Urgente | até 60 min |
+| Verde | Pouco urgente | até 120 min (2 h) |
+| Azul | Não urgente | até 240 min (4 h) |
 
-As respostas viram uma frase somada ao relato. Dor de 8 a 10 não deixa a cor ficar abaixo de Laranja, e dor de 5 a 7 não deixa abaixo de Amarelo. Essas regras são PROPOSTA, a validar pela professora responsável.
+Fonte dos tempos: Protocolo de Classificação de Risco (base Manchester), SMS Aparecida de Goiânia-GO, 2025. Na tela, essas cinco cores aparecem **só** na classificação de urgência; nenhum outro botão ou aviso usa essas cores.
 
-## O que significa cada cor
+**Os três destinos** (proposta a validar pela professora): **urgência odontológica** (Vermelho, Laranja e Amarelo, atendimento no pronto-atendimento), **avaliação médica** (quando há sinal que pode envolver o corpo todo ou a respiração, por exemplo inchaço com febre ou dificuldade para engolir) e **agendamento eletivo** (Verde e Azul, orientar e agendar na clínica ou na UBS).
 
-A CamIA usa cinco cores de urgência, da mais grave para a menos grave, com o tempo máximo de espera de cada uma:
+## Triagem, passo a passo
 
-- **Vermelho**: emergência, atendimento imediato.
-- **Laranja**: muito urgente, até 10 minutos.
-- **Amarelo**: urgente, até 60 minutos.
-- **Verde**: pouco urgente, até 120 minutos.
-- **Azul**: não urgente, até 240 minutos.
+A Triagem tem cinco cartões numerados: 01 Relato, 02 Classificação, 03 Decisão do clínico, 04 Próximos passos e 05 Ficha do caso. Os cartões de 02 em diante só aparecem depois de clicar em **Classificar urgência**.
 
-Essas cores são usadas só para a classificação de urgência, em nenhum outro lugar do app. Na dúvida entre duas cores, ou com sinal de alerta no relato, a CamIA sobe para a cor mais grave.
+[image: Figura 1\]
 
-## Entender a sugestão
+*Figura 1. Triagem depois de classificar: relato à esquerda, cor sugerida à direita (caso fictício).*
 
-Depois de classificar, a tela mostra:
+### 1. Colocar o relato (cartão 01)
 
-- **Classificação de urgência**: a cor sugerida, a confiança e o **Por quê**. Se aparecer "Subiu de ... para ...", um sinal de alerta ou a dúvida levou a uma cor mais grave.
-- **Dados do caso**: palavras-chave do paciente (idade, doenças, dor intensa).
-- **Destino**: urgência odontológica, avaliação médica ou agendamento eletivo (PROPOSTA).
-- **O que pesou no relato**: trechos grifados. Passe o mouse sobre o grifo para ver o motivo.
-- **Casos parecidos**: casos da base de referência e a cor que cada um recebeu.
-- **Hipóteses diagnósticas**: possíveis condições, com o que no relato apoia cada uma. Com a IA local ligada, o botão **Revisar com a IA local** revisa a lista.
+Há três jeitos de colocar o relato. Todos vão parar na mesma caixa de texto, que pode ser corrigida à mão antes de classificar.
 
-Se aparecer o aviso **Emergência**, chame o supervisor agora.
+- **Voz.** Clique no microfone, deixe o paciente falar, clique de novo para parar e depois em **Transcrever para a caixa de texto**. A transcrição roda no Mac (Whisper). A transcrição original fica guardada em "Transcrição bruta (auditoria)".
+- **Digitado.** Escreva na caixa "Queixa, há quanto tempo, sinais, remédios, doenças e hábitos". Escreva como no prontuário: onde dói, desde quando, se tem inchaço ou febre, o que tomou, doenças e remédios de uso contínuo. **Nunca escreva o nome do paciente.**
+- **PDF da ficha.** Clique em **PDF da ficha** e escolha a "Impressão de Anamnese" do sistema da FOUSP. A CamIA lê o PDF só na memória (não salva o arquivo), descarta nome, documentos e datas e monta um relato em quatro parágrafos. Aparecem três botões: **Polir (LLM)** melhora a redação, **Texto da ficha** volta ao texto original e **Descartar ficha** limpa tudo.
 
-## Confirmar ou trocar a cor
+### 2. Responder as perguntas rápidas (opcional, mas recomendado)
 
-No cartão **03 Decisão do clínico**:
+Logo abaixo do relato fica "Perguntas rápidas": dor de 0 a 10, há quanto tempo começou, tipo da dor, uso de anticoagulante e imunidade baixa. Deixe em branco o que não perguntou.
 
-1. Para aceitar, deixe a cor marcada como "(sugestão)". Para trocar, clique em outra cor.
-2. Se quiser, escreva um **Comentário** (sem o nome do paciente), por exemplo o motivo da troca.
-3. Em **Quem está confirmando esta cor?**, escolha **Estagiário(a)** ou **Professor(a)/supervisor(a)**. O professor digita a senha (a mesma da Administração).
-4. Clique em **Confirmar sugestão** (ou **Registrar como ...**, se trocou a cor).
+- Dor 8 a 10 não deixa a cor ficar abaixo de **Laranja**. Dor 5 a 7 não deixa ficar abaixo de **Amarelo**. *Proposta a validar pela professora.*
+- Anticoagulante com sangramento segura em Laranja. Imunidade baixa com inchaço, febre ou pus leva o destino para avaliação médica.
 
-Depois de confirmar aparecem os **Próximos passos** para a cor, a **Ficha do caso** e o botão **Abrir atendimento**.
+Preencha também a **Idade** (opcional) e clique em **Classificar urgência**.
 
-## Como o professor corrige a cor
+[image: Figura 2\]
 
-Só a cor dada pelo professor ou supervisor é usada para treinar a CamIA. Há dois jeitos:
+*Figura 2. Relato digitado com as perguntas rápidas preenchidas (dor 9).*
 
-1. **Na hora, na Triagem**: em **Quem está confirmando esta cor?**, escolha **Professor(a)/supervisor(a)**, digite a senha, escolha a cor certa e clique em **Registrar como ...**.
-2. **Depois, na Administração**: entre com a senha, abra a aba **2 · Cor do professor** e dê a cor de cada caso que o estagiário registrou. A sugestão da CamIA não aparece ali, de propósito, para não influenciar.
+### 3. Ler a classificação (cartão 02)
 
-O caso só entra no treino depois da carência (dias entre o atendimento e o treino, definidos em **8 · Ajustes**).
+De cima para baixo, o cartão mostra:
 
-## Próximos passos e destino
+1. **Dados do caso**: palavras-chave do paciente (idade, doenças, tipo e duração da dor, sinais). Vêm de um vocabulário fixo, então nome e endereço nunca viram palavra-chave.
+2. **A cor sugerida**, com a confiança (alta, média ou baixa) e o **tempo máximo de espera**. Se aparecer "Subiu de ... para ...", a CamIA ficou na dúvida ou achou um sinal de alerta e escolheu a cor mais grave.
+3. **Emergência** (só quando há sinal grave): um quadro escuro manda chamar o supervisor **agora**.
+4. **Por quê**: os sinais, as respostas rápidas, a anamnese e os casos parecidos que levaram à cor.
+5. **Direcionamento sugerido**: um dos três destinos, com o motivo e, quando houver, um alerta de "Atenção à saúde geral" (por exemplo, medir a pressão de um hipertenso).
 
-O cartão **04 Próximos passos** mostra o que fazer para a cor escolhida, e a caixa de destino diz se o caso vai para urgência odontológica, avaliação médica ou agendamento eletivo. Tudo isso é PROPOSTA, a validar pela professora responsável.
+### 4. Conferir o que pesou, os casos parecidos e as hipóteses
 
-## Baixar a ficha do caso
+- **O que pesou no relato**: o texto aparece grifado. Passe o mouse sobre o grifo para ver o motivo. Sublinhado forte = sinal de emergência ou que segura em Laranja; fundo azul-claro = item da anamnese; pontilhado = palavra que o modelo associa à cor; riscado = sinal citado com negação ("sem febre"), que não pesou.
+- **Casos parecidos**: os três casos da base mais parecidos e a cor que a professora deu a cada um. O número à direita (0 a 1) é o quanto se parecem.
+- **Hipóteses diagnósticas**: até três condições de uma lista fixa de 15, cada uma com as palavras do relato que a apoiam e o que conferir no exame. **Hipótese não é diagnóstico.** Com o Ollama aberto aparece o botão **Revisar com a IA local**, que só pode escolher hipóteses da lista e precisa citar trechos do relato.
 
-Depois de confirmar a cor, o cartão **05 Ficha do caso** permite baixar a ficha para o aluno levar: **Baixar ficha (PDF)** ou **Baixar texto**. Você pode pôr o seu nome (de quem confirmou, nunca o do paciente).
+[image: Figura 3\]
 
-A ficha traz palavras-chave, cor, tempo máximo, quem confirmou, o porquê, o relato desidentificado e os próximos passos. Nomes, datas, telefones e endereços do relato são mascarados. Confira antes de imprimir.
+*Figura 3. "O que pesou no relato": dor forte e lateja pesaram; "inchaço" e "febre" aparecem riscados porque foram negados.*
 
-## Modo demonstração
+### 5. Decidir a cor e quem confirma (cartão 03)
 
-Para apresentar sem microfone e sem dados reais, ligue a chave **Demonstração** no cartão **01 Relato do paciente**. Aparecem casos fictícios prontos, um de cada cor. Clique em um para carregar e classificar.
+1. Se concorda, deixe a cor sugerida marcada. Se discorda, clique na cor certa: o botão muda para "Registrar como ...".
+2. Escreva um **comentário** curto quando trocar a cor (sem nome do paciente). Ex.: "troquei porque há trismo importante".
+3. Marque **quem está confirmando**:
+   - **Estagiário(a)**: a cor fica registrada, mas **não treina** a CamIA. O professor confirma depois, na Administração.
+   - **Professor(a)/supervisor(a)**: pede a **senha da Administração** a cada caso. Só essa cor vira gabarito de treino.
+4. Clique em **Confirmar sugestão** (ou **Registrar como ...**). Aparece a mensagem verde com o código do caso (C00001, C00002...) e o botão **Abrir atendimento**.
 
-No modo demonstração nada é gravado na base de casos, e a senha do professor não é pedida.
+No modo demonstração a senha não é pedida e nada é gravado.
 
-## Atendimento depois da triagem
+### 6. Seguir os próximos passos (cartão 04)
 
-1. Na Triagem, depois de confirmar a cor, clique em **Abrir atendimento**.
-2. Na página **Atendimento**, preencha os cartões: **02 Dados do atendimento** (tipo, local, horário), **03 Informações clínicas**, **04 Complicação**, **05 Conduta e retorno**.
-3. Em **06 Salvar**, grave o atendimento. Fica gravado neste computador. Para corrigir depois, use **Reabrir para corrigir**.
-4. Em **07 Exportar**, baixe o **Resumo** e os exemplos para **e-SUS APS** e **RNDS**.
+O cartão mostra o que fazer para a cor escolhida: quem avisar, o que reavaliar enquanto o paciente espera e quando reclassificar. Ele acompanha a cor que você marcou, não só a sugerida. *Proposta da equipe, a validar pela professora; não é protocolo oficial.*
 
-Para continuar um atendimento aberto, escolha-o no cartão **01 Atendimentos**.
+### O modo demonstração
 
-## Exportar para e-SUS APS e RNDS
+A chave **Demonstração**, ao lado de "PDF da ficha", mostra cinco casos fictícios, um de cada cor. Um clique carrega o relato, as perguntas rápidas e a idade, e já classifica. Abaixo da cor aparece a cor em que o exemplo foi pensado e se a CamIA chegou nela. **Nada do modo demonstração é gravado na base de casos.** Use-o para treinar alunos novos e para apresentar.
 
-Na página **Atendimento**, cartão **07 Exportar**, há três botões: **Resumo** (texto), **e-SUS APS** (arquivo no formato LEDI) e **RNDS** (arquivo no formato FHIR). São arquivos de exemplo, para mostrar como a integração funcionaria. Eles não são enviados a nenhum sistema.
+[image: Figura 4\]
 
-## Painel do gestor
+*Figura 4. Modo demonstração ligado, com os cinco casos fictícios.*
 
-A página **Painel do gestor** mostra quantos pacientes por cor e por destino, a espera real contra o tempo máximo de cada cor e os atendimentos por dia.
+**Dica: paciente novo, página nova.** Ao trocar de paciente digitando um relato novo, as perguntas rápidas e a idade do paciente anterior continuam marcadas. Antes de cada paciente novo, aperte **Cmd+R** (recarregar) ou zere as perguntas rápidas à mão.
 
-- Em **Dados**, escolha **Atendimentos registrados** ou **Exemplo fictício** (para apresentar).
-- Em **Período**, escolha últimos 7 dias, últimos 30 dias ou tudo.
-- **Graves fora do tempo** conta Vermelho e Laranja que esperaram mais que o tempo máximo. O ideal é zero.
+## Ficha do caso e Atendimento
 
-Os atendimentos aparecem aqui quando o clínico clica em **Abrir atendimento** na Triagem e salva.
+### Ficha do caso (cartão 05)
 
-## Administração
+Depois de confirmar a cor, aparece o cartão **Ficha do caso**, para o aluno levar ao atendimento.
 
-A página **Administração** pede senha. No primeiro acesso você cria a senha; passe-a só para quem cuida do treino (professor ou supervisor). Para sair, clique em **Sair da Administração** na barra lateral.
+1. Em "Seu nome na ficha (opcional)", escreva o nome de **quem confirmou a cor**, nunca o do paciente. Esse nome vai só para a ficha baixada e não é gravado na base.
+2. Clique em **Baixar ficha (PDF)** para imprimir, ou em **Baixar texto** para colar em outro sistema. "Ver o texto da ficha" mostra o texto para copiar.
+3. A ficha traz: palavras-chave, cor final e tempo máximo, quem confirmou, a sugestão da CamIA e o porquê, o destino e as hipóteses, o relato **desidentificado** (nomes, datas, telefones, endereços e números longos viram marcas como \[nome\] e \[data\]), os próximos passos e espaço para anotações. Casos parecidos de outros pacientes não entram.
+4. Confira a ficha antes de imprimir.
 
-As abas são:
+[image: Figura 5\]
 
-- **Painel**: como a CamIA está se saindo a cada versão (acerto, subtriagem, sobretriagem).
-- **1 · Importar PDFs**: copie os PDFs de anamnese para a pasta mostrada e clique em **Importar PDFs da pasta**. PDFs repetidos não entram de novo.
-- **2 · Cor do professor**: o professor dá a cor dos casos que estão aguardando.
-- **3 · Treinar**: clique em **1. Ver prévia do treino** e depois em **2. Confirmar** para criar uma versão nova.
-- **4 · Versões**: lista das versões do modelo. Para voltar a uma versão anterior, escolha-a e clique em **Usar esta versão** (voltar não apaga nada).
-- **5 · Avaliar**: testa o modelo ativo deixando um caso de fora de cada vez, e mostra o relatório de viés por faixa etária, sexo e comorbidade.
-- **6 · Casos**: todos os casos e o estado de cada um.
-- **7 · Sistema**: confere se o Ollama, os modelos e a voz estão funcionando.
-- **8 · Ajustes**: carência em dias, nome da professora responsável e troca de senha.
+*Figura 5. Cartão Ficha do caso, depois de confirmar a cor.*
 
-## Treinar uma versão nova
+### Atendimento
 
-1. Entre na **Administração**.
-2. Confira se há casos com cor do professor e carência cumprida (número **Prontos p/ treino** no alto).
-3. Abra a aba **3 · Treinar** e clique em **1. Ver prévia do treino**.
-4. Confira a prévia e clique em **2. Confirmar: criar versão**. A versão nova passa a ser a ativa.
-5. Rode uma avaliação na aba **5 · Avaliar** para comparar com a versão anterior no **Painel**.
+A página **Atendimento** registra o que aconteceu depois da triagem. Ela fica só neste Mac, **não treina a cor** e não guarda nome, CPF, CNS nem data de nascimento.
 
-Subtriagem é quando a CamIA sugere uma cor menos grave que a do professor: é o erro perigoso, quanto menor melhor.
+**Como abrir.** Na Triagem, depois de confirmar a cor, clique em **Abrir atendimento**. A página abre com a cor, as palavras-chave, as perguntas rápidas, o destino e as hipóteses já preenchidos. Para um paciente que não passou pela triagem, use **Novo sem triagem**. Para continuar um atendimento aberto, escolha-o na lista do cartão 01 (cada um tem um código AT-0001, AT-0002...).
 
-## Onde ficam os dados
+**O que preencher**
 
-Tudo fica no Mac da equipe, dentro da pasta da CamIA. O relato não sai do computador: a IA (Ollama) e a voz (Whisper) rodam localmente.
+| Cartão | Campos | Dica |
+| --- | --- | --- |
+| 02 Dados do atendimento | Tipo, local, data e hora da chegada, do início e do fim, sexo, gestante, necessidades especiais | A chegada já vem com a hora da triagem. Corrija se o paciente chegou antes. A tela mostra a espera até o início contra o tempo máximo da cor |
+| 03 Informações clínicas | Exame, problema avaliado (CID-10 ou CIAP-2), vigilância em saúde bucal, procedimentos (SIGTAP), dentes, prescrição | O problema é o que **o exame confirmou**, não a hipótese da triagem |
+| 04 Complicação | Houve? Qual? O que foi feito |  |
+| 05 Conduta e retorno | Precisa de retorno? Motivo, conduta/desfecho, fornecimento (escova, creme, fio), quem atendeu, CBO | Estagiário não tem CBO: a ficha sai no CBO do dentista responsável (223208) |
+| 06 Salvar | **Salvar rascunho** ou **Finalizar atendimento** | O aviso amarelo lista o que falta para a ficha do e-SUS ficar completa. Finalizado pode ser reaberto com **Reabrir para corrigir** |
 
-- Os casos e as cores ficam numa base local (SQLite) da Administração.
-- Os atendimentos salvos ficam neste computador.
-- O PDF da ficha é lido só na memória e não é salvo.
-- No modo demonstração nada é gravado.
+**Exportar (cartão 07).** Três botões: **Resumo** (texto), **e-SUS APS** (ficha odontológica no formato LEDI, em JSON) e **RNDS** (pacote FHIR no estilo do RAC). São **exemplos não homologados**: nada é enviado a lugar nenhum. CPF/CNS, data de nascimento, CNES e município aparecem como PREENCHER\_NO\_PEC. O envio real seria feito pelo PEC da unidade e, a partir dele, para a RNDS.
 
-Nunca coloque dados reais de pacientes no GitHub, em prints ou em apresentações.
+[image: Figura 6\]
 
-## Problemas comuns
+*Figura 6. Página Atendimento aberta a partir da triagem (caso de demonstração).*
 
-- **"IA local desligada" no topo**: abra o Ollama e recarregue a página. A cor continua sendo sugerida, só que sem a revisão da IA.
-- **"Voz indisponível"**: rode o `instalar_voz.sh` ou digite o relato.
-- **A tela parece antiga ou o número da Interface está diferente**: feche a CamIA (Control+C no Terminal), rode `git pull` na pasta da CamIA, abra de novo e aperte **Cmd+Shift+R** no navegador.
-- **"Senha incorreta"**: a senha do professor na Triagem é a mesma da Administração.
-- **O relato mudou desde a última análise**: clique em **Classificar urgência** de novo.
+## Administração e Painel do gestor
 
-## Glossário
+### Como a CamIA aprende
 
-- **Subtriagem**: a CamIA sugeriu uma cor menos grave que a do professor. É o erro perigoso: quanto menor, melhor.
-- **Sobretriagem**: a CamIA sugeriu uma cor mais grave que a do professor. Custa fila, mas não põe o paciente em risco.
-- **Acerto**: a CamIA sugeriu a mesma cor que o professor.
-- **Carência**: dias entre o atendimento e a entrada do caso no treino. Ajusta-se em **Administração > 8 · Ajustes**.
-- **Versão do modelo**: cada treino cria uma versão nova. A ativa é a usada na Triagem.
-- **Casos de referência**: casos já classificados pelo professor, usados para achar casos parecidos.
-- **PROPOSTA**: regra ainda não validada pela professora responsável.
-- **IA local**: o modelo de linguagem que roda no próprio Mac pelo Ollama. Nada sai do computador.
+A CamIA só aprende com um caso quando três coisas acontecem, nesta ordem:
+
+1. **O professor/supervisor deu a cor.** A cor do estagiário fica registrada, mas não serve de gabarito.
+2. **Passou a carência**: 30 dias entre o atendimento e o treino (dá para mudar em Ajustes).
+3. **Alguém clicou em retreinar.** Cada retreino cria uma **versão** nova do modelo, e dá para voltar a qualquer versão anterior.
+
+Os 50 casos da planilha da professora já entram como **versão 1**. Cerca de 20% dos casos novos vão sozinhos para um **conjunto de teste** que nunca treina: é com ele que cada retreino mostra se a CamIA melhorou ou piorou. Um caso passa por estes estados: aguardando cor do professor, em carência, pronto para treino, no modelo ativo. Fora do fluxo ficam: teste, possível repetição e descartado.
+
+### Entrar na Administração
+
+1. Clique em **Administração** na barra lateral.
+2. **Primeiro acesso:** crie a senha (mínimo 6 caracteres) e repita. Passe a senha só para quem cuida do treino. Ela fica guardada neste Mac, cifrada, e é a mesma pedida na Triagem para confirmar como professor.
+3. Nos outros acessos, digite a senha e clique em **Entrar**. Para sair, use **Sair da Administração** na barra lateral.
+4. **Esqueceu a senha?** No Terminal, dentro da pasta camia e com o `.venv` ativo, rode `python casos.py nova-senha`.
+
+No topo aparecem seis números: no modelo ativo, prontos para treino, em carência, sem cor do professor, teste e possível repetição.
+
+[image: Figura 7\]
+
+*Figura 7. Primeiro acesso à Administração: criar a senha.*
+
+### As abas
+
+| Aba | O que faz | Quando usar |
+| --- | --- | --- |
+| Painel | Evolução do acerto, da subtriagem e da sobretriagem a cada versão | Depois de cada avaliação |
+| 1 · Importar PDFs | Mostra a pasta de entrada e o botão **Importar PDFs da pasta**. Diz quantos eram novos, repetidos, possíveis repetições ou ilegíveis | Quando chegar um lote de fichas |
+| 2 · Cor do professor | Lista os casos sem cor do professor. O professor escolhe a cor e clica em **Gravar**, ou **Descartar** se a ficha não serve. A sugestão da CamIA não aparece, de propósito | Toda semana |
+| 3 · Treinar | **1. Ver prévia do treino** (acerto e subtriagem antes e depois, sem gravar) e **2. Confirmar** | Quando houver casos prontos |
+| 4 · Versões | Histórico das versões. **Usar esta versão** volta atrás (ou para frente) | Se a versão nova piorou |
+| 5 · Avaliar | Teste "deixa um de fora", com ou sem LLM, e o **relatório de viés** por faixa etária, sexo e comorbidade | Antes de apresentar e depois de retreinar |
+| 6 · Casos | Todos os casos por estado. Descartar um caso ou liberar uma "possível repetição" conferida | Para conferir casos |
+| 7 · Sistema | Bolinhas verdes ou vermelhas: Ollama, modelos baixados, voz, casos no modelo. Mostra onde ficam o banco e a pasta de entrada | Quando algo não funciona |
+| 8 · Ajustes | Dias de carência, nome da professora responsável (aparece nos selos "a validar"), % de casos para teste, trocar a senha | Raramente |
+
+**Como ler o relatório de viés.** O ponto é o acerto do grupo, a linha é o intervalo de 95% e o traço cinza é o acerto geral. Ponto claro = grupo com menos de 10 casos. Com só 50 casos, intervalos largos e sobrepostos querem dizer que não dá para afirmar diferença entre grupos: o relatório mostra onde olhar, não prova viés.
+
+[image: Figura 8\]
+
+*Figura 8. Aba 2 · Cor do professor, com dois casos aguardando a cor.*
+
+[image: Figura 9\]
+
+*Figura 9. Aba 5 · Avaliar, com o relatório de viés.*
+
+### Painel do gestor
+
+A página **Painel do gestor** mostra, para os atendimentos registrados: número de atendimentos, quantos foram atendidos dentro do tempo máximo da cor, espera mediana, pacientes por cor, pacientes por destino, espera real contra o tempo máximo de cada cor e atendimentos por dia.
+
+1. Em "Dados", escolha **Atendimentos registrados** (os reais deste Mac) ou **Exemplo fictício** (gerado na hora, para apresentar; nada é gravado).
+2. Em "Período", escolha últimos 7 dias, 30 dias ou tudo.
+3. A espera real é o início do atendimento menos a chegada, ambos preenchidos na página Atendimento. Sem esses horários o painel não tem o que medir.
+
+[image: Figura 10\]
+
+*Figura 10. Painel do gestor com o Exemplo fictício.*
+
+## Casos práticos
+
+Os seis casos abaixo são **fictícios** e podem ser refeitos na tela para treinar. Os casos 2 e 3 estão prontos no modo demonstração; os casos 1 e 4 são para digitar (copie o relato de cada um). A cor de cada exemplo serve para ensinar o uso da tela, não como conduta clínica.
+
+### Caso 1. Aluno atende paciente Laranja por dor intensa
+
+**Situação.** Paciente adulto, 35 anos, chega com dor de dente forte. O estagiário faz a triagem sozinho e o supervisor está em outra cadeira.
+
+**Relato para digitar:** "Dor muito forte no dente de cima do lado direito há 2 dias. Dói sozinha, lateja e acordou à noite com dor. Tomou dipirona e não passou. Sem inchaço e sem febre. Não tem doenças."
+
+1. Na Triagem, cole o relato na caixa de texto.
+2. Em Perguntas rápidas, arraste **Dor agora** até **9**. Em Idade, digite **35**.
+3. Clique em **Classificar urgência**.
+4. Resultado esperado: **Laranja · Muito urgente**, tempo máximo **até 10 min**, destino **Urgência odontológica**. O "Por quê" cita a dor intensa (nota 8 a 10). Em "O que pesou", as palavras "inchaço" e "febre" aparecem riscadas porque o paciente negou. A hipótese mais apoiada é pulpite irreversível sintomática, com o teste a conferir no exame.
+5. Leia **Próximos passos**: avisar o supervisor agora, o paciente passa à frente de Amarelo, Verde e Azul, e enquanto espera reavaliar sinais de alerta.
+6. Em Decisão do clínico, deixe Laranja, marque **Estagiário(a)** e clique em **Confirmar sugestão**. A mensagem verde dá o código do caso (ex.: C00001) e lembra que o professor precisa confirmar a cor na Administração.
+7. Baixe a **Ficha do caso (PDF)** e leve ao supervisor.
+8. Depois do atendimento, clique em **Abrir atendimento** e preencha o que foi feito (veja "Ficha do caso e Atendimento").
+
+**O que o aluno aprende:** a dor 9 sozinha já segura o paciente em Laranja, mesmo sem inchaço ou febre. A espera máxima é de 10 minutos, então o supervisor tem que ser avisado na hora.
+
+[image: Figura 11\]
+
+*Figura 11. Caso 1: Laranja, até 10 min, Urgência odontológica.*
+
+[image: Figura 12\]
+
+*Figura 12. Caso 1: próximos passos para a cor Laranja.*
+
+### Caso 2. Caso que vai para avaliação médica
+
+**Situação.** Dois pacientes com infecção: um com sinal de emergência, outro com inchaço e febre. Os dois estão no modo demonstração.
+
+1. Ligue a chave **Demonstração** e clique em **1. Inchaço descendo para o pescoço**.
+2. Resultado: **Vermelho · Emergência**, tempo **imediato**. Aparece o quadro escuro **Emergência**: "chame o supervisor agora", porque o relato tem dificuldade para respirar, inchaço que atinge o pescoço e não consegue engolir a própria saliva. O destino é **Avaliação médica**: o supervisor avalia junto e decide se aciona o médico, o pronto-socorro ou o SAMU (192). Como o paciente é diabético, aparece também "Atenção à saúde geral".
+3. **Não espere a tela.** Num paciente real com esses sinais, o estagiário chama o supervisor no mesmo instante.
+4. Agora clique em **2. Siso com rosto inchado e febre**.
+5. Resultado: **Laranja · Muito urgente**, até 10 min, e também **Avaliação médica**, porque inchaço com febre indica que a infecção pode estar se espalhando. Entre as hipóteses aparece "Infecção que se espalha pelo rosto (celulite facial)".
+
+**O que o aluno aprende:** cor e destino são coisas diferentes. Um Laranja pode ir para avaliação médica; o destino depende de sinais que envolvem o corpo todo, não só da cor. *As regras de destino são proposta a validar pela professora.*
+
+[image: Figura 13\]
+
+*Figura 13. Caso 2: Vermelho com quadro de Emergência e destino Avaliação médica.*
+
+[image: Figura 14\]
+
+*Figura 14. Caso 2: Laranja com inchaço e febre, também para Avaliação médica.*
+
+### Caso 3. Caso Verde para agendamento eletivo
+
+1. Com a Demonstração ligada, clique em **4. Dente do fundo quebrou**.
+2. Resultado: **Verde · Pouco urgente**, até **120 min (2 h)**, destino **Agendamento eletivo**: não precisa de atendimento de urgência; orientar e agendar o tratamento na clínica da faculdade ou na UBS de referência.
+3. As palavras-chave mostram "dor leve", "dor ao mastigar", "dor ao frio", "desde ontem" e "dente fraturado".
+4. Confirme como Estagiário(a). No modo demonstração aparece "Nada foi gravado na base de casos".
+5. Baixe a Ficha do caso para o paciente sair com a orientação registrada.
+
+**O que o aluno aprende:** Verde não é "mandar embora". Se houver vaga no dia, pode ser atendido, mas sem passar à frente dos casos mais graves.
+
+[image: Figura 15\]
+
+*Figura 15. Caso 3: Verde, até 120 min, Agendamento eletivo.*
+
+### Caso 4. Professor corrige a cor
+
+Há dois jeitos de o professor dar a cor: na hora, na Triagem, ou depois, na Administração.
+
+**A) Na hora, na Triagem**
+
+**Relato para digitar:** "Dor no dente de baixo do lado esquerdo há 4 dias, piora com frio e ao mastigar e passa em poucos minutos. Restauração caiu semana passada. Sem inchaço, sem febre. Hipertensa, toma losartana." Idade: **47**. Deixe as perguntas rápidas em branco.
+
+1. Clique em **Classificar urgência**. Neste exemplo a CamIA sugere **Verde**, com destino Agendamento eletivo e o alerta de medir a pressão antes do procedimento.
+2. Suponha que a professora avalia o caso e prefere **Amarelo**. Ela clica em **Amarelo · Urgente**; o botão muda para **Registrar como Amarelo**.
+3. Escreve o motivo no **Comentário** (sem nome do paciente).
+4. Marca **Professor(a)/supervisor(a)**. Aparece o campo **Senha do professor/supervisor**: digita a senha da Administração e aperta **Enter**.
+5. Clica em **Registrar como Amarelo**. A mensagem diz: "Caso C00002 registrado como Amarelo pelo professor. Entra no treino no próximo retreino, depois de 30 dias do atendimento".
+6. A senha vale só para esse caso. No próximo, ela é pedida de novo.
+
+**B) Depois, na Administração** (para os casos que o estagiário confirmou)
+
+1. Entre em **Administração** > **2 · Cor do professor**.
+2. Cada caso aparece com o relato desidentificado e a cor que o estagiário deu, mas **sem a sugestão da CamIA**, para não influenciar.
+3. Escolha a cor e clique em **Gravar**. Se a ficha estiver incompleta ou não servir, clique em **Descartar**.
+
+[image: Figura 16\]
+
+*Figura 16. Caso 4: o professor troca Verde por Amarelo e digita a senha.*
+
+[image: Figura 17\]
+
+*Figura 17. Caso 4: caso registrado pelo professor.*
+
+### Caso 5. Importar um lote de PDFs e retreinar
+
+Para quem cuida do treino. Faça uma vez por semana ou quando chegar um lote de fichas.
+
+1. **Copiar os PDFs.** No Finder, copie as "Impressão de Anamnese" para a pasta `camia/dados_triagem/entrada/`. O caminho completo aparece na aba 1 da Administração.
+2. **Importar.** Em Administração > **1 · Importar PDFs**, clique em **Importar PDFs da pasta**. A tela mostra: novos, já estavam na base, possível repetição e com problema. O mesmo PDF salvo com outro nome ou reimpresso noutro dia é reconhecido e não entra de novo.
+3. **Conferir repetições.** Se houver "possível repetição", vá em **6 · Casos**, filtre por "Possível repetição", leia e clique em **Liberar** (não é repetido) ou **Descartar**.
+4. **Dar a cor.** A professora vai em **2 · Cor do professor** e grava a cor de cada caso.
+5. **Esperar a carência.** Os casos ficam "em carência" até completar 30 dias do atendimento. Os números no topo mostram quantos estão em cada estado.
+6. **Ver a prévia.** Em **3 · Treinar**, clique em **1. Ver prévia do treino**. Compare o acerto e a subtriagem do modelo atual com os da nova versão. **Subtriagem** (sugerir cor menos grave que a da professora) é o erro perigoso: ela não deve subir.
+7. **Confirmar.** Se melhorou (ou ficou igual), escreva uma descrição (ex.: "casos de dezembro") e clique em **2. Confirmar**. A Triagem passa a usar a versão nova na hora.
+8. **Se piorou:** em **4 · Versões**, escolha a versão anterior e clique em **Usar esta versão**. Nada é apagado.
+9. **Apagar os PDFs.** Os arquivos lidos vão para `entrada/lidos/` e têm dados do paciente. Apague-os quando não precisar mais; o banco não depende deles.
+
+[image: Figura 18\]
+
+*Figura 18. Aba 1 · Importar PDFs depois de importar um PDF sintético.*
+
+[image: Figura 19\]
+
+*Figura 19. Aba 3 · Treinar: o botão de prévia só acende quando há casos prontos.*
+
+### Caso 6. Preparar a demonstração do hackathon (20/12)
+
+Na véspera:
+
+- [ ] Atualizar o código (`git pull`) e conferir **Interface 3.6** no pé da barra lateral.
+- [ ] Abrir o Ollama e, em Administração > **7 · Sistema**, conferir as bolinhas verdes (Ollama, modelo qwen3.5:27b, bge-m3, voz).
+- [ ] Rodar `bash instalar_voz.sh` se a voz estiver vermelha, e testar o microfone uma vez.
+- [ ] Rodar Administração > **5 · Avaliar** e anotar os números para os slides.
+
+No dia:
+
+- [ ] Abrir a CamIA pela Etapa 2 com 30 minutos de folga.
+- [ ] Ligar a chave **Demonstração** e usar só os cinco casos fictícios. **Nunca mostrar casos reais nem a aba Casos.**
+- [ ] Sequência sugerida (5 minutos): exemplo 1 da demonstração (Vermelho, quadro de Emergência e Avaliação médica), exemplo 2 (Laranja), exemplo 4 (Verde e Agendamento eletivo), confirmar uma cor e baixar a Ficha do caso, clicar em **Abrir atendimento** e mostrar o botão e-SUS APS, terminar no **Painel do gestor** com "Exemplo fictício".
+- [ ] Falar em voz alta: "a CamIA sugere, quem decide é o clínico" e "as regras marcadas como proposta ainda vão ser validadas pela professora".
+
+## Artigos, dados e problemas comuns
+
+### Colocar artigos e protocolos
+
+Os PDFs de referência (artigos, protocolos, apostilas) ficam na pasta `camia/documentos/`. Eles alimentam a "cola" com citação do fluxo completo de 12 passos (`streamlit run app_fluxo_completo.py`). **A cor da Triagem não usa esses artigos**: ela usa as regras de sinais de alerta e os casos com cor da professora.
+
+1. Copie os PDFs para `camia/documentos/` pelo Finder (subpastas valem). PDF escaneado (só imagem) precisa de OCR antes.
+2. Com a CamIA fechada e o Ollama aberto, no Terminal:
+
+```
+cd ~/Library/CloudStorage/OneDrive-Pessoal/TTT2027/camia
+source .venv/bin/activate
+CAMIA_LLM_MODEL=qwen3.5:27b python ingest.py
+```
+
+3. O `ingest.py` só reprocessa arquivos novos ou alterados. A pasta `documentos/` fica fora do GitHub, então PDFs sem licença de reprodução (como o Protocolo de Aparecida de Goiânia) ficam só no Mac.
+
+### Onde ficam os dados
+
+Tudo fica na pasta `camia/dados_triagem/`, que **não vai para o GitHub**.
+
+| Arquivo ou pasta | O que tem |
+| --- | --- |
+| `dados_triagem/base_casos.sqlite` | O banco da CamIA: casos (texto desidentificado, idade, sexo, cor, quem deu a cor), versões do modelo, avaliações, atendimentos, ajustes e a senha cifrada |
+| `dados_triagem/casos.xlsx` | A planilha dos 50 casos da professora (versão 1) |
+| `dados_triagem/entrada/` | PDFs esperando importação; depois vão para `lidos/`, `repetidos/` ou `com_problema/` |
+
+**Atenção ao OneDrive.** A pasta camia está dentro do OneDrive, então `dados_triagem/` é copiada para a nuvem.
+
+- Os PDFs em `entrada/` têm **dados identificáveis** do paciente. Apague-os depois de importar.
+- Use a CamIA em **um Mac só**. Abrir o mesmo `base_casos.sqlite` em dois computadores ao mesmo tempo pelo OneDrive pode estragar o banco.
+- **Cópia de segurança:** com a CamIA fechada, copie `base_casos.sqlite` para outra pasta e ponha a data no nome (ex.: `base_casos_2026-12-19.sqlite`).
+
+### Problemas comuns
+
+| O que aparece | O que fazer |
+| --- | --- |
+| `Port 8501 is already in use` | Já há uma CamIA aberta. Ache a outra janela do Terminal e aperte Control+C. Se não achar, rode `lsof -ti :8501 \| xargs kill` e abra de novo |
+| O pé da barra lateral não diz Interface 3.6, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
+| A tela mudou mas parece "velha" ou quebrada | Aperte **Cmd+Shift+R** no navegador para limpar a página guardada |
+| "IA local desligada" no topo | Abra o app Ollama. Se continuar, veja Administração > 7 · Sistema; se faltar o modelo, rode `ollama pull qwen3.5:27b` e `ollama pull bge-m3` |
+| "Voz indisponível" | Com a CamIA fechada, na pasta camia, rode `bash instalar_voz.sh` e abra de novo |
+| Erro de certificado ou SSL ao baixar o modelo de voz | Rode `pip install --upgrade certifi`. No Finder, abra Aplicativos > Python 3.x e dê dois cliques em **Install Certificates.command**. Depois rode `bash instalar_voz.sh` de novo |
+| Aviso "Base de exemplo: usando casos fictícios" | A planilha dos 50 casos não está em `dados_triagem/`. Copie o `casos.xlsx` para lá e recarregue a página |
+| `command not found: streamlit` ou falta `(.venv)` na linha | Faltou `source .venv/bin/activate`. Rode a Etapa 2 de novo, linha por linha |
+| Erro vermelho logo depois de atualizar | Rode `pip install -r requirements.txt` com o `.venv` ativo e abra de novo |
+| Esqueceu a senha da Administração | `python casos.py nova-senha`, com o `.venv` ativo |
+| Botão "Registrar" cinza ao confirmar como professor | Falta a senha, ou ela está errada. Digite e aperte **Enter** |
+
+### Glossário
+
+- **Subtriagem**: a CamIA sugeriu cor *menos grave* que a da professora. É o erro perigoso; quanto menor, melhor.
+- **Sobretriagem**: sugeriu cor *mais grave*. Custa fila, mas não põe o paciente em risco.
+- **Acerto até 1 nível**: errou no máximo por uma cor vizinha.
+- **Carência**: dias entre o atendimento e a entrada do caso no treino (padrão 30).
+- **Versão**: cada retreino cria uma; dá para voltar a qualquer uma.
+- **Conjunto de teste**: casos separados que nunca treinam, usados para medir cada versão.
+- **Proposta a validar**: regra escrita pela equipe que ainda não foi aprovada pela professora responsável.
+
+> A CamIA não substitui o julgamento clínico do aluno, do supervisor ou da professora.
 
 ## Sobre a mascote de ajuda
 
-Eu sou a CamIA, a mascote do canto de baixo da tela. Respondo só a dúvidas de **como usar o app**, com base neste manual, e mostro a seção de onde tirei a resposta. Não dou opinião clínica: para saber a cor de um paciente, use a Triagem e confirme com o supervisor.
+Eu sou a CamIA, a mascote do canto de baixo da tela, em todas as páginas. Clique em mim para abrir a conversa e clique de novo (ou fora) para fechar. Respondo só a dúvidas de **como usar o app**, com base neste manual, e mostro a seção de onde tirei a resposta. Não dou opinião clínica: para saber a cor de um paciente, use a Triagem e confirme com o supervisor.
+
+Com o Ollama aberto, a IA local escreve a resposta usando só as seções do manual. Sem o Ollama, mostro o trecho do manual que mais combina com a pergunta.

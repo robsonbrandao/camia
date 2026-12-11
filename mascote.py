@@ -78,7 +78,7 @@ def _md_para_html(texto: str) -> str:
     linhas = ui.esc(texto).split("\n")
     html, lista = [], None
     for ln in linhas:
-        m_num, m_bul = re.match(r"^\s*\d+[.)]\s+(.*)", ln), re.match(r"^\s*[-•*]\s+(.*)", ln)
+        m_num, m_bul = re.match(r"^\s*(\d+)[.)]\s+(.*)", ln), re.match(r"^\s*[-•*]\s+(.*)", ln)
         tipo = "ol" if m_num else ("ul" if m_bul else None)
         if tipo != lista:
             if lista:
@@ -86,8 +86,10 @@ def _md_para_html(texto: str) -> str:
             if tipo:
                 html.append(f"<{tipo}>")
             lista = tipo
-        if tipo:
-            html.append(f"<li>{(m_num or m_bul).group(1)}</li>")
+        if m_num:
+            html.append(f'<li value="{m_num.group(1)}">{m_num.group(2)}</li>')
+        elif m_bul:
+            html.append(f"<li>{m_bul.group(1)}</li>")
         elif ln.strip():
             html.append(f"<p>{ln}</p>")
     if lista:

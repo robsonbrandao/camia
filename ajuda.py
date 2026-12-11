@@ -26,15 +26,6 @@ from pathlib import Path
 MANUAL = Path(os.environ.get("CAMIA_MANUAL", Path(__file__).parent / "docs" / "manual_camia.md"))
 USAR_LLM = os.environ.get("CAMIA_AJUDA_LLM", "1") != "0"
 
-# Perguntas quebra-gelo mostradas ao abrir a conversa
-QUEBRA_GELO = [
-    "Como começo uma triagem?",
-    "O que significa cada cor?",
-    "Como o professor corrige a cor?",
-    "Onde ficam os dados?",
-    "Como uso a voz?",
-    "Como apresento sem dados reais?",
-]
 
 SAUDACAO = ("Oi! Eu sou a CamIA. Tiro dúvidas sobre **como usar o app**, com base no manual. "
             "Não dou opinião clínica: a cor de cada paciente sai da Triagem e quem decide é o clínico.")
@@ -73,28 +64,42 @@ consigo devo preciso quero gostaria saber sobre algum alguma mais muito ja so na
 camia app aplicativo sistema tela usar uso ola oi bom dia boa tarde noite obrigado obrigada
 """.split())
 
+# palavra da pergunta -> palavras do manual que também valem
 _SINONIMOS = {
-    "microfone": "voz", "gravar": "voz", "gravacao": "voz", "falar": "voz", "audio": "voz",
-    "whisper": "voz", "ditar": "voz", "transcrever": "voz",
+    "voz": "microfone transcrever whisper", "microfone": "voz", "gravar": "voz microfone",
+    "falar": "voz microfone", "fala": "voz microfone", "gravo": "voz microfone", "audio": "voz microfone", "ditar": "voz microfone",
     "apresentar": "demonstracao", "apresento": "demonstracao", "apresentacao": "demonstracao",
     "demo": "demonstracao", "ficticio": "demonstracao", "ficticios": "demonstracao",
-    "hackathon": "demonstracao", "jurados": "demonstracao",
-    "comeco": "comecar", "inicio": "comecar", "iniciar": "comecar", "classificar": "triagem",
-    "troco": "trocar", "mudar": "trocar", "mudo": "trocar", "alterar": "trocar", "altero": "trocar",
-    "aceitar": "confirmar", "aceito": "confirmar", "confirmo": "confirmar",
-    "cores": "cor", "significa": "cor", "vermelho": "cor", "laranja": "cor", "amarelo": "cor",
-    "verde": "cor", "azul": "cor", "prazo": "tempo", "espera": "tempo",
-    "corrige": "professor", "corrigir": "professor", "supervisor": "professor", "professora": "professor",
-    "dados": "dados", "guardado": "dados", "guardados": "dados", "salvo": "dados", "salvos": "dados",
-    "privacidade": "dados", "lgpd": "dados", "armazenado": "dados", "ficam": "ficam",
-    "esus": "sus", "rnds": "sus", "ledi": "sus", "fhir": "sus",
-    "treino": "treinar", "treinamento": "treinar", "retreinar": "treinar", "modelo": "versao",
-    "versoes": "versao", "ollama": "ia", "llm": "ia", "erro": "problemas", "travou": "problemas",
-    "funciona": "problemas", "abrir": "abrir", "abro": "abrir", "rodar": "abrir", "terminal": "abrir",
-    "baixar": "baixar", "imprimir": "baixar", "pdf": "pdf", "anamnese": "pdf",
+    "comeco": "relato classificar", "comecar": "relato classificar", "iniciar": "relato classificar",
+    "significa": "nome tempo", "cores": "cor", "prazo": "tempo", "espera": "tempo",
+    "corrige": "professor", "corrigir": "professor", "supervisor": "professor",
+    "troco": "trocar decidir", "mudar": "trocar decidir", "mudo": "trocar decidir",
+    "alterar": "trocar decidir", "sugerida": "decidir",
+    "guardado": "dados", "guardados": "dados", "salvo": "dados", "salvos": "dados",
+    "privacidade": "dados", "lgpd": "dados", "armazenado": "dados",
+    "esus": "sus atendimento exportar", "rnds": "atendimento exportar", "ledi": "esus",
+    "treino": "treinar retreinar", "treinar": "retreinar", "retreino": "retreinar",
+    "versoes": "versao", "volto": "voltar", "ollama": "ia", "llm": "ia",
+    "erro": "problemas", "travou": "problemas", "porta": "8501 problemas",
+    "imprimir": "baixar ficha", "imprimo": "baixar ficha", "pdf": "ficha",
+    "senha": "administracao", "esqueci": "senha problemas",
     "mascote": "mascote", "ajuda": "mascote", "voce": "mascote",
     "subtriagem": "glossario", "sobretriagem": "glossario", "carencia": "glossario",
+    "urgente": "cor tempo", "artigos": "documentos", "protocolos": "documentos",
 }
+
+# Perguntas quebra-gelo mostradas ao abrir a conversa, cada uma com a seção
+# do manual que a responde (assim a resposta não depende da busca): pergunta -> início do título da seção
+SECAO_QUEBRA_GELO = {
+    # pergunta: (início do título da seção, trecho onde começa a resposta sem IA)
+    "Como começo uma triagem?": ("Triagem, passo a passo › 1.", ""),
+    "O que significa cada cor?": ("As quatro páginas da CamIA", "**As cinco cores"),
+    "Como o professor corrige a cor?": ("Triagem, passo a passo › 5.", ""),
+    "Onde ficam os dados?": ("Artigos, dados e problemas comuns › Onde ficam os dados", ""),
+    "Como uso a voz?": ("Triagem, passo a passo › 1.", "- **Voz.**"),
+    "Como apresento sem dados reais?": ("Triagem, passo a passo › O modo demonstração", ""),
+}
+QUEBRA_GELO = list(SECAO_QUEBRA_GELO)
 
 
 def normalizar(texto: str) -> str:
@@ -104,9 +109,19 @@ def normalizar(texto: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", t).strip()
 
 
+_SUFIXOS = ("acoes", "icoes", "mente", "ando", "endo", "indo", "aram", "eram", "acao", "icao",
+            "oes", "aes", "ais", "ar", "er", "ir", "ou", "ei", "am", "em", "es", "os", "as", "a", "e", "o", "s")
+
+
 def _raiz(p: str) -> str:
-    """Radical bem simples (cobre plural e flexões comuns do português)."""
-    return p[:6] if len(p) > 6 else p
+    """Radical simples do português: tira uma terminação comum e corta em 6 letras."""
+    if not p.isalpha():
+        return p
+    for suf in _SUFIXOS:
+        if p.endswith(suf) and len(p) - len(suf) >= 3:
+            p = p[:-len(suf)]
+            break
+    return p[:6]
 
 
 def termos(texto: str, expandir: bool = False) -> list[str]:
@@ -116,7 +131,7 @@ def termos(texto: str, expandir: bool = False) -> list[str]:
             continue
         out.append(_raiz(p))
         if expandir and p in _SINONIMOS:
-            out.append(_raiz(_SINONIMOS[p]))
+            out += [_raiz(x) for x in _SINONIMOS[p].split()]
     return out
 
 
@@ -124,8 +139,49 @@ def termos(texto: str, expandir: bool = False) -> list[str]:
 _cache: dict = {}
 
 
+def _tabela_para_lista(linhas: list[str]) -> list[str]:
+    """Tabela markdown -> lista ('- **Coluna 1**: col 2 · col 3'), que cabe na janela da ajuda."""
+    def celulas(ln):
+        ln = ln.strip().strip("|").replace("\\|", "\x00")
+        return [c.strip().replace("\x00", "|") for c in ln.split("|")]
+    linhas = [ln for ln in linhas if not re.match(r"^\s*\|?\s*:?-{3,}", ln)]
+    if len(linhas) < 2:
+        return linhas
+    out = []
+    for ln in linhas[1:]:                       # a 1ª linha é o cabeçalho
+        c = celulas(ln)
+        out.append(f"- **{c[0]}**: " + " · ".join(x for x in c[1:] if x))
+    return out
+
+
+def limpar_markdown(texto: str) -> str:
+    """Tira figuras e legendas, achata tabelas e blocos de código do manual exportado."""
+    out, tabela, codigo = [], [], False
+    for ln in texto.split("\n"):
+        if ln.strip().startswith("```"):
+            codigo = not codigo
+            continue
+        if codigo:
+            if ln.strip():
+                out.append(f"`{ln.strip()}`")
+            continue
+        if ln.lstrip().startswith("|"):
+            tabela.append(ln)
+            continue
+        if tabela:
+            out += _tabela_para_lista(tabela)
+            tabela = []
+        if re.match(r"^\s*\[image:.*\]\s*$", ln) or re.match(r"^\s*\*Figura \d+\..*\*\s*$", ln):
+            continue
+        out.append(re.sub(r"^>\s?", "", ln))
+    if tabela:
+        out += _tabela_para_lista(tabela)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+
+
 def carregar_manual(caminho: Path | None = None) -> list[Secao]:
-    """Lê o manual e separa por seções '## '. Relê sozinho se o arquivo mudar."""
+    """Lê o manual e separa por seções '## ' e subseções '### '.
+    Relê sozinho se o arquivo mudar."""
     caminho = Path(caminho or MANUAL)
     if not caminho.exists():
         return []
@@ -133,11 +189,14 @@ def carregar_manual(caminho: Path | None = None) -> list[Secao]:
     if _cache.get("chave") == chave:
         return _cache["secoes"]
     bruto = re.sub(r"<!--.*?-->", "", caminho.read_text(encoding="utf-8"), flags=re.S)
-    secoes = []
-    for bloco in re.split(r"^## +", bruto, flags=re.M)[1:]:
-        titulo, _, corpo = bloco.partition("\n")
-        titulo, corpo = titulo.strip(), corpo.strip()
-        if titulo and corpo:
+    secoes, pai = [], ""
+    for m in re.finditer(r"^(#{2,3}) +([^\n]+)\n(.*?)(?=^#{2,3} |\Z)", bruto, flags=re.M | re.S):
+        nivel, titulo, corpo = m.group(1), m.group(2).strip(), limpar_markdown(m.group(3))
+        if nivel == "##":
+            pai = titulo
+        else:
+            titulo = f"{pai} › {titulo}" if pai else titulo
+        if corpo:
             secoes.append(Secao(titulo, corpo, termos(titulo + " " + corpo), termos(titulo)))
     _cache.update(chave=chave, secoes=secoes)
     return secoes
@@ -160,6 +219,8 @@ def buscar(pergunta: str, secoes: list[Secao] | None = None, k: int = 3) -> list
             idf = math.log(1 + n / df[t])
             tf = s.termos.count(t)
             nota += idf * (math.log(1 + tf) + 2.5 * (t in s.termos_titulo))
+        if s.titulo.startswith("Casos práticos"):
+            nota *= 0.85            # passo a passo das telas vem antes dos exemplos
         if nota > 0:
             res.append((s, nota))
     res.sort(key=lambda x: -x[1])
@@ -196,22 +257,77 @@ def eh_clinica(pergunta: str) -> bool:
 
 
 # ------------------------------------------------------------------ respostas
-def _trecho(texto: str, limite: int = 900) -> str:
-    if len(texto) <= limite:
-        return texto
+_ITEM = re.compile(r"^\s*[-•*]\s+")       # só itens com marcador; passos numerados ficam juntos
+
+
+def _unidades(texto: str) -> list[str]:
+    """Pedaços da seção: cada parágrafo, e cada item de lista separado.
+    Um título solto em negrito ('**As cinco cores**') vai junto do pedaço seguinte."""
+    out, pend = [], ""
+    for p in texto.split("\n\n"):
+        linhas = p.split("\n")
+        if re.fullmatch(r"\*\*[^*]+\*\*:?", linhas[0].strip()) and len(linhas) == 1:
+            pend = p.strip()
+            continue
+        if all(_ITEM.match(ln) for ln in linhas if ln.strip()) and len(linhas) > 1:
+            pedacos = linhas
+        elif len(linhas) > 1 and _ITEM.match(linhas[1]) and not _ITEM.match(linhas[0]):
+            pedacos = [linhas[0] + "\n" + linhas[1]] + linhas[2:]   # título + 1º item juntos
+        else:
+            pedacos = [p]
+        if pend:
+            pedacos[0] = pend + "\n\n" + pedacos[0]
+            pend = ""
+        out += [x for x in pedacos if x.strip()]
+    if pend:
+        out.append(pend)
+    return out
+
+
+def _ate_limite(texto: str, limite: int = 800) -> str:
+    """Começo do texto, cortado no fim de um parágrafo."""
     partes, total = [], 0
     for p in texto.split("\n\n"):
-        if total and total + len(p) > limite:
+        if partes and total > 300 and total + len(p) > limite:
             break
         partes.append(p)
         total += len(p) + 2
     return "\n\n".join(partes)
 
 
-def responder_sem_llm(pergunta: str, achados: list[tuple[Secao, float]]) -> Resposta:
+def _trecho(texto: str, pergunta: str = "", limite: int = 800) -> str:
+    """Seção longa: mostra só os pedaços que combinam com a pergunta, na ordem do manual."""
+    if len(texto) <= limite:
+        return texto
+    us = _unidades(texto)
+    q = set(termos(pergunta, expandir=True))
+    nota = [len(q & set(termos(u))) for u in us]
+    if q and max(nota) > 0:
+        ordem = [i for i in sorted(range(len(us)), key=lambda i: (-nota[i], i)) if nota[i] > 0]
+    else:
+        ordem = list(range(len(us)))        # nada combina: começo da seção
+    escolhidos, total = [], 0
+    for i in ordem:
+        if escolhidos and total + len(us[i]) > limite:
+            continue
+        escolhidos.append(i)
+        total += len(us[i]) + 2
+    escolhidos.sort()
+    partes = []
+    for k, i in enumerate(escolhidos):
+        junta = k and i == escolhidos[k - 1] + 1 and _ITEM.match(us[i])
+        partes.append(("\n" if junta else "\n\n") + us[i] if k else us[i])
+    return "".join(partes)
+
+
+def responder_sem_llm(pergunta: str, achados: list[tuple[Secao, float]],
+                      ancora: str | None = None) -> Resposta:
     s = achados[0][0]
-    texto = _trecho(s.texto)
-    if texto != s.texto:
+    if ancora is not None:                  # pergunta quebra-gelo: trecho fixo da seção
+        texto = _ate_limite(s.texto[s.texto.index(ancora):] if ancora in s.texto else s.texto)
+    else:
+        texto = _trecho(s.texto, pergunta)
+    if len(texto) < len(s.texto) - 5:
         texto += "\n\n_(continua no manual)_"
     return Resposta(texto, [s.titulo], "manual")
 
@@ -262,6 +378,13 @@ def responder(pergunta: str, usar_llm: bool | None = None, chat=None) -> Respost
     if eh_clinica(pergunta):
         return Resposta(RECUSA_CLINICA, ["Antes de começar"], "clinica")
     achados = buscar(pergunta)
+    fixa = SECAO_QUEBRA_GELO.get(pergunta)
+    ancora = None
+    if fixa:
+        sec = next((x for x in carregar_manual() if x.titulo.startswith(fixa[0])), None)
+        if sec:
+            achados = [(sec, 99.0)] + [(x, n) for x, n in achados if x is not sec][:2]
+            ancora = fixa[1]
     if not achados or achados[0][1] < 1.0:
         return Resposta(NAO_ACHEI, [], "nao_achei")
     usar_llm = USAR_LLM if usar_llm is None else usar_llm
@@ -269,4 +392,4 @@ def responder(pergunta: str, usar_llm: bool | None = None, chat=None) -> Respost
         r = responder_com_llm(pergunta, achados, chat=chat)
         if r:
             return r
-    return responder_sem_llm(pergunta, achados)
+    return responder_sem_llm(pergunta, achados, ancora)

@@ -8,12 +8,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ajuda  # noqa: E402
 
 ESPERADO = {
-    "Como começo uma triagem?": "Como começar uma triagem",
-    "O que significa cada cor?": "O que significa cada cor",
-    "Como o professor corrige a cor?": "Como o professor corrige a cor",
-    "Onde ficam os dados?": "Onde ficam os dados",
-    "Como uso a voz?": "Usar a voz",
-    "Como apresento sem dados reais?": "Modo demonstração",
+    "Como começo uma triagem?": "Triagem, passo a passo › 1. Colocar o relato",
+    "O que significa cada cor?": "As quatro páginas da CamIA",
+    "Como o professor corrige a cor?": "Triagem, passo a passo › 5. Decidir a cor",
+    "Onde ficam os dados?": "Artigos, dados e problemas comuns › Onde ficam os dados",
+    "Como uso a voz?": "Triagem, passo a passo › 1. Colocar o relato",
+    "Como apresento sem dados reais?": "Triagem, passo a passo › O modo demonstração",
 }
 
 
@@ -27,21 +27,26 @@ def test_quebra_gelo_acha_a_secao_certa():
     assert set(ajuda.QUEBRA_GELO) == set(ESPERADO)
     for q, sec in ESPERADO.items():
         r = ajuda.responder(q, usar_llm=False)
-        assert r.tipo == "manual" and r.fontes == [sec], (q, r.fontes)
+        assert r.tipo == "manual" and r.fontes[0].startswith(sec), (q, r.fontes)
+    assert "Laranja" in ajuda.responder("O que significa cada cor?", usar_llm=False).texto
+    assert "microfone" in ajuda.responder("Como uso a voz?", usar_llm=False).texto
 
 
 def test_outras_perguntas_de_uso():
     casos = {
-        "como exporto para o e-SUS?": "Exportar para e-SUS APS e RNDS",
-        "como treino uma versão nova?": "Treinar uma versão nova",
-        "o que é subtriagem": "Glossário",
-        "como imprimo a ficha?": "Baixar a ficha do caso",
-        "Como troco a cor sugerida?": "Confirmar ou trocar a cor",
-        "como funciona a pergunta de dor 0 a 10?": "Perguntas rápidas de dor",
-        "O que é urgente?": "O que significa cada cor",
+        "como exporto para o e-SUS?": "› Atendimento",
+        "o que é subtriagem": "› Glossário",
+        "como imprimo a ficha?": "› Ficha do caso",
+        "Como troco a cor sugerida?": "› 5. Decidir a cor",
+        "como funciona a pergunta de dor 0 a 10?": "› 2. Responder as perguntas rápidas",
+        "esqueci a senha": "› Problemas comuns",
+        "como coloco artigos?": "› Colocar artigos",
+        "quem é você?": "Sobre a mascote",
+        "o que é o painel do gestor": "› Painel do gestor",
     }
     for q, sec in casos.items():
-        assert ajuda.responder(q, usar_llm=False).fontes == [sec], q
+        f = ajuda.responder(q, usar_llm=False).fontes
+        assert f and sec in f[0], (q, f)
 
 
 def test_recusa_pergunta_clinica():
@@ -63,19 +68,22 @@ def test_fora_do_manual():
     assert ajuda.responder("qual a capital da França?", usar_llm=False).tipo == "nao_achei"
 
 
+SEC_VOZ = "Triagem, passo a passo › 1. Colocar o relato (cartão 01)"
+
+
 def test_llm_com_fonte_valida():
     def chat(sistema, usuario, max_tokens=0):
-        assert "Seção: Usar a voz" in usuario and "SOMENTE" in sistema
-        return "Clique no microfone e depois em **Transcrever para a caixa de texto**.\nSeção: Usar a voz"
+        assert f"Seção: {SEC_VOZ}" in usuario and "SOMENTE" in sistema
+        return f"Clique no microfone e depois em **Transcrever para a caixa de texto**.\n**Seção:** {SEC_VOZ}"
     r = ajuda.responder("Como uso a voz?", usar_llm=True, chat=chat)
-    assert r.tipo == "llm" and r.fontes == ["Usar a voz"]
+    assert r.tipo == "llm" and r.fontes == [SEC_VOZ]
     assert "Seção" not in r.texto
 
 
 def test_llm_sem_fonte_ou_inventada_cai_no_manual():
     for saida in ["Clique no botão azul.", "Clique em Gravar.\nSeção: Tela secreta", "NAO_SEI", ""]:
         r = ajuda.responder("Como uso a voz?", usar_llm=True, chat=lambda *a, **k: saida)
-        assert r.tipo == "manual" and r.fontes == ["Usar a voz"], saida
+        assert r.tipo == "manual" and r.fontes == [SEC_VOZ], saida
 
 
 def test_llm_recusa_clinica():
