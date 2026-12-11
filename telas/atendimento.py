@@ -53,7 +53,9 @@ def _dos_widgets() -> at.Atendimento:
 def abrir_da_triagem(origem: dict):
     a = at.Atendimento(caso_codigo=origem.get("caso_codigo", ""), cor_triagem=origem.get("cor"),
                        demo=bool(origem.get("demo")), idade=origem.get("idade"), sexo=origem.get("sexo") or "",
-                       palavras_chave=origem.get("palavras_chave", []), papel=origem.get("papel") or "estagiario",
+                       palavras_chave=origem.get("palavras_chave", []),
+                       destino_triagem=origem.get("destino", ""), hipoteses_triagem=origem.get("hipoteses", []),
+                       papel=origem.get("papel") or "estagiario",
                        vigilancia=at.sugerir_vigilancia(origem.get("relato", "")))
     a = at.abrir(a)
     _para_widgets(a)
@@ -102,6 +104,11 @@ st.markdown(f"**{a0.codigo}** · caso da triagem {a0.caso_codigo or ('demonstra�
             + (" · *demonstração*" if a0.demo else "") + (" · **finalizado**" if fechado else ""))
 if a0.palavras_chave:
     ui.palavras_chave([{"rotulo": p, "tipo": "dado"} for p in a0.palavras_chave])
+if a0.destino_triagem or a0.hipoteses_triagem:
+    ui.mini_aviso("rota", (f"<b>Da triagem:</b> direcionamento <b>{ui.esc(a0.destino_triagem or '—')}</b>"
+                           + (" · hipóteses a conferir no exame: " + ui.esc("; ".join(a0.hipoteses_triagem))
+                              if a0.hipoteses_triagem else "")
+                           + ". O problema avaliado abaixo é o que o exame confirmar."))
 
 esq, dir_ = st.columns(2, gap="large")
 with esq:

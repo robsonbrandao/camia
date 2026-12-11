@@ -137,6 +137,8 @@ class Atendimento:
     gestante: bool = False
     necessidades_especiais: bool = False
     palavras_chave: list[str] = field(default_factory=list)
+    destino_triagem: str = ""            # direcionamento sugerido na triagem
+    hipoteses_triagem: list[str] = field(default_factory=list)   # hipóteses (não diagnóstico)
     informacoes_clinicas: str = ""
     problemas: list[str] = field(default_factory=list)           # chaves de PROBLEMAS
     vigilancia: list[int] = field(default_factory=list)

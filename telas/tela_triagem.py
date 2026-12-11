@@ -26,8 +26,10 @@ import anamnese_pdf
 import base_casos
 import classificacao
 import config
+import direcionamento
 import encaminhamento
 import exportar_caso
+import hipoteses
 import llm_local
 import palavras_chave
 import triagem
@@ -73,7 +75,7 @@ for k, v in {"relato": "", "sugestao": None, "relato_analisado": "", "confirmado
              "cor_escolhida": None, "transcricao": "", "ficha": None, "relato_ficha": "",
              "polido_novas": None, "idade": None, "texto_pdf": None, "caso_registrado": None,
              "demo_caso": None, "confirmado_em": None, "versao_modelo": None,
-             "palavras_chave": []}.items():
+             "palavras_chave": [], "hipoteses": [], "hip_llm_msg": ""}.items():
     st.session_state.setdefault(k, v)
 
 triador, exemplo = obter_triador(_assinatura_dados())
@@ -109,7 +111,7 @@ def limpar_resultado(forcar: bool = False):
         return
     for k, v in {"sugestao": None, "relato_analisado": "", "confirmado": None, "cor_escolhida": None,
                  "palavras_chave": [], "caso_registrado": None, "confirmado_em": None,
-                 "texto_triado": ""}.items():
+                 "texto_triado": "", "hipoteses": [], "hip_llm_msg": ""}.items():
         st.session_state[k] = v
     for k in ("comentario", "nome_ficha", "senha_prof"):
         st.session_state.pop(k, None)
@@ -214,6 +216,22 @@ def carregar_demo(caso: dict):
     analisar()
 
 
+def revisar_hipoteses_llm():
+    """LLM local restrito: só escolhe da lista curada e cita trechos do relato."""
+    texto = st.session_state.relato_analisado
+    regras = hipoteses.por_regras(texto)
+    todas, msg = hipoteses.com_llm(texto, regras)
+    st.session_state.hipoteses = todas[: max(3, len([h for h in todas if h.pelo_llm]))][:5]
+    st.session_state.hip_llm_msg = msg
+
+
+def destino_atual(s: triagem.Sugestao) -> dict:
+    """Destino para a cor confirmada (ou a escolhida, antes de confirmar)."""
+    cor = st.session_state.confirmado or st.session_state.cor_escolhida or s.cor
+    return direcionamento.para(cor, s.sinais, st.session_state.relato_analisado, itens=s.itens or None,
+                               hipoteses=st.session_state.hipoteses)
+
+
 def nome_professora() -> str:
     try:
         return base_casos.ajuste(base_casos.conectar(), "nome_professora", "") or ""
@@ -236,6 +254,8 @@ def analisar():
     st.session_state.palavras_chave = palavras_chave.extrair(
         texto, idade=st.session_state.get("idade") or None,
         sexo=conv.sexo if conv is not None else "", itens=conv.itens if conv is not None else None)
+    st.session_state.hipoteses = hipoteses.sugerir(texto)
+    st.session_state.hip_llm_msg = ""
     st.session_state.cor_escolhida = st.session_state.sugestao.cor
     st.session_state.confirmado = None
     st.session_state.confirmado_em = None
@@ -339,6 +359,7 @@ with col_sug, st.container(key="card_urgencia"):
                            + "; ".join(ui.esc(x["descricao"]) for x in s.sinais if x["nivel"] == "vermelho") + ".",
                            rotulo="Emergência")
             ui.md(f'<p style="margin-top:14px"><b>Por quê.</b> {ui.esc(s.justificativa)}</p>')
+            ui.caixa_destino(destino_atual(s), direcionamento.selo(nome_professora()))
             dc = st.session_state.demo_caso
             if demo and dc:
                 certo = dc["cor_pensada"] == s.cor
@@ -371,6 +392,23 @@ if s:
                 ui.caso_parecido(chip(v["cor"]), v["resumo"], v["sim"])
         else:
             st.caption("Nenhum caso parecido na base de referência.")
+    with dir_, st.container(key="card_hipoteses"):
+        ui.titulo_cartao("lupa", "Hipóteses diagnósticas", "Possíveis condições, com o que no relato apoia cada uma")
+        hs = st.session_state.hipoteses
+        aviso = (hipoteses.dados()["aviso"] + " " + hipoteses.selo(nome_professora()) + ".")
+        if hs:
+            ui.lista_hipoteses(hs, aviso)
+        else:
+            ui.lista_hipoteses([], aviso)
+            st.caption("O relato não tem sinais suficientes para nenhuma hipótese da lista. "
+                       "Pergunte: onde dói, desde quando, se dói sozinho ou só com frio/quente/mastigar, "
+                       "se tem inchaço, pus ou febre.")
+        if llm_ok():
+            st.button("Revisar com a IA local", icon=":material/psychology:", on_click=revisar_hipoteses_llm,
+                      help="A IA local só pode escolher hipóteses da lista curada e precisa citar trechos do "
+                           "relato. O que não cumprir isso é descartado.")
+        if st.session_state.hip_llm_msg:
+            st.caption(st.session_state.hip_llm_msg)
 
     with esq, st.container(key="card_decisao"):
         ui.titulo_cartao("decisao", "Decisão do clínico", "Confirme a sugestão ou troque a cor", "03")
@@ -445,7 +483,9 @@ if s:
                     "cor": st.session_state.confirmado, "demo": bool(demo), "papel": papel_reg,
                     "idade": st.session_state.get("idade") or None, "sexo": conv.sexo if conv else "",
                     "relato": st.session_state.relato_analisado,
-                    "palavras_chave": [x["rotulo"] for x in st.session_state.palavras_chave]}
+                    "palavras_chave": [x["rotulo"] for x in st.session_state.palavras_chave],
+                    "destino": destino_atual(s)["rotulo"],
+                    "hipoteses": [h.nome for h in st.session_state.hipoteses]}
                 st.switch_page("telas/atendimento.py")
 
     with dir_:
@@ -472,7 +512,8 @@ if s:
                     sinais=[x["descricao"] for x in s.sinais], versao_modelo=st.session_state.versao_modelo,
                     nome_professora=nome_prof, demo=bool(demo),
                     palavras_chave=[x["rotulo"] for x in st.session_state.palavras_chave],
-                    justificativa=s.justificativa, nome_confirmou=nome_conf)
+                    justificativa=s.justificativa, nome_confirmou=nome_conf,
+                    destino=destino_atual(s), hipoteses=[h.como_dict() for h in st.session_state.hipoteses])
                 e1, e2 = st.columns(2)
                 e1.download_button("Baixar ficha (PDF)", exportar_caso.pdf(caso_exp), icon=":material/picture_as_pdf:",
                                    file_name=exportar_caso.nome_arquivo(caso_exp, "pdf"), mime="application/pdf",
