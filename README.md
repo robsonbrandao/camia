@@ -296,7 +296,11 @@ tests/            testes com PDF sintético (python -m pytest tests -q)
 
 ## Interface
 
-Identidade sóbria e clínica, ancorada nas cores oficiais da USP (Guia de Identidade
+Interface 3.0 (visual de "saúde moderna"): cartões brancos arredondados com sombra
+leve, ícones em círculos, degradês suaves só em azul/turquesa USP e títulos em Open
+Sans forte. Na Triagem, a caixa do relato cresce com o texto (sem barra de rolagem) e
+a caixa da classificação acompanha a rolagem ao lado dela. A versão aparece no pé da
+barra lateral. Cores ancoradas nas cores oficiais da USP (Guia de Identidade
 Visual USP 2025): azul primário #1094AB (Pantone 314U) e amarelo #FCB421 (123U, só
 na faixa do cabeçalho). Tema em `.streamlit/config.toml`; estilos e componentes em
 `ui.py`. Fontes (Open Sans, alternativa oficial da USP; Source Serif 4; IBM Plex Mono;
