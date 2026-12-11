@@ -437,6 +437,16 @@ if s:
                 st.success(f"Caso {cod} registrado como {triagem.ROTULO[st.session_state.confirmado]}. "
                            "Para servir de treino, o professor precisa confirmar a cor na "
                            "Administração (barra lateral), aba Cor do professor.")
+            if st.button("Abrir atendimento", icon=":material/stethoscope:", type="primary",
+                         help="Registrar informações clínicas, procedimentos, complicação e retorno"):
+                conv = st.session_state.ficha
+                st.session_state.atendimento_origem = {
+                    "chave": f"{cod}|{st.session_state.confirmado_em}", "caso_codigo": cod,
+                    "cor": st.session_state.confirmado, "demo": bool(demo), "papel": papel_reg,
+                    "idade": st.session_state.get("idade") or None, "sexo": conv.sexo if conv else "",
+                    "relato": st.session_state.relato_analisado,
+                    "palavras_chave": [x["rotulo"] for x in st.session_state.palavras_chave]}
+                st.switch_page("telas/atendimento.py")
 
     with dir_:
         with st.container(key="card_passos"):
