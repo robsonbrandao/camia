@@ -230,6 +230,14 @@ python anamnese_pdf.py ficha.pdf --llm    # relato polido pelo LLM local
 python -m pytest tests -q                 # testes (PDF sintético)
 ```
 
+## Atendimento (depois da triagem) e exportação para e-SUS APS e RNDS
+
+Na Triagem, depois de confirmar a cor, clique em **Abrir atendimento**. A página
+**Atendimento** registra informações clínicas, problema (CID-10/CIAP-2), procedimentos
+(SIGTAP), complicação, conduta e retorno, e exporta um resumo em texto, uma ficha no
+formato do e-SUS APS (LEDI) e um pacote FHIR no estilo do RAC da RNDS. São **exemplos
+não homologados**: nada é enviado. Detalhes em [docs/integracao_sus.md](docs/integracao_sus.md).
+
 ## Colocar a base real
 
 ```
@@ -289,7 +297,7 @@ cobertura ≥ 85%. Ajuste `CAMIA_MIN_SIM` e `CAMIA_TOP_K` olhando os erros.
 ## Arquivos
 
 ```
-app.py            menu da tela Streamlit (Triagem e Administração)
+app.py            menu da tela Streamlit (Triagem, Atendimento e Administração)
 knowledge_base.py 12 passos + ponte para o conector
 kb_connector.py   interface plugável; RAGConnector (padrão) ou LocalJSON (CAMIA_KB=json)
 rag_index.py      leitura de PDFs/CSVs, fatiamento, índice numpy + BM25, busca híbrida
@@ -308,8 +316,10 @@ base_casos.py     banco local de casos: repetidos, cor do professor, carência, 
 encaminhamento.py próximos passos por cor (conteúdo em conhecimento/encaminhamento_por_cor.json)
 exportar_caso.py  ficha do caso (PDF e texto) para o aluno levar, desidentificada
 palavras_chave.py palavras-chave do paciente (idade, doenças, dor, duração, sinais), vocabulário fixo
+atendimento.py    registro do atendimento (clínica, procedimentos, complicação, retorno) no banco local
+exportar_sus.py   exportação de exemplo: ficha e-SUS APS (LEDI) e pacote FHIR estilo RAC (RNDS)
 casos.py          comandos da base de casos (ler-entrada, rotular, retreinar, voltar...)
-telas/            páginas da tela: Triagem e Administração (app.py é o menu)
+telas/            páginas da tela: Triagem, Atendimento e Administração (app.py é o menu)
 tests/            testes com PDF sintético (python -m pytest tests -q)
 ```
 
