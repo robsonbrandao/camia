@@ -243,6 +243,17 @@ incremental: só reprocessa arquivos novos ou alterados.
   segunda barreira além da anonimização.
 - `ativo=0` no `fontes.csv` tira um documento da base sem apagá-lo.
 
+### Protocolo de Classificação de Risco (tempos por cor)
+
+Os tempos máximos de espera por cor (Vermelho imediato, Laranja até 10 min,
+Amarelo até 60 min, Verde até 120 min, Azul até 240 min) vêm do *Protocolo de
+Classificação de Risco (baseado no protocolo de Manchester)* da Secretaria
+Municipal de Saúde de Aparecida de Goiânia-GO, 2025, p. 7-8, e estão em
+`conhecimento/classificacao_urgencia.json` com a citação. O PDF do protocolo
+não declara licença de reprodução, então **não vai para o GitHub**: guarde-o
+em `documentos/` no seu computador e rode `python ingest.py` para que a CamIA
+possa citá-lo nas respostas.
+
 `python gerar_exemplos.py` cria 2 PDFs e 1 CSV **fictícios** só para testar.
 Apague `documentos/exemplo_*` e `casos/casos_exemplo.csv` ao usar a base real.
 

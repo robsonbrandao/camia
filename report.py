@@ -116,6 +116,8 @@ def gerar_pdf(dados: dict, caminho: str, avatar_path: str | None = None):
                                    ("TOPPADDING", (0, 0), (-1, -1), 6),
                                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
         story.append(faixa)
+        if cu.get("tempo_curto"):
+            story.append(Paragraph(f"<b>Tempo máximo de espera:</b> {cu['tempo_curto']}", ss["Body"]))
         story.append(Paragraph(f"Registrada às {cu.get('hora','')} · Fonte: {cu.get('fonte','')}", ss["Small"]))
     else:
         story.append(Paragraph("Não classificada neste atendimento.", ss["Body"]))

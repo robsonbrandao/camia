@@ -179,6 +179,11 @@ def ler_json_curado(path: Path) -> tuple[list[Trecho], list[str]]:
         corpo = it.get("definicao") or it.get("texto") or ""
         extra = f" (cor {it['cor']})" if it.get("cor") else ""
         texto = f"{meta['titulo']} — {it.get('rotulo', it['id'])}{extra}. {corpo}"
+        if it.get("tempo_texto"):
+            texto += f" Tempo máximo para atendimento: {it['tempo_texto'].lower()}"
+            if it.get("definicao_protocolo"):
+                texto += f" (Protocolo de Classificação de Risco, SMS Aparecida de Goiânia, 2025: \"{it['definicao_protocolo']}\")"
+            texto += "."
         trechos.append(Trecho(id=f"{sha}:k{it['id']}", texto=texto, doc=path.name,
                               tipo_fonte="curado", caso_id=it.get("rotulo", it["id"]),
                               sha=sha, meta=meta))
