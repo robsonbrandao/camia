@@ -11,7 +11,7 @@ seção final "Sobre a mascote de ajuda". As figuras ficam de fora (só no doc).
 
 ## Antes de começar
 
-A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e seis casos práticos do começo ao fim. Ele vale para a **Interface 3.7** (o número aparece no pé da barra lateral).
+A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e sete casos práticos do começo ao fim. Ele vale para a **Interface 3.7** (o número aparece no pé da barra lateral).
 
 **Para quem é cada parte**
 
@@ -28,6 +28,8 @@ A CamIA sugere a cor de urgência de um paciente de odontologia a partir do rela
 3. **O que está marcado como PROPOSTA ainda não foi validado pela professora responsável.** Isso inclui: as regras de sinais de alerta, os próximos passos por cor, os três destinos (urgência odontológica, avaliação médica, agendamento eletivo), a lista de hipóteses diagnósticas e as regras das perguntas rápidas de dor. Na tela elas aparecem com o selo "proposta: a validar pela professora responsável". Os tempos máximos de espera por cor já foram confirmados: Vermelho imediato, Laranja 10 min, Amarelo 60 min, Verde 120 min e Azul 240 min.
 
 **Sobre os prints.** Foram tirados num computador de teste com a base de exemplo (15 casos fictícios) e sem a IA local e sem a voz ligadas. Por isso aparecem os avisos "Base de exemplo", "IA local desligada" e "Voz indisponível". No Mac da equipe, com a planilha dos 50 casos e o Ollama aberto, esses avisos não aparecem.
+
+**Interface 3.7.** Esta versão traz a mascote de ajuda no canto inferior direito de todas as páginas (ela tira dúvidas de uso com base neste manual e não responde perguntas clínicas) e três novidades: o Paciente simulado, a caixa "O que mudaria a cor?" e o grau de confiança. Veja "Novidades da Interface 3.7" e o Caso 7.
 
 ## Abrir a CamIA no Mac
 
@@ -78,7 +80,7 @@ A barra lateral, à esquerda, tem cinco páginas. O caminho normal de um pacient
 | --- | --- | --- | --- |
 | Triagem | Aluno, estagiário, professor | Relato do paciente, cor de urgência, destino, hipóteses, próximos passos, Ficha do caso | Só para confirmar como professor |
 | Atendimento | Aluno, estagiário, professor | Registrar o que foi feito depois da triagem e exportar exemplos para e-SUS e RNDS | Não |
-| Paciente simulado | Aluno | Treinar a anamnese com pacientes fictícios e ver o que faltou perguntar | Não |
+| Paciente simulado | Aluno | Treinar a anamnese com pacientes fictícios, escolher a cor e ver o que faltou perguntar | Não |
 | Painel do gestor | Coordenação | Quantos pacientes por cor e destino, e se a espera ficou dentro do tempo máximo | Não |
 | Administração | Professor e quem cuida do treino | Importar PDFs, dar a cor do professor, treinar, voltar versão, avaliar, ajustes | Sim |
 
@@ -100,10 +102,6 @@ Fonte dos tempos: Protocolo de Classificação de Risco (base Manchester), SMS A
 
 A Triagem tem cinco cartões numerados: 01 Relato, 02 Classificação, 03 Decisão do clínico, 04 Próximos passos e 05 Ficha do caso. Os cartões de 02 em diante só aparecem depois de clicar em **Classificar urgência**.
 
-[image: Figura 1\]
-
-*Figura 1. Triagem depois de classificar: relato à esquerda, cor sugerida à direita (caso fictício).*
-
 ### 1. Colocar o relato (cartão 01)
 
 Há três jeitos de colocar o relato. Todos vão parar na mesma caixa de texto, que pode ser corrigida à mão antes de classificar.
@@ -121,10 +119,6 @@ Logo abaixo do relato fica "Perguntas rápidas": dor de 0 a 10, há quanto tempo
 
 Preencha também a **Idade** (opcional) e clique em **Classificar urgência**.
 
-[image: Figura 2\]
-
-*Figura 2. Relato digitado com as perguntas rápidas preenchidas (dor 9).*
-
 ### 3. Ler a classificação (cartão 02)
 
 De cima para baixo, o cartão mostra:
@@ -140,10 +134,6 @@ De cima para baixo, o cartão mostra:
 - **O que pesou no relato**: o texto aparece grifado. Passe o mouse sobre o grifo para ver o motivo. Sublinhado forte = sinal de emergência ou que segura em Laranja; fundo azul-claro = item da anamnese; pontilhado = palavra que o modelo associa à cor; riscado = sinal citado com negação ("sem febre"), que não pesou.
 - **Casos parecidos**: os três casos da base mais parecidos e a cor que a professora deu a cada um. O número à direita (0 a 1) é o quanto se parecem.
 - **Hipóteses diagnósticas**: até três condições de uma lista fixa de 15, cada uma com as palavras do relato que a apoiam e o que conferir no exame. **Hipótese não é diagnóstico.** Com o Ollama aberto aparece o botão **Revisar com a IA local**, que só pode escolher hipóteses da lista e precisa citar trechos do relato.
-
-[image: Figura 3\]
-
-*Figura 3. "O que pesou no relato": dor forte e lateja pesaram; "inchaço" e "febre" aparecem riscados porque foram negados.*
 
 ### 5. Decidir a cor e quem confirma (cartão 03)
 
@@ -164,10 +154,6 @@ O cartão mostra o que fazer para a cor escolhida: quem avisar, o que reavaliar 
 
 A chave **Demonstração**, ao lado de "PDF da ficha", mostra cinco casos fictícios, um de cada cor. Um clique carrega o relato, as perguntas rápidas e a idade, e já classifica. Abaixo da cor aparece a cor em que o exemplo foi pensado e se a CamIA chegou nela. **Nada do modo demonstração é gravado na base de casos.** Use-o para treinar alunos novos e para apresentar.
 
-[image: Figura 4\]
-
-*Figura 4. Modo demonstração ligado, com os cinco casos fictícios.*
-
 **Dica: paciente novo, página nova.** Ao trocar de paciente digitando um relato novo, as perguntas rápidas e a idade do paciente anterior continuam marcadas. Antes de cada paciente novo, aperte **Cmd+R** (recarregar) ou zere as perguntas rápidas à mão.
 
 ## Ficha do caso e Atendimento
@@ -180,10 +166,6 @@ Depois de confirmar a cor, aparece o cartão **Ficha do caso**, para o aluno lev
 2. Clique em **Baixar ficha (PDF)** para imprimir, ou em **Baixar texto** para colar em outro sistema. "Ver o texto da ficha" mostra o texto para copiar.
 3. A ficha traz: palavras-chave, cor final e tempo máximo, quem confirmou, a sugestão da CamIA e o porquê, o destino e as hipóteses, o relato **desidentificado** (nomes, datas, telefones, endereços e números longos viram marcas como \[nome\] e \[data\]), os próximos passos e espaço para anotações. Casos parecidos de outros pacientes não entram.
 4. Confira a ficha antes de imprimir.
-
-[image: Figura 5\]
-
-*Figura 5. Cartão Ficha do caso, depois de confirmar a cor.*
 
 ### Atendimento
 
@@ -202,10 +184,6 @@ A página **Atendimento** registra o que aconteceu depois da triagem. Ela fica s
 | 06 Salvar | **Salvar rascunho** ou **Finalizar atendimento** | O aviso amarelo lista o que falta para a ficha do e-SUS ficar completa. Finalizado pode ser reaberto com **Reabrir para corrigir** |
 
 **Exportar (cartão 07).** Três botões: **Resumo** (texto), **e-SUS APS** (ficha odontológica no formato LEDI, em JSON) e **RNDS** (pacote FHIR no estilo do RAC). São **exemplos não homologados**: nada é enviado a lugar nenhum. CPF/CNS, data de nascimento, CNES e município aparecem como PREENCHER\_NO\_PEC. O envio real seria feito pelo PEC da unidade e, a partir dele, para a RNDS.
-
-[image: Figura 6\]
-
-*Figura 6. Página Atendimento aberta a partir da triagem (caso de demonstração).*
 
 ## Administração e Painel do gestor
 
@@ -228,10 +206,6 @@ Os 50 casos da planilha da professora já entram como **versão 1**. Cerca de 20
 
 No topo aparecem seis números: no modelo ativo, prontos para treino, em carência, sem cor do professor, teste e possível repetição.
 
-[image: Figura 7\]
-
-*Figura 7. Primeiro acesso à Administração: criar a senha.*
-
 ### As abas
 
 | Aba | O que faz | Quando usar |
@@ -248,14 +222,6 @@ No topo aparecem seis números: no modelo ativo, prontos para treino, em carênc
 
 **Como ler o relatório de viés.** O ponto é o acerto do grupo, a linha é o intervalo de 95% e o traço cinza é o acerto geral. Ponto claro = grupo com menos de 10 casos. Com só 50 casos, intervalos largos e sobrepostos querem dizer que não dá para afirmar diferença entre grupos: o relatório mostra onde olhar, não prova viés.
 
-[image: Figura 8\]
-
-*Figura 8. Aba 2 · Cor do professor, com dois casos aguardando a cor.*
-
-[image: Figura 9\]
-
-*Figura 9. Aba 5 · Avaliar, com o relatório de viés.*
-
 ### Painel do gestor
 
 A página **Painel do gestor** mostra, para os atendimentos registrados: número de atendimentos, quantos foram atendidos dentro do tempo máximo da cor, espera mediana, pacientes por cor, pacientes por destino, espera real contra o tempo máximo de cada cor e atendimentos por dia.
@@ -264,13 +230,49 @@ A página **Painel do gestor** mostra, para os atendimentos registrados: número
 2. Em "Período", escolha últimos 7 dias, 30 dias ou tudo.
 3. A espera real é o início do atendimento menos a chegada, ambos preenchidos na página Atendimento. Sem esses horários o painel não tem o que medir.
 
-[image: Figura 10\]
+## Novidades da Interface 3.7
 
-*Figura 10. Painel do gestor com o Exemplo fictício.*
+A Interface 3.7 traz três novidades. Os casos, os gabaritos e as regras delas são **proposta a validar pela professora**.
+
+### Paciente simulado (treino de anamnese)
+
+O aluno conversa com um paciente fictício, faz a anamnese, escolhe a cor e vê o que faltou perguntar. São 6 pacientes, um de cada cor e mais um Laranja por anticoagulante. Os casos reais nunca entram, e nada do treino é gravado na base de casos.
+
+1. Na barra lateral, clique em **Paciente simulado**.
+2. Escolha um paciente na lista, ou clique em **Sortear paciente**. Depois clique em **Começar com este**. Você vê só a idade, o sexo e o que o paciente diz ao chegar. A cor fica escondida.
+3. Faça as perguntas. Digite na caixa **Sua pergunta ao paciente** e aperte Enter (ou clique em **Enviar**). Para perguntar por voz, grave no microfone e clique em **Enviar a pergunta falada**.
+4. O paciente responde **só o que está escrito no caso**. Quando o caso não tem a informação, ele diz "Isso eu não sei dizer". Quando não entende, pede para perguntar de outro jeito. Com o Ollama aberto, a IA local só ajuda a entender a pergunta e nunca escreve a resposta.
+5. O cartão **Anamnese que você levantou** mostra, como no prontuário, o que você já descobriu.
+6. Quando terminar, escolha a cor em **Sua classificação** e clique em **Terminei: corrigir**.
+7. A **Correção** mostra a sua cor e a do gabarito. Diz se foi subtriagem (cor menos grave, o erro mais perigoso) ou sobretriagem, explica por que o gabarito tem aquela cor e lista o que **faltou perguntar**, com o motivo de cada pergunta.
+8. Ao lado, o cartão "O que a CamIA vê no que você levantou" mostra os sinais que mudariam a cor. Clique em **Baixar o resumo do treino** para guardar a conversa e a correção, ou em **Treinar outro paciente**.
+
+O expansor **Dicas de perguntas** lista os assuntos que o paciente sabe responder: queixa, local, início, dor de 0 a 10, tipo da dor, inchaço, febre, abrir a boca, engolir, respiração, sangramento, pus, trauma, remédios, doenças, alergias, gravidez, hábitos e imunidade.
+
+### O que mudaria a cor?
+
+Na Triagem, logo abaixo da classificação (cartão 02), a caixa **O que mudaria a cor?** lista os sinais que fariam a cor subir. Por exemplo: "Sobe para Laranja se houver febre, trismo ou dor 8 ou mais".
+
+- Um sinal **riscado** foi negado no relato ("sem febre"). Os outros não foram citados, então vale perguntar.
+- Os sinais de emergência (Vermelho) ficam recolhidos. Clique na linha do Vermelho para ver.
+- Quando a cor veio de uma regra fixa, a caixa também diz qual seria a cor sem aquele sinal.
+- Tudo vem só das regras fixas e das perguntas rápidas, nunca de um palpite do modelo. A caixa não muda a cor sugerida.
+
+### Grau de confiança
+
+Abaixo da cor, a caixa **Confiança** diz alta, média ou baixa e mostra os motivos.
+
+| Confiança | Quando aparece | O que fazer |
+| --- | --- | --- |
+| Baixa | As partes da CamIA (casos parecidos, classificador e IA local) discordam em 2 níveis ou mais, a cor mais provável tem pouca força ou o relato é muito curto | Chame o professor antes de confirmar. O aviso aparece também no cartão 03 |
+| Média | As partes discordam em 1 nível, a força é média, o relato é curto ou a cor subiu por dúvida | Leia os motivos antes de confirmar |
+| Alta | As partes concordam | Confirme ou troque como sempre: quem decide é o clínico |
+
+Confiança não é chance de acerto. Nos 50 casos tabulados, a confiança baixa juntou os erros grandes, de 2 níveis ou mais (38% dos casos de confiança baixa, contra 5% dos de confiança alta). Ela não separa bem Verde de Amarelo. Sinal de emergência continua pedindo o supervisor **agora**, qualquer que seja a confiança.
 
 ## Casos práticos
 
-Os seis casos abaixo são **fictícios** e podem ser refeitos na tela para treinar. Os casos 2 e 3 estão prontos no modo demonstração; os casos 1 e 4 são para digitar (copie o relato de cada um). A cor de cada exemplo serve para ensinar o uso da tela, não como conduta clínica.
+Os sete casos abaixo são **fictícios** e podem ser refeitos na tela para treinar. Os casos 2 e 3 estão prontos no modo demonstração; os casos 1 e 4 são para digitar (copie o relato de cada um). A cor de cada exemplo serve para ensinar o uso da tela, não como conduta clínica.
 
 ### Caso 1. Aluno atende paciente Laranja por dor intensa
 
@@ -289,14 +291,6 @@ Os seis casos abaixo são **fictícios** e podem ser refeitos na tela para trein
 
 **O que o aluno aprende:** a dor 9 sozinha já segura o paciente em Laranja, mesmo sem inchaço ou febre. A espera máxima é de 10 minutos, então o supervisor tem que ser avisado na hora.
 
-[image: Figura 11\]
-
-*Figura 11. Caso 1: Laranja, até 10 min, Urgência odontológica.*
-
-[image: Figura 12\]
-
-*Figura 12. Caso 1: próximos passos para a cor Laranja.*
-
 ### Caso 2. Caso que vai para avaliação médica
 
 **Situação.** Dois pacientes com infecção: um com sinal de emergência, outro com inchaço e febre. Os dois estão no modo demonstração.
@@ -309,14 +303,6 @@ Os seis casos abaixo são **fictícios** e podem ser refeitos na tela para trein
 
 **O que o aluno aprende:** cor e destino são coisas diferentes. Um Laranja pode ir para avaliação médica; o destino depende de sinais que envolvem o corpo todo, não só da cor. *As regras de destino são proposta a validar pela professora.*
 
-[image: Figura 13\]
-
-*Figura 13. Caso 2: Vermelho com quadro de Emergência e destino Avaliação médica.*
-
-[image: Figura 14\]
-
-*Figura 14. Caso 2: Laranja com inchaço e febre, também para Avaliação médica.*
-
 ### Caso 3. Caso Verde para agendamento eletivo
 
 1. Com a Demonstração ligada, clique em **4. Dente do fundo quebrou**.
@@ -326,10 +312,6 @@ Os seis casos abaixo são **fictícios** e podem ser refeitos na tela para trein
 5. Baixe a Ficha do caso para o paciente sair com a orientação registrada.
 
 **O que o aluno aprende:** Verde não é "mandar embora". Se houver vaga no dia, pode ser atendido, mas sem passar à frente dos casos mais graves.
-
-[image: Figura 15\]
-
-*Figura 15. Caso 3: Verde, até 120 min, Agendamento eletivo.*
 
 ### Caso 4. Professor corrige a cor
 
@@ -352,14 +334,6 @@ Há dois jeitos de o professor dar a cor: na hora, na Triagem, ou depois, na Adm
 2. Cada caso aparece com o relato desidentificado e a cor que o estagiário deu, mas **sem a sugestão da CamIA**, para não influenciar.
 3. Escolha a cor e clique em **Gravar**. Se a ficha estiver incompleta ou não servir, clique em **Descartar**.
 
-[image: Figura 16\]
-
-*Figura 16. Caso 4: o professor troca Verde por Amarelo e digita a senha.*
-
-[image: Figura 17\]
-
-*Figura 17. Caso 4: caso registrado pelo professor.*
-
 ### Caso 5. Importar um lote de PDFs e retreinar
 
 Para quem cuida do treino. Faça uma vez por semana ou quando chegar um lote de fichas.
@@ -373,14 +347,6 @@ Para quem cuida do treino. Faça uma vez por semana ou quando chegar um lote de 
 7. **Confirmar.** Se melhorou (ou ficou igual), escreva uma descrição (ex.: "casos de dezembro") e clique em **2. Confirmar**. A Triagem passa a usar a versão nova na hora.
 8. **Se piorou:** em **4 · Versões**, escolha a versão anterior e clique em **Usar esta versão**. Nada é apagado.
 9. **Apagar os PDFs.** Os arquivos lidos vão para `entrada/lidos/` e têm dados do paciente. Apague-os quando não precisar mais; o banco não depende deles.
-
-[image: Figura 18\]
-
-*Figura 18. Aba 1 · Importar PDFs depois de importar um PDF sintético.*
-
-[image: Figura 19\]
-
-*Figura 19. Aba 3 · Treinar: o botão de prévia só acende quando há casos prontos.*
 
 ### Caso 6. Preparar a demonstração do hackathon (20/12)
 
@@ -397,6 +363,21 @@ No dia:
 - [ ] Ligar a chave **Demonstração** e usar só os cinco casos fictícios. **Nunca mostrar casos reais nem a aba Casos.**
 - [ ] Sequência sugerida (5 minutos): exemplo 1 da demonstração (Vermelho, quadro de Emergência e Avaliação médica), exemplo 2 (Laranja), exemplo 4 (Verde e Agendamento eletivo), confirmar uma cor e baixar a Ficha do caso, clicar em **Abrir atendimento** e mostrar o botão e-SUS APS, terminar no **Painel do gestor** com "Exemplo fictício".
 - [ ] Falar em voz alta: "a CamIA sugere, quem decide é o clínico" e "as regras marcadas como proposta ainda vão ser validadas pela professora".
+
+### Caso 7. Aluno treina a anamnese com o paciente simulado
+
+**Situação.** Um aluno quer treinar antes do plantão. Ele escolhe o paciente "Sangramento depois de arrancar o dente" (68 anos, homem, fictício). O paciente chega dizendo: "Arranquei um dente ontem e ainda está saindo um pouco de sangue."
+
+1. Na barra lateral, clique em **Paciente simulado**. Escolha "Sangramento depois de arrancar o dente" na lista e clique em **Começar com este**.
+2. Primeira rodada, anamnese curta. Pergunte "O que trouxe o senhor aqui?", "Desde quando?" e "De 0 a 10, quanto dói?". O paciente responde "Uns 3".
+3. Em **Sua classificação**, escolha **Verde** e clique em **Terminei: corrigir**.
+4. A Correção mostra **subtriagem de 2 níveis**: o gabarito é Laranja. Em "Faltou perguntar" aparecem **Sangramento**, **Doenças** e **Remédios de uso contínuo (anticoagulante)**, cada um com o motivo.
+5. Clique em **Treinar outro paciente**, volte a escolher o mesmo paciente e clique em **Começar com este**.
+6. Segunda rodada, anamnese completa. Pergunte também "Está sangrando muito?", "Tem alguma doença?" e "Toma algum remédio todo dia?". O paciente conta que tem arritmia e que toma varfarina.
+7. Escolha **Laranja** e clique em **Terminei: corrigir**. Agora a Correção diz que a cor bate com o gabarito e que não faltou nenhuma pergunta essencial.
+8. Clique em **Baixar o resumo do treino** para levar a conversa e a correção.
+
+**O que o aluno aprende:** a dor baixa engana. Sangramento em quem usa anticoagulante não deixa a cor ficar abaixo de Laranja, e isso só aparece quando se pergunta dos remédios de uso contínuo. Na Triagem real, a caixa "O que mudaria a cor?" lembra a mesma pergunta quando o relato fala de sangramento.
 
 ## Artigos, dados e problemas comuns
 
@@ -458,30 +439,6 @@ Tudo fica na pasta `camia/dados_triagem/`, que **não vai para o GitHub**.
 - **Proposta a validar**: regra escrita pela equipe que ainda não foi aprovada pela professora responsável.
 
 > A CamIA não substitui o julgamento clínico do aluno, do supervisor ou da professora.
-
-## Novidades da Interface 3.7
-
-Três novidades para a demonstração. As regras e os casos delas são **proposta a validar pela professora**.
-
-### Paciente simulado (treino de anamnese)
-
-Na barra lateral, clique em **Paciente simulado**. Escolha um paciente na lista (ou clique em **Sortear paciente**) e clique em **Começar com este**. Você vê só a idade, o sexo e o que o paciente diz ao chegar; a cor fica escondida.
-
-1. Faça as perguntas: digite na caixa **Sua pergunta ao paciente** e aperte Enter (ou **Enviar**), ou grave pelo microfone e clique em **Enviar a pergunta falada**.
-2. O paciente responde **só o que está escrito no caso**. Se o caso não tem a informação, ele diz "Isso eu não sei dizer"; se não entendeu, pede para perguntar de outro jeito. Com o Ollama aberto, a IA local só ajuda a entender a pergunta; ela nunca escreve a resposta.
-3. O cartão **Anamnese que você levantou** mostra o que você já descobriu.
-4. Quando terminar, escolha a cor em **Sua classificação** e clique em **Terminei: corrigir**.
-5. A **Correção** mostra a sua cor e a do gabarito, se foi subtriagem (o erro mais perigoso) ou sobretriagem, por que o gabarito é aquela cor e o que **faltou perguntar**, com o motivo de cada pergunta. Ao lado, "O que a CamIA vê no que você levantou" mostra os sinais que mudariam a cor. Dá para baixar o resumo do treino.
-
-Os pacientes são fictícios (nunca os casos reais) e nada do treino é gravado na base de casos.
-
-### O que mudaria a cor?
-
-Na Triagem, logo abaixo da classificação (cartão 02), a caixa **O que mudaria a cor?** lista os sinais que fariam a cor subir, por exemplo "Sobe para Laranja se houver: febre, trismo, dor 8 ou mais". Os sinais de emergência (Vermelho) ficam recolhidos: clique para ver. Um sinal **riscado** foi negado no relato ("sem febre"); os outros não foram citados e vale perguntar. Quando a cor veio de uma regra fixa, a caixa também diz qual seria a cor sem aquele sinal. Tudo vem só das regras fixas e das perguntas rápidas, nunca de um palpite do modelo.
-
-### Grau de confiança
-
-Abaixo da cor, a caixa **Confiança** diz alta, média ou baixa, com os motivos: as partes da CamIA (casos parecidos, classificador e IA local) discordam, a cor mais provável tem pouca força ou o relato é curto. Com **confiança baixa**, chame o professor antes de confirmar a cor; o aviso aparece também no cartão 03. Confiança não é chance de acerto: nos 50 casos, a confiança baixa juntou os erros grandes (de 2 níveis ou mais), mas não separa bem Verde de Amarelo. Sinal de emergência continua pedindo o supervisor **agora**, qualquer que seja a confiança.
 
 ## Sobre a mascote de ajuda
 
