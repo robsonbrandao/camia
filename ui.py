@@ -646,6 +646,17 @@ section[data-testid="stSidebar"] { background: linear-gradient(180deg, #EAF6F8 0
 .cm-pag h1 { margin:0 !important; padding:0 !important; font-size: 2rem !important; }
 .cm-pag p { margin: 2px 0 0; color: var(--tinta-3); font-size: .92rem; }
 
+/* Palavras-chave do caso: neutras (as 5 cores são só da triagem) */
+.cm-chaves { margin: 2px 0 14px; }
+.cm-chaves .k { font-size:.72rem; text-transform:uppercase; letter-spacing:.1em; color: var(--tinta-3);
+  margin-bottom:6px; font-weight:600; }
+.cm-chaves .lista { display:flex; flex-wrap:wrap; gap:6px; }
+.cm-chave { display:inline-flex; align-items:center; padding:4px 11px; border-radius:999px; font-size:.86rem;
+  background:#FFFFFF; color: var(--tinta); border:1px solid #CFD8DA; line-height:1.35; }
+.cm-chave.perfil { background: var(--azul-suave); border-color: var(--azul-medio); font-weight:700; color: var(--teal-escuro); }
+.cm-chave.alergia { border:1.5px solid var(--tinta); font-weight:700; }
+.cm-chave small { color: var(--tinta-3); font-size:.7rem; margin-right:5px; text-transform:uppercase; letter-spacing:.06em; }
+
 @media (max-width: 900px) {
   .cm-hero { grid-template-columns: 1fr; padding: 22px; }
   .cm-hero-dir { display: none; }
@@ -694,6 +705,18 @@ def titulo_cartao(ic: str, titulo: str, sub: str = "", numero: str = "", alvo=No
 def titulo_pagina(ic: str, titulo: str, sub: str = ""):
     md(f'<div class="cm-pag"><div class="ic">{icone(ic, 26)}</div><div><h1>{esc(titulo)}</h1>'
        f'{f"<p>{esc(sub)}</p>" if sub else ""}</div></div>')
+
+
+def palavras_chave(chaves: list[dict], titulo: str = "Dados do caso", alvo=None):
+    """Chips neutros com o que importa do paciente ('41 anos · diabético · dor
+    intensa'). Nunca usam as cores da triagem."""
+    if not chaves:
+        return
+    itens = "".join(f'<span class="cm-chave {esc(c["tipo"])}" title="{esc(c.get("nome_tipo", ""))}">'
+                    f'{"<small>alergia</small>" if c["tipo"] == "alergia" else ""}'
+                    f'{esc(re.sub(r"^alergia (a )?", "", c["rotulo"]) if c["tipo"] == "alergia" else c["rotulo"])}</span>'
+                    for c in chaves)
+    md(f'<div class="cm-chaves"><div class="k">{esc(titulo)}</div><div class="lista">{itens}</div></div>', alvo)
 
 
 def mini_aviso(ic: str, texto_html: str, alvo=None):

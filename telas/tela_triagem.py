@@ -29,6 +29,7 @@ import config
 import encaminhamento
 import exportar_caso
 import llm_local
+import palavras_chave
 import triagem
 import ui
 import voice
@@ -71,7 +72,8 @@ def chip(cor: str) -> dict:
 for k, v in {"relato": "", "sugestao": None, "relato_analisado": "", "confirmado": None,
              "cor_escolhida": None, "transcricao": "", "ficha": None, "relato_ficha": "",
              "polido_novas": None, "idade": None, "texto_pdf": None, "caso_registrado": None,
-             "demo_caso": None, "confirmado_em": None, "versao_modelo": None}.items():
+             "demo_caso": None, "confirmado_em": None, "versao_modelo": None,
+             "palavras_chave": []}.items():
     st.session_state.setdefault(k, v)
 
 triador, exemplo = obter_triador(_assinatura_dados())
@@ -206,6 +208,10 @@ def analisar():
     st.session_state.texto_triado = entrada["texto"]
     st.session_state.sugestao = triador.sugerir(**entrada)
     st.session_state.relato_analisado = texto
+    conv = st.session_state.ficha
+    st.session_state.palavras_chave = palavras_chave.extrair(
+        texto, idade=st.session_state.get("idade") or None,
+        sexo=conv.sexo if conv is not None else "", itens=conv.itens if conv is not None else None)
     st.session_state.cor_escolhida = st.session_state.sugestao.cor
     st.session_state.confirmado = None
     st.session_state.confirmado_em = None
@@ -297,6 +303,7 @@ with col_sug, st.container(key="card_urgencia"):
         if not s:
             ui.caixa_sugestao(None)
         else:
+            ui.palavras_chave(st.session_state.palavras_chave)
             meta = ""
             if s.escalado_de:
                 meta = (f"Subiu de {triagem.ROTULO[s.escalado_de]} para {triagem.ROTULO[s.cor]}: "
@@ -416,8 +423,11 @@ if s:
 
         if st.session_state.confirmado:
             with st.container(key="card_exportar"):
-                ui.titulo_cartao("baixar", "Exportar para o prontuário", "PDF ou texto, sem identificação", "05")
+                ui.titulo_cartao("baixar", "Ficha do caso", "Para o aluno levar, sem identificação", "05")
                 cod, papel_reg = st.session_state.caso_registrado or ("", "")
+                nome_conf = st.text_input("Seu nome na ficha (opcional)", key="nome_ficha",
+                                          placeholder="Nome de quem confirmou a cor (não o do paciente)",
+                                          help="Aparece só na ficha baixada. Não é gravado na base de casos.")
                 caso_exp = exportar_caso.CasoExportado(
                     cor_final=st.session_state.confirmado, papel=papel_reg, relato=st.session_state.relato_analisado,
                     quando=st.session_state.confirmado_em or dt.datetime.now(), codigo=cod,
@@ -425,19 +435,23 @@ if s:
                     comentario=st.session_state.get("comentario", ""),
                     idade=st.session_state.get("idade") or None,
                     sinais=[x["descricao"] for x in s.sinais], versao_modelo=st.session_state.versao_modelo,
-                    nome_professora=nome_prof, demo=bool(demo))
+                    nome_professora=nome_prof, demo=bool(demo),
+                    palavras_chave=[x["rotulo"] for x in st.session_state.palavras_chave],
+                    justificativa=s.justificativa, nome_confirmou=nome_conf)
                 e1, e2 = st.columns(2)
-                e1.download_button("Baixar PDF", exportar_caso.pdf(caso_exp), icon=":material/picture_as_pdf:",
+                e1.download_button("Baixar ficha (PDF)", exportar_caso.pdf(caso_exp), icon=":material/picture_as_pdf:",
                                    file_name=exportar_caso.nome_arquivo(caso_exp, "pdf"), mime="application/pdf",
-                                   use_container_width=True)
+                                   type="primary", use_container_width=True)
                 txt = exportar_caso.texto(caso_exp)
                 e2.download_button("Baixar texto", txt.encode("utf-8"), icon=":material/description:",
                                    file_name=exportar_caso.nome_arquivo(caso_exp, "txt"), mime="text/plain",
                                    use_container_width=True)
-                with st.expander("Ver o texto para copiar e colar no prontuário"):
+                with st.expander("Ver o texto da ficha (para copiar e colar)"):
                     st.code(txt, language=None)
-                st.caption("Sem nome, documentos ou prontuário do paciente: datas e números longos do relato "
-                           "são mascarados. Confira o texto antes de colar.")
+                st.caption("A ficha traz palavras-chave, cor, tempo máximo, quem confirmou, o porquê, o relato "
+                           "desidentificado e os próximos passos. Nomes, datas, telefones, endereços e números "
+                           "longos do relato são mascarados; casos de outros pacientes não entram. Confira antes "
+                           "de imprimir.")
 
 
 ui.rodape('O fluxo completo de 12 passos continua disponível em <code>streamlit run app_fluxo_completo.py</code>. '

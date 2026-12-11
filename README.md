@@ -74,10 +74,17 @@ Na tela, depois da sugestão:
   `validado_por` e `validado_em` e o aviso "a validar" some. O nome da
   professora mostrado no aviso é digitado em Administração > Ajustes e fica só
   no banco local.
-- **Exportar para o prontuário** (depois de confirmar): PDF ou texto com a cor
-  final, quem confirmou (o papel, não o nome), data e hora, a sugestão da
-  CamIA, o relato desidentificado (datas, números longos e telefones
-  mascarados), os sinais e os próximos passos.
+- **Palavras-chave do caso** (acima da cor sugerida): o que importa do
+  paciente em poucas palavras, por exemplo `41 anos · diabético · dor intensa ·
+  há 3 dias`. Vêm de um vocabulário fixo (`palavras_chave.py`): o texto do
+  relato nunca é copiado, então nome, endereço ou documento não viram
+  palavra-chave. Os chips são neutros; as 5 cores ficam só para a triagem.
+- **Ficha do caso** (depois de confirmar): PDF ou texto para o aluno levar,
+  com palavras-chave, cor final e tempo máximo de espera, quem confirmou (o
+  papel e, se quiser, o nome de quem confirmou), a sugestão da CamIA e o
+  porquê, o relato desidentificado (nomes, datas, telefones, endereços e
+  números longos mascarados), os próximos passos e espaço para anotações.
+  Casos parecidos da base não entram, porque são de outros pacientes.
 - **Modo demonstração** (chave no topo do relato): 5 casos fictícios, um de
   cada cor (`exemplos/casos_demo.json`), carregados e classificados com um
   clique, sem microfone. Nada do modo demonstração é gravado na base.
@@ -299,7 +306,8 @@ config.py         todas as configurações
 anamnese_pdf.py   PDF da ficha de anamnese → relato clínico + itens Sim/Não da triagem
 base_casos.py     banco local de casos: repetidos, cor do professor, carência, versões, histórico de avaliações
 encaminhamento.py próximos passos por cor (conteúdo em conhecimento/encaminhamento_por_cor.json)
-exportar_caso.py  exporta o caso triado em PDF e texto para o prontuário
+exportar_caso.py  ficha do caso (PDF e texto) para o aluno levar, desidentificada
+palavras_chave.py palavras-chave do paciente (idade, doenças, dor, duração, sinais), vocabulário fixo
 casos.py          comandos da base de casos (ler-entrada, rotular, retreinar, voltar...)
 telas/            páginas da tela: Triagem e Administração (app.py é o menu)
 tests/            testes com PDF sintético (python -m pytest tests -q)
