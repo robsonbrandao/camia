@@ -393,6 +393,25 @@ Se algo faltar, a Triagem mostra o que é e como resolver, e Administração >
 Sistema mostra cada item. O ffmpeg do Homebrew é achado mesmo fora do PATH.
 Variáveis: `CAMIA_WHISPER_MODEL`, `CAMIA_WHISPER_PATH`, `CAMIA_WHISPER_DIR`.
 
+## Mascote de ajuda (Interface 3.6)
+
+Em todas as páginas há uma mascote no canto inferior direito (um dente de
+jaleco e estetoscópio, desenho próprio em `assets/mascote_camia.svg`, sem
+fundo, só em azuis USP). Ela fica fechada e só abre a conversa quando alguém
+clica nela.
+
+- Responde **só a dúvidas de como usar o app**, com base em
+  `docs/manual_camia.md`, e mostra a seção do manual de onde tirou a resposta.
+- Ao abrir, oferece perguntas quebra-gelo (lista `QUEBRA_GELO` em `ajuda.py`).
+- **Não dá opinião clínica**: pergunta sobre a cor de um paciente, remédio ou
+  diagnóstico é recusada e a pessoa é mandada para a Triagem e o supervisor.
+- Com o Ollama ligado, a IA local escreve a resposta usando apenas as seções
+  encontradas. Se ela não citar uma seção que existe, a mascote mostra o trecho
+  do manual em vez da resposta da IA. Sem Ollama, mostra direto o trecho.
+  Para não usar a IA na ajuda: `CAMIA_AJUDA_LLM=0`.
+- Para mudar uma resposta, edite o manual (`docs/manual_camia.md`, uma seção
+  por `## `). A mascote relê o arquivo sozinha.
+
 ## Licença
 
 Código sob Apache License 2.0 (ver `LICENSE`). A licença cobre só o código:
