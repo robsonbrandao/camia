@@ -26,7 +26,9 @@ import anamnese_pdf
 import base_casos
 import campos_rapidos as cr
 import classificacao
+import confianca
 import config
+import contrafactual
 import direcionamento
 import encaminhamento
 import exportar_caso
@@ -460,7 +462,10 @@ with col_sug, st.container(key="card_urgencia"):
                 ui.atencao("Sinal de emergência no relato: chame o supervisor <b>agora</b>. "
                            + "; ".join(ui.esc(x["descricao"]) for x in s.sinais if x["nivel"] == "vermelho") + ".",
                            rotulo="Emergência")
+            ui.caixa_confianca(s.confianca_detalhe, confianca.selo(nome_professora()))
             ui.md(f'<p style="margin-top:14px"><b>Por quê.</b> {ui.esc(s.justificativa)}</p>')
+            ui.caixa_contrafactual(contrafactual.calcular(s, texto_completo(), st.session_state.get("campos_analisados")),
+                                   classificacao.NIVEIS, cr.selo(nome_professora()))
             ui.caixa_destino(destino_atual(s), direcionamento.selo(nome_professora()))
             dc = st.session_state.demo_caso
             if demo and dc:
@@ -544,6 +549,8 @@ if s:
                 senha_ok = bool(senha) and base_casos.conferir_senha(con_b, senha)
                 if senha and not senha_ok:
                     st.error("Senha incorreta.")
+        if papel == "estagiario" and s.confianca == "baixa" and not st.session_state.confirmado:
+            ui.mini_aviso("pessoas", "<b>Confiança baixa:</b> chame o professor antes de confirmar esta cor.")
         rot = "Confirmar sugestão" if escolhida == s.cor else f"Registrar como {triagem.ROTULO[escolhida]}"
         if st.button(rot, type="primary", icon=":material/check:",
                      disabled=bool(st.session_state.confirmado) or not senha_ok):

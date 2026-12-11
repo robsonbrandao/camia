@@ -412,6 +412,34 @@ clica nela.
 - Para mudar uma resposta, edite o manual (`docs/manual_camia.md`, uma seção
   por `## `). A mascote relê o arquivo sozinha.
 
+## Paciente simulado, "o que mudaria a cor?" e confiança (Interface 3.7)
+
+Tudo aqui é **proposta a validar pela professora** (casos, gabaritos e limiares).
+
+- **Paciente simulado** (página `telas/paciente_simulado.py`, lógica em
+  `paciente_simulado.py`, casos em `exemplos/pacientes_simulados.json`): o aluno
+  conversa por texto ou voz com um paciente **fictício** (nunca os 50 casos
+  reais), escolhe a cor e recebe a correção: subtriagem/sobretriagem, o que
+  faltou perguntar (tópicos marcados como essenciais no caso) e o que mudaria a
+  cor no que ele levantou. O paciente só revela o que está escrito no caso: cada
+  pergunta é ligada a tópicos (febre, inchaço, remédios...) por palavras-chave e
+  a resposta é a fala escrita no caso. O LLM local, se ligado, só escolhe o
+  tópico quando as palavras-chave não pegam; nunca escreve a resposta. Nada do
+  treino é gravado na base.
+- **O que mudaria a cor?** (`contrafactual.py`): na Triagem, abaixo da cor, os
+  fatores que fariam a cor subir (sinais de `sinais_alerta.json` e pisos de
+  `campos_rapidos.json`), marcando o que o relato negou e o que não foi citado.
+  Quando a cor veio de um piso, mostra qual seria sem ele. Só regras fixas,
+  nunca palpite do modelo; a cor sugerida não muda.
+- **Grau de confiança** (`confianca.py`, limiares em
+  `conhecimento/confianca.json`): alta, média ou baixa, com os motivos (casos
+  parecidos x classificador x LLM discordam, probabilidade fraca, relato curto).
+  Baixa = "chame o professor antes de confirmar". Não é chance de acerto: na
+  validação cruzada dos 50 casos (sem embeddings e sem LLM), 38% dos casos de
+  confiança baixa erraram por 2 níveis ou mais, contra 5% dos de confiança alta;
+  ela não prevê o erro de 1 nível entre Verde e Amarelo.
+  `python avaliar_triagem.py` agora imprime a tabela por nível de confiança.
+
 ## Licença
 
 Código sob Apache License 2.0 (ver `LICENSE`). A licença cobre só o código:

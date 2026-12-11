@@ -5,6 +5,8 @@ Três páginas na barra lateral:
   Triagem         relato por voz/texto/PDF -> sugestão de cor -> confirmação
   Atendimento     depois da triagem: clínica, procedimentos, complicação,
                   conduta e retorno; exporta exemplo para e-SUS APS e RNDS
+  Paciente simulado  treino de anamnese com pacientes fictícios: o aluno
+                  pergunta, escolhe a cor e vê o que faltou perguntar
   Painel do gestor  volume por cor e destino, espera real x tempo máximo
   Administração   (com senha) importar PDFs, cor do professor, treinar,
                   versões, avaliar, estado do sistema e ajustes
@@ -27,12 +29,14 @@ pagina = st.navigation([
     st.Page(RAIZ / "telas" / "tela_triagem.py", title="Triagem", icon=":material/emergency:", default=True),
     st.Page(RAIZ / "telas" / "atendimento.py", title="Atendimento", icon=":material/stethoscope:",
             url_path="atendimento"),
+    st.Page(RAIZ / "telas" / "paciente_simulado.py", title="Paciente simulado", icon=":material/school:",
+            url_path="paciente-simulado"),
     st.Page(RAIZ / "telas" / "gestor.py", title="Painel do gestor", icon=":material/monitoring:",
             url_path="gestor"),
     st.Page(RAIZ / "telas" / "administracao.py", title="Administração", icon=":material/admin_panel_settings:",
             url_path="administracao"),
 ])
-st.sidebar.caption("CamIA · Interface 3.6")
+st.sidebar.caption("CamIA · Interface 3.7")
 # Mascote de ajuda (canto inferior direito): antes de pagina.run() porque
 # algumas páginas param no meio (st.stop) e ela precisa aparecer em todas.
 mascote.mostrar()

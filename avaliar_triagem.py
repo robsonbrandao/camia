@@ -84,10 +84,24 @@ def avaliar(casos, entrada="ficha", llm=False, embeddings=False, **kw):
         preds["combinado"].append(GRAV[s.cor_modelo])
         preds["final"].append(GRAV[s.cor])
         detalhes.append({"caso": c.id, "real": c.cor, "sugerida": s.cor, "modelo": s.cor_modelo,
-                         "escalado_de": s.escalado_de, "probs": s.probs,
+                         "escalado_de": s.escalado_de, "probs": s.probs, "confianca": s.confianca,
                          "sinais": [x["id"] for x in s.sinais],
                          "vizinhos": [(v["id"], v["cor"], v["sim"]) for v in s.similares]})
     return y, preds, detalhes
+
+
+def por_confianca(detalhes: list[dict]) -> dict:
+    """Acerto por grau de confiança: a confiança baixa deve juntar os erros grandes."""
+    out = {}
+    for nivel in ("alta", "média", "baixa"):
+        d = [x for x in detalhes if x.get("confianca") == nivel]
+        if not d:
+            continue
+        dif = [GRAV[x["sugerida"]] - GRAV[x["real"]] for x in d]
+        out[nivel] = {"n": len(d), "acuracia": sum(v == 0 for v in dif) / len(d),
+                      "erro_2_niveis": sum(abs(v) >= 2 for v in dif) / len(d),
+                      "subtriagem": sum(v > 0 for v in dif) / len(d)}
+    return out
 
 
 def main():
@@ -116,6 +130,12 @@ def main():
               f"{m['subtriagem']:>12.0%}{m['sobretriagem']:>14.0%}")
     print("\nMatriz de confusão da sugestão final (linhas = professora):")
     imprimir_matriz(res["metodos"]["final"]["matriz"])
+    conf = por_confianca(det)
+    res["por_confianca"] = conf
+    print("\nPor grau de confiança (a baixa deve juntar os erros grandes):")
+    print(f"{'confiança':<12}{'casos':>7}{'acurácia':>10}{'erro de 2+ níveis':>19}{'subtriagem':>12}")
+    for nivel, m in conf.items():
+        print(f"{nivel:<12}{m['n']:>7}{m['acuracia']:>10.0%}{m['erro_2_niveis']:>19.0%}{m['subtriagem']:>12.0%}")
     import vies
     rel = vies.relatorio(casos, y, preds["final"])
     res["vies"] = rel

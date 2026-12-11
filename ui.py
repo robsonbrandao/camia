@@ -556,6 +556,8 @@ section[data-testid="stSidebar"] { background: linear-gradient(180deg, #EAF6F8 0
 [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [class*="st-key-card"]:last-child { height: 100%; }
 /* A caixa de urgência acompanha a rolagem dentro do cartão enquanto o relato é longo */
 .st-key-urg_fixo, [data-testid="stLayoutWrapper"]:has(> .st-key-urg_fixo) { position: sticky; top: 64px; z-index: 2; }
+/* Interface 3.7: com confiança e "o que mudaria a cor?" o cartão pode passar da altura da tela; rola por dentro */
+.st-key-urg_fixo { max-height: calc(100vh - 80px); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 /* Caixa do relato: mostra o texto inteiro, sem barra de rolagem interna */
 .st-key-card_relato textarea { min-height: 220px; overflow-y: hidden; resize: none; }
 
@@ -678,11 +680,31 @@ section[data-testid="stSidebar"] { background: linear-gradient(180deg, #EAF6F8 0
 .cm-hip .contra { font-size:.8rem; color: var(--tinta-3); margin-top:5px; }
 .cm-hip .conf { font-size:.82rem; color: var(--tinta-2); margin-top:6px; }
 .cm-hip-aviso { font-size:.8rem; color: var(--tinta-3); margin: 2px 0 6px; }
+/* Grau de confiança e "o que mudaria a cor?" (Interface 3.7): neutros; só os chips levam a cor da triagem */
+.cm-conf { border:1px solid var(--linha); border-radius:14px; background:#FFFFFF; padding:10px 14px; margin:10px 0 4px; }
+.cm-conf.baixa { border:2px solid var(--tinta); background:#F4F6F7; }
+.cm-conf .k { font-size:.72rem; text-transform:uppercase; letter-spacing:.1em; color: var(--tinta-3); font-weight:600; }
+.cm-conf .msg { font-size:.95rem; color: var(--tinta); font-weight:700; margin-top:3px; }
+.cm-conf.alta .msg { font-weight:600; font-size:.9rem; color: var(--tinta-2); }
+.cm-conf ul { margin:5px 0 0 18px; padding:0; font-size:.84rem; color: var(--tinta-2); }
+.cm-cf { border:1px solid var(--linha); border-radius:14px; background:#FFFFFF; padding:10px 14px; margin:10px 0 4px; }
+.cm-cf .k { font-size:.72rem; text-transform:uppercase; letter-spacing:.1em; color: var(--tinta-3); font-weight:600; }
+.cm-cf .g { margin-top:8px; }
+.cm-cf .g .cab { font-size:.86rem; color: var(--tinta); font-weight:600; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.cm-cf details.g summary { cursor:pointer; list-style:none; }
+.cm-cf details.g summary::-webkit-details-marker { display:none; }
+.cm-cf details.g[open] summary { margin-bottom:2px; }
+.cm-cf .fat { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
+.cm-cf .fat span { font-size:.8rem; border-radius:8px; padding:2px 8px; background: var(--azul-bg); color: var(--tinta); }
+.cm-cf .fat span.negado { background:#F1F3F3; color: var(--tinta-3); text-decoration: line-through; }
+.cm-cf .fat span.respondido { background:#F1F3F3; color: var(--tinta-2); }
+.cm-cf .leg { font-size:.76rem; color: var(--tinta-3); margin-top:8px; }
 
 @media (max-width: 900px) {
   .cm-hero { grid-template-columns: 1fr; padding: 22px; }
   .cm-hero-dir { display: none; }
   .st-key-urg_fixo, [data-testid="stLayoutWrapper"]:has(> .st-key-urg_fixo) { position: static; }
+  .st-key-urg_fixo { max-height: none; overflow: visible; }
 }
 </style>
 """
@@ -806,6 +828,60 @@ def lista_hipoteses(hs: list, aviso: str, alvo=None):
            + (f'<div class="contra">Pesou contra: {contra}.</div>' if contra else "")
            + (f'<div class="conf"><b>Conferir no exame:</b> {esc(h.conferir)}</div>' if h.conferir else "")
            + '</div>', alvo)
+
+
+def caixa_confianca(det: dict, selo_txt: str = "", alvo=None):
+    """Grau de confiança com os motivos. Baixa = caixa de tinta escura (alerta de
+    segurança nunca usa as cores da triagem)."""
+    if not det:
+        return
+    nivel = det["nivel"]
+    cls = {"baixa": "baixa", "média": "media", "alta": "alta"}[nivel]
+    mot = "".join(f"<li>{esc(m['texto'])}</li>" for m in det["motivos"][:4])
+    md(f'<div class="cm-conf {cls}"><div class="k">Confiança {esc(nivel)}'
+       f'{f" · {esc(selo_txt)}" if selo_txt else ""}</div>'
+       f'<div class="msg">{esc(det["mensagem"])}</div>'
+       + (f"<ul>{mot}</ul>" if mot else "") + "</div>", alvo)
+
+
+def caixa_contrafactual(r: dict, niveis: list[dict], selo_txt: str = "", alvo=None):
+    """'O que mudaria a cor?': fatores das regras fixas e das perguntas rápidas."""
+    por_cor = {n["cor"]: n for n in niveis}
+
+    def chip(cor):
+        n = por_cor[cor]
+        return chip_classificacao({**n, "rotulo": cor.capitalize()}, cheio=True)
+
+    def curto(t):
+        return re.sub(r"\s*\(.*?\)\s*$", "", t)
+
+    grupos = []
+    for g in r["sobe"]:
+        fat = "".join(
+            f'<span class="{esc(f["situacao"])}" title="{esc(f["descricao"])}'
+            f'{" · negado no relato" if f["situacao"] == "negado" else (" · não citado: vale perguntar" if f["situacao"] == "nao_citado" else "")}">'
+            f'{esc(curto(f["descricao"]))}</span>' for f in g["fatores"])
+        if g["cor"] == "vermelho":
+            # Os sinais de emergência são muitos: ficam recolhidos para a caixa não crescer demais
+            grupos.append(f'<details class="g"><summary class="cab">Sobe para {chip("vermelho")} com qualquer '
+                          f'sinal de emergência ({len(g["fatores"])}): ver</summary><div class="fat">{fat}</div></details>')
+        else:
+            grupos.append(f'<div class="g"><div class="cab">Sobe para {chip(g["cor"])} se houver:</div>'
+                          f'<div class="fat">{fat}</div></div>')
+    for d in r["desce"]:
+        grupos.append(f'<div class="g"><div class="cab">Sem “{esc(curto(d["descricao"]).lower())}”, '
+                      f'seria {chip(d["cor"])}</div></div>')
+    if r.get("desce_todos"):
+        dt = r["desce_todos"]
+        grupos.append(f'<div class="g"><div class="cab">Só desce para {chip(dt["cor"])} se nenhum destes estiver '
+                      'presente:</div><div class="fat">'
+                      + "".join(f"<span>{esc(curto(x))}</span>" for x in dt["descricoes"]) + "</div></div>")
+    if not grupos:
+        grupos.append('<div class="g"><div class="cab">Nenhuma regra fixa mudaria esta cor.</div></div>')
+    md(f'<div class="cm-cf"><div class="k">O que mudaria a cor?{f" · {esc(selo_txt)}" if selo_txt else ""}</div>'
+       + "".join(grupos)
+       + '<div class="leg">Só regras fixas e perguntas rápidas, nunca palpite do modelo. Riscado = o relato negou; '
+         'os outros não foram citados: vale perguntar.</div></div>', alvo)
 
 
 def altura_relato(texto: str, minimo: int = 260):
