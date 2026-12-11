@@ -9,7 +9,7 @@ import ajuda  # noqa: E402
 
 ESPERADO = {
     "Como começo uma triagem?": "Triagem, passo a passo › 1. Colocar o relato",
-    "O que significa cada cor?": "As quatro páginas da CamIA",
+    "O que significa cada cor?": "As páginas da CamIA",
     "Como o professor corrige a cor?": "Triagem, passo a passo › 5. Decidir a cor",
     "Onde ficam os dados?": "Artigos, dados e problemas comuns › Onde ficam os dados",
     "Como uso a voz?": "Triagem, passo a passo › 1. Colocar o relato",
@@ -95,3 +95,14 @@ def test_llm_fora_do_ar_cai_no_manual():
     def chat(*a, **k):
         raise RuntimeError("sem Ollama")
     assert ajuda.responder("Como uso a voz?", usar_llm=True, chat=chat).tipo == "manual"
+
+
+def test_novidades_da_interface_3_7():
+    casos = {
+        "como funciona o paciente simulado?": "Paciente simulado",
+        "o que é o grau de confiança?": "Grau de confiança",
+        "o que mudaria a cor?": "O que mudaria a cor",
+    }
+    for q, sec in casos.items():
+        r = ajuda.responder(q, usar_llm=False)
+        assert r.tipo == "manual" and r.fontes and sec in r.fontes[0], (q, r.tipo, r.fontes)

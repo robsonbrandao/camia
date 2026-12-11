@@ -11,7 +11,7 @@ seção final "Sobre a mascote de ajuda". As figuras ficam de fora (só no doc).
 
 ## Antes de começar
 
-A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e seis casos práticos do começo ao fim. Ele vale para a **Interface 3.6** (o número aparece no pé da barra lateral).
+A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e seis casos práticos do começo ao fim. Ele vale para a **Interface 3.7** (o número aparece no pé da barra lateral).
 
 **Para quem é cada parte**
 
@@ -55,7 +55,7 @@ CAMIA_LLM_MODEL=qwen3.5:27b streamlit run app.py --server.port 8501
 **Etapa 3. Abrir no navegador**
 
 1. O navegador costuma abrir sozinho. Se não abrir, digite `http://localhost:8501` na barra de endereço do Chrome ou do Safari.
-2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 3.6**. Se estiver outro número, veja "Problemas comuns".
+2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 3.7**. Se estiver outro número, veja "Problemas comuns".
 
 **Para fechar.** Volte ao Terminal e aperte **Control+C**. Depois feche o navegador. O Ollama pode continuar aberto.
 
@@ -70,14 +70,15 @@ pip install -r requirements.txt
 
 Depois abra de novo pela Etapa 2 e, no navegador, aperte **Cmd+Shift+R** para limpar a página antiga.
 
-## As quatro páginas da CamIA
+## As páginas da CamIA
 
-A barra lateral, à esquerda, tem quatro páginas. O caminho normal de um paciente é Triagem, depois Atendimento; as outras duas são para quem acompanha e cuida do sistema.
+A barra lateral, à esquerda, tem cinco páginas. O caminho normal de um paciente é Triagem, depois Atendimento; o Paciente simulado é para treinar; as outras duas são para quem acompanha e cuida do sistema.
 
 | Página | Quem usa | Para que serve | Pede senha? |
 | --- | --- | --- | --- |
 | Triagem | Aluno, estagiário, professor | Relato do paciente, cor de urgência, destino, hipóteses, próximos passos, Ficha do caso | Só para confirmar como professor |
 | Atendimento | Aluno, estagiário, professor | Registrar o que foi feito depois da triagem e exportar exemplos para e-SUS e RNDS | Não |
+| Paciente simulado | Aluno | Treinar a anamnese com pacientes fictícios e ver o que faltou perguntar | Não |
 | Painel do gestor | Coordenação | Quantos pacientes por cor e destino, e se a espera ficou dentro do tempo máximo | Não |
 | Administração | Professor e quem cuida do treino | Importar PDFs, dar a cor do professor, treinar, voltar versão, avaliar, ajustes | Sim |
 
@@ -385,7 +386,7 @@ Para quem cuida do treino. Faça uma vez por semana ou quando chegar um lote de 
 
 Na véspera:
 
-- [ ] Atualizar o código (`git pull`) e conferir **Interface 3.6** no pé da barra lateral.
+- [ ] Atualizar o código (`git pull`) e conferir **Interface 3.7** no pé da barra lateral.
 - [ ] Abrir o Ollama e, em Administração > **7 · Sistema**, conferir as bolinhas verdes (Ollama, modelo qwen3.5:27b, bge-m3, voz).
 - [ ] Rodar `bash instalar_voz.sh` se a voz estiver vermelha, e testar o microfone uma vez.
 - [ ] Rodar Administração > **5 · Avaliar** e anotar os números para os slides.
@@ -435,7 +436,7 @@ Tudo fica na pasta `camia/dados_triagem/`, que **não vai para o GitHub**.
 | O que aparece | O que fazer |
 | --- | --- |
 | `Port 8501 is already in use` | Já há uma CamIA aberta. Ache a outra janela do Terminal e aperte Control+C. Se não achar, rode `lsof -ti :8501 \| xargs kill` e abra de novo |
-| O pé da barra lateral não diz Interface 3.6, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
+| O pé da barra lateral não diz Interface 3.7, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
 | A tela mudou mas parece "velha" ou quebrada | Aperte **Cmd+Shift+R** no navegador para limpar a página guardada |
 | "IA local desligada" no topo | Abra o app Ollama. Se continuar, veja Administração > 7 · Sistema; se faltar o modelo, rode `ollama pull qwen3.5:27b` e `ollama pull bge-m3` |
 | "Voz indisponível" | Com a CamIA fechada, na pasta camia, rode `bash instalar_voz.sh` e abra de novo |
@@ -457,6 +458,30 @@ Tudo fica na pasta `camia/dados_triagem/`, que **não vai para o GitHub**.
 - **Proposta a validar**: regra escrita pela equipe que ainda não foi aprovada pela professora responsável.
 
 > A CamIA não substitui o julgamento clínico do aluno, do supervisor ou da professora.
+
+## Novidades da Interface 3.7
+
+Três novidades para a demonstração. As regras e os casos delas são **proposta a validar pela professora**.
+
+### Paciente simulado (treino de anamnese)
+
+Na barra lateral, clique em **Paciente simulado**. Escolha um paciente na lista (ou clique em **Sortear paciente**) e clique em **Começar com este**. Você vê só a idade, o sexo e o que o paciente diz ao chegar; a cor fica escondida.
+
+1. Faça as perguntas: digite na caixa **Sua pergunta ao paciente** e aperte Enter (ou **Enviar**), ou grave pelo microfone e clique em **Enviar a pergunta falada**.
+2. O paciente responde **só o que está escrito no caso**. Se o caso não tem a informação, ele diz "Isso eu não sei dizer"; se não entendeu, pede para perguntar de outro jeito. Com o Ollama aberto, a IA local só ajuda a entender a pergunta; ela nunca escreve a resposta.
+3. O cartão **Anamnese que você levantou** mostra o que você já descobriu.
+4. Quando terminar, escolha a cor em **Sua classificação** e clique em **Terminei: corrigir**.
+5. A **Correção** mostra a sua cor e a do gabarito, se foi subtriagem (o erro mais perigoso) ou sobretriagem, por que o gabarito é aquela cor e o que **faltou perguntar**, com o motivo de cada pergunta. Ao lado, "O que a CamIA vê no que você levantou" mostra os sinais que mudariam a cor. Dá para baixar o resumo do treino.
+
+Os pacientes são fictícios (nunca os casos reais) e nada do treino é gravado na base de casos.
+
+### O que mudaria a cor?
+
+Na Triagem, logo abaixo da classificação (cartão 02), a caixa **O que mudaria a cor?** lista os sinais que fariam a cor subir, por exemplo "Sobe para Laranja se houver: febre, trismo, dor 8 ou mais". Os sinais de emergência (Vermelho) ficam recolhidos: clique para ver. Um sinal **riscado** foi negado no relato ("sem febre"); os outros não foram citados e vale perguntar. Quando a cor veio de uma regra fixa, a caixa também diz qual seria a cor sem aquele sinal. Tudo vem só das regras fixas e das perguntas rápidas, nunca de um palpite do modelo.
+
+### Grau de confiança
+
+Abaixo da cor, a caixa **Confiança** diz alta, média ou baixa, com os motivos: as partes da CamIA (casos parecidos, classificador e IA local) discordam, a cor mais provável tem pouca força ou o relato é curto. Com **confiança baixa**, chame o professor antes de confirmar a cor; o aviso aparece também no cartão 03. Confiança não é chance de acerto: nos 50 casos, a confiança baixa juntou os erros grandes (de 2 níveis ou mais), mas não separa bem Verde de Amarelo. Sinal de emergência continua pedindo o supervisor **agora**, qualquer que seja a confiança.
 
 ## Sobre a mascote de ajuda
 

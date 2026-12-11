@@ -262,6 +262,20 @@ def _negado(t: str, ini: int) -> bool:
     return bool(m) and not _QUEBRA.search(frase[m.end():])
 
 
+def sinais_negados(texto: str) -> set[str]:
+    """Ids das regras citadas no relato só de forma negada ("sem febre", "nega
+    inchaço"): o clínico perguntou e o paciente disse que não."""
+    t = norm(texto)
+    achados = {s["id"] for s in detectar_sinais(texto)}
+    return {r["id"] for r in _REGRAS if r["id"] not in achados
+            and any(rx.search(t) for rx in r["_re"])}
+
+
+def regras() -> list[dict]:
+    """As regras fixas (sem os regex compilados), na ordem do arquivo."""
+    return [{k: v for k, v in r.items() if k != "_re"} for r in _REGRAS]
+
+
 def detectar_sinais(texto: str) -> list[dict]:
     t = norm(texto)
     achados = []
@@ -483,6 +497,14 @@ class Sugestao:
     escalado_de: str | None = None
     cor_modelo: str | None = None
     itens: dict = field(default_factory=dict)
+    # Para o grau de confiança (confianca.py): o que cada parte achou sozinha
+    cor_casos: str | None = None          # voto dos casos parecidos
+    cor_classificador: str | None = None  # classificador sozinho
+    cor_llm: str | None = None            # LLM local (se usado)
+    cor_antes_regras: str | None = None   # depois da "dúvida -> mais grave", antes dos pisos
+    vizinhos: list = field(default_factory=list)   # [{"cor", "sim"}] dos k casos mais parecidos
+    palavras_relato: int = 0
+    confianca_detalhe: dict = field(default_factory=dict)
 
     def nivel(self) -> dict:
         return classificacao.nivel_por_cor(self.cor)
@@ -562,6 +584,7 @@ class Triador:
         metodo = "casos parecidos + classificador"
 
         justificativa = ""
+        cor_llm = None
         usar_llm = self.usar_llm if llm is None else llm
         if usar_llm is None:
             import llm_local
@@ -572,6 +595,7 @@ class Triador:
                 one = np.full(len(CORES), 0.02)
                 one[GRAV[r["cor"]]] = 1.0
                 p = 0.5 * p + 0.5 * one / one.sum()
+                cor_llm = r["cor"]
                 justificativa = r.get("justificativa", "")
                 metodo = "LLM local (few-shot com casos parecidos) + casos + classificador"
 
@@ -584,6 +608,7 @@ class Triador:
         seg = ordem[1]
         if seg < ordem[0] and p[ordem[0]] - p[seg] <= self.margem:
             escalado_de, cor = cor, CORES[seg]
+        cor_antes_regras = cor
         # Regras fixas
         if any(s["nivel"] == "vermelho" for s in sinais):
             if cor != "vermelho":
@@ -596,19 +621,25 @@ class Triador:
             escalado_de = escalado_de or cor
             cor = "amarelo"
 
-        top = float(p.max())
-        confianca = "alta" if top >= 0.6 else ("média" if top >= 0.4 else "baixa")
         similares = [{"id": self.casos[i].id, "cor": self.casos[i].cor,
                       "resumo": self.casos[i].resumo(), "sim": round(float(sims[i]), 2),
                       "origem": self.casos[i].origem} for i in viz[:3]]
         if not justificativa:
             justificativa = self._justificar(cor, sinais, itens, similares)
-        return Sugestao(cor=cor, probs={CORES[i]: round(float(p[i]), 3) for i in range(len(CORES))},
-                        confianca=confianca, sinais=sinais,
-                        alerta_vermelho=any(s["nivel"] == "vermelho" for s in sinais),
-                        similares=similares, justificativa=justificativa, metodo=metodo,
-                        escalado_de=escalado_de, cor_modelo=cor_modelo,
-                        itens={k: v for k, v in itens.items() if v})
+        sug = Sugestao(cor=cor, probs={CORES[i]: round(float(p[i]), 3) for i in range(len(CORES))},
+                       confianca="", sinais=sinais,
+                       alerta_vermelho=any(s["nivel"] == "vermelho" for s in sinais),
+                       similares=similares, justificativa=justificativa, metodo=metodo,
+                       escalado_de=escalado_de, cor_modelo=cor_modelo,
+                       itens={k: v for k, v in itens.items() if v},
+                       cor_casos=CORES[int(np.argmax(p_knn))], cor_classificador=CORES[int(np.argmax(p_log))],
+                       cor_llm=cor_llm, cor_antes_regras=cor_antes_regras,
+                       vizinhos=[{"cor": self.casos[i].cor, "sim": round(float(sims[i]), 3)} for i in viz],
+                       palavras_relato=len(termos(texto)))
+        import confianca
+        sug.confianca_detalhe = confianca.avaliar(sug)
+        sug.confianca = sug.confianca_detalhe["nivel"]
+        return sug
 
     def palavras_que_pesaram(self, texto: str, cor: str, n: int = 5) -> list[str]:
         """Radicais da queixa que mais empurram o classificador para `cor`

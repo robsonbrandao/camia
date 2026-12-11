@@ -1,0 +1,18 @@
+{
+  "titulo": "Grau de confiança da sugestão de cor",
+  "situacao": "PROPOSTA da equipe CamIA, ainda NÃO validada pela professora responsável",
+  "validado_por": "",
+  "validado_em": "",
+  "fonte": "Critérios da equipe CamIA: medem se as partes da CamIA (casos parecidos, classificador e IA local) concordam e se a cor mais provável tem força. NÃO é a chance de acerto. Na validação cruzada dos 50 casos (sem embeddings e sem LLM), a confiança baixa juntou os erros grandes: 38% dos casos de confiança baixa (só o relato) erraram por 2 níveis ou mais, contra 5% dos de confiança alta. Ela não prevê o erro de 1 nível entre Verde e Amarelo. Rode python avaliar_triagem.py --llm no Mac para ver os números com o modelo completo. Edite este arquivo para ajustar.",
+  "casos_comparados": 5,
+  "cores_diferentes_leve": 4,
+  "prob_forte": 0.35,
+  "prob_leve": 0.5,
+  "palavras_forte": 6,
+  "palavras_leve": 10,
+  "mensagens": {
+    "baixa": "Confiança baixa: chame o professor antes de confirmar a cor.",
+    "media": "Confiança média: confira os motivos antes de confirmar.",
+    "alta": "As partes da CamIA concordam. Mesmo assim, quem decide é o clínico."
+  }
+}

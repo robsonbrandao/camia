@@ -93,7 +93,7 @@ _SINONIMOS = {
 SECAO_QUEBRA_GELO = {
     # pergunta: (início do título da seção, trecho onde começa a resposta sem IA)
     "Como começo uma triagem?": ("Triagem, passo a passo › 1.", ""),
-    "O que significa cada cor?": ("As quatro páginas da CamIA", "**As cinco cores"),
+    "O que significa cada cor?": ("As páginas da CamIA", "**As cinco cores"),
     "Como o professor corrige a cor?": ("Triagem, passo a passo › 5.", ""),
     "Onde ficam os dados?": ("Artigos, dados e problemas comuns › Onde ficam os dados", ""),
     "Como uso a voz?": ("Triagem, passo a passo › 1.", "- **Voz.**"),
