@@ -22,7 +22,9 @@ import re
 from dataclasses import dataclass, field
 
 import classificacao
+import direcionamento
 import encaminhamento
+import hipoteses as hipoteses_mod
 import triagem
 
 _TELEFONE = re.compile(r"(\(?\b\d{2}\)?\s*)?\b9?\d{4}[-\s]\d{4}\b")
@@ -74,6 +76,8 @@ class CasoExportado:
     palavras_chave: list[str] = field(default_factory=list)
     justificativa: str = ""
     nome_confirmou: str = ""            # opcional: quem confirmou (não é o paciente)
+    destino: dict = field(default_factory=dict)        # direcionamento.para(...)
+    hipoteses: list[dict] = field(default_factory=list)  # Hipotese.como_dict()
 
     def relato_limpo(self) -> str:
         return desidentificar(self.relato)
@@ -95,6 +99,18 @@ class CasoExportado:
         if self.palavras_chave:
             return list(self.palavras_chave)
         return [f"{int(self.idade)} anos"] if self.idade else []
+
+
+def _hip_linhas(c: CasoExportado) -> list[tuple[str, str]]:
+    """(nome, detalhe) de cada hipótese, com os trechos do relato desidentificados."""
+    out = []
+    for h in c.hipoteses:
+        apoio = ", ".join(f'"{desidentificar(a["trecho"])}"' for a in h.get("apoio", []))
+        det = f"Apoio no relato: {apoio}." if apoio else ""
+        if h.get("conferir"):
+            det += f" Conferir no exame: {h['conferir']}"
+        out.append((h["nome"], det.strip()))
+    return out
 
 
 def _linha_cor(cor: str | None) -> str:
@@ -141,6 +157,18 @@ def texto(c: CasoExportado) -> str:
         if c.justificativa.strip():
             L.append(c.justificativa.strip())
         L += [f"- {s}" for s in c.sinais]
+    if c.destino:
+        L += ["", f"DIRECIONAMENTO: {c.destino['rotulo'].upper()} ({direcionamento.selo(c.nome_professora)})",
+              c.destino["resumo"]]
+        L += [f"- {m}" for m in c.destino.get("motivos", [])]
+        if c.destino.get("observacao"):
+            L.append(c.destino["observacao"])
+        if c.destino.get("atencao"):
+            L.append("Atenção à saúde geral: " + " ".join(c.destino["atencao"]))
+    if c.hipoteses:
+        L += ["", f"HIPÓTESES DIAGNÓSTICAS ({hipoteses_mod.selo(c.nome_professora)})",
+              hipoteses_mod.dados()["aviso"]]
+        L += [f"- {nome}. {det}" for nome, det in _hip_linhas(c)]
     L += ["", "RELATO (desidentificado)", c.relato_limpo()]
     L += ["", f"PRÓXIMOS PASSOS ({encaminhamento.selo(c.nome_professora)})", p["resumo"]]
     L += [f"{i}. {x}" for i, x in enumerate(p["passos"], 1)]
@@ -224,6 +252,22 @@ def pdf(c: CasoExportado) -> bytes:
         if c.justificativa.strip():
             st.append(Paragraph(e(c.justificativa.strip()), corpo))
         st += [Paragraph("• " + e(s), corpo) for s in c.sinais]
+
+    if c.destino:
+        st.append(Paragraph(f"Direcionamento · {e(direcionamento.selo(c.nome_professora))}", h))
+        trio = "   ".join((f"<b>[ {e(r)} ]</b>" if r == c.destino["rotulo"] else f'<font color="#66787D">{e(r)}</font>')
+                           for r in ("Urgência odontológica", "Avaliação médica", "Agendamento eletivo"))
+        st += [Paragraph(trio, corpo), Paragraph(e(c.destino["resumo"]), corpo)]
+        st += [Paragraph("• " + e(m), corpo) for m in c.destino.get("motivos", [])]
+        if c.destino.get("observacao"):
+            st.append(Paragraph(e(c.destino["observacao"]), corpo))
+        if c.destino.get("atencao"):
+            st.append(Paragraph("<b>Atenção à saúde geral:</b> " + e(" ".join(c.destino["atencao"])), corpo))
+    if c.hipoteses:
+        st.append(Paragraph(f"Hipóteses diagnósticas · {e(hipoteses_mod.selo(c.nome_professora))}", h))
+        st.append(Paragraph(e(hipoteses_mod.dados()["aviso"]), peq))
+        for nome, det in _hip_linhas(c):
+            st.append(Paragraph(f"<b>{e(nome)}.</b> {e(det)}", corpo))
 
     st.append(Paragraph("Relato (desidentificado)", h))
     for par in c.relato_limpo().split("\n"):

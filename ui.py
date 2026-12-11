@@ -657,6 +657,28 @@ section[data-testid="stSidebar"] { background: linear-gradient(180deg, #EAF6F8 0
 .cm-chave.alergia { border:1.5px solid var(--tinta); font-weight:700; }
 .cm-chave small { color: var(--tinta-3); font-size:.7rem; margin-right:5px; text-transform:uppercase; letter-spacing:.06em; }
 
+/* Direcionamento (3 destinos) e hipóteses: neutros, azul USP (as 5 cores são só da triagem) */
+.cm-dest { border:1px solid var(--linha); border-radius:16px; background:#FFFFFF; padding:12px 14px; margin:12px 0 4px; }
+.cm-dest .k { font-size:.72rem; text-transform:uppercase; letter-spacing:.1em; color: var(--tinta-3); font-weight:600; }
+.cm-dest .trio { display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin:8px 0; }
+.cm-dest .trio span { text-align:center; font-size:.8rem; padding:7px 6px; border-radius:10px; color: var(--tinta-3);
+  border:1px dashed #CFD8DA; line-height:1.25; }
+.cm-dest .trio span.on { border:2px solid var(--azul-texto); background: var(--azul-bg); color: var(--tinta); font-weight:700; }
+.cm-dest .res { font-size:.9rem; color: var(--tinta); }
+.cm-dest ul { margin:6px 0 0 18px; padding:0; font-size:.86rem; color: var(--tinta-2); }
+.cm-dest .obs { font-size:.84rem; color: var(--tinta-2); margin-top:6px; }
+.cm-dest .aten { margin-top:8px; padding-top:8px; border-top:1px solid var(--linha-2); font-size:.84rem; color: var(--tinta-2); }
+.cm-dest .aten b { color: var(--tinta); }
+.cm-hip { border:1px solid var(--linha); border-radius:14px; background:#FFFFFF; padding:11px 14px; margin:8px 0; }
+.cm-hip .t { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
+.cm-hip .t b { font-size:.98rem; color: var(--tinta); }
+.cm-hip .t small { font-size:.7rem; text-transform:uppercase; letter-spacing:.08em; color: var(--azul-texto); white-space:nowrap; font-weight:700; }
+.cm-hip .apoio { margin:6px 0 0; display:flex; flex-wrap:wrap; gap:5px; }
+.cm-hip .apoio span { font-size:.8rem; background: var(--azul-bg); border-radius:8px; padding:2px 8px; color: var(--tinta); }
+.cm-hip .contra { font-size:.8rem; color: var(--tinta-3); margin-top:5px; }
+.cm-hip .conf { font-size:.82rem; color: var(--tinta-2); margin-top:6px; }
+.cm-hip-aviso { font-size:.8rem; color: var(--tinta-3); margin: 2px 0 6px; }
+
 @media (max-width: 900px) {
   .cm-hero { grid-template-columns: 1fr; padding: 22px; }
   .cm-hero-dir { display: none; }
@@ -750,6 +772,40 @@ def caixa_sugestao(n: dict | None, confianca: str = "", meta: str = "", alvo=Non
        + (f'<div class="tempo">⏱ Tempo máximo de espera: {esc(n.get("tempo_curto", ""))}</div>'
           if n.get("tempo_curto") else "")
        + f'{f"<div class=meta>{esc(meta)}</div>" if meta else ""}</div>{escala}', alvo)
+
+
+def caixa_destino(dd: dict, selo_txt: str = "", compacto: bool = False, alvo=None):
+    """Direcionamento: os 3 destinos lado a lado, o sugerido em destaque (neutro,
+    nunca nas cores da triagem), com o motivo e os cuidados de saúde geral."""
+    ordem = ["Urgência odontológica", "Avaliação médica", "Agendamento eletivo"]
+    trio = "".join(f'<span class="{"on" if r == dd["rotulo"] else ""}">{esc(r)}</span>' for r in ordem)
+    motivos = "" if compacto else "".join(f"<li>{esc(m)}</li>" for m in dd["motivos"][:4])
+    aten = ""
+    if dd.get("atencao") and not compacto:
+        aten = ('<div class="aten"><b>Atenção à saúde geral:</b> ' + " ".join(esc(a) for a in dd["atencao"]) + "</div>")
+    md(f'<div class="cm-dest"><div class="k">Direcionamento sugerido'
+       f'{f" · {esc(selo_txt)}" if selo_txt else ""}</div>'
+       f'<div class="trio">{trio}</div>'
+       + ("" if compacto else f'<div class="res">{esc(dd["resumo"])}</div>')
+       + (f'<ul>{motivos}</ul>' if motivos else "")
+       + (f'<div class="obs">{esc(dd["observacao"])}</div>' if dd.get("observacao") else "")
+       + aten + '</div>', alvo)
+
+
+def lista_hipoteses(hs: list, aviso: str, alvo=None):
+    """Hipóteses (da lista curada) com os trechos do relato que apoiam cada uma."""
+    md(f'<div class="cm-hip-aviso">{esc(aviso)}</div>', alvo)
+    for h in hs:
+        apoio = "".join(f'<span title="{esc(a["descricao"])}">{esc(a["trecho"])}</span>' for a in h.apoio)
+        contra = ("; ".join(esc(c["descricao"].lower()) for c in h.contra))
+        forca = "lida pelo LLM" if h.pelo_llm and not h.pontos else h.forca
+        if h.pelo_llm and h.pontos:
+            forca += " · LLM concorda"
+        md(f'<div class="cm-hip"><div class="t"><b>{esc(h.nome)}</b><small>{esc(forca)}</small></div>'
+           f'<div class="apoio">{apoio}</div>'
+           + (f'<div class="contra">Pesou contra: {contra}.</div>' if contra else "")
+           + (f'<div class="conf"><b>Conferir no exame:</b> {esc(h.conferir)}</div>' if h.conferir else "")
+           + '</div>', alvo)
 
 
 def altura_relato(texto: str, minimo: int = 260):

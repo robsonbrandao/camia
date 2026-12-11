@@ -238,6 +238,29 @@ Na Triagem, depois de confirmar a cor, clique em **Abrir atendimento**. A págin
 formato do e-SUS APS (LEDI) e um pacote FHIR no estilo do RAC da RNDS. São **exemplos
 não homologados**: nada é enviado. Detalhes em [docs/integracao_sus.md](docs/integracao_sus.md).
 
+## Hipóteses diagnósticas e direcionamento (3 destinos)
+
+Depois de classificar, a Triagem mostra:
+
+- **Direcionamento sugerido**: um dos 3 destinos do projeto, **urgência odontológica**,
+  **avaliação médica** ou **agendamento eletivo**. A cor dá o destino de partida
+  (Vermelho, Laranja e Amarelo: urgência odontológica; Verde e Azul: agendamento eletivo).
+  Sinal de alerta sistêmico (respiração, inchaço no pescoço ou olho, consciência, alergia
+  grave, trauma grave, dor no peito), inchaço com febre ou a hipótese de infecção se
+  espalhando levam à **avaliação médica**, qualquer que seja a cor. Doenças e remédios
+  (anticoagulante, diabetes, gestação...) não mudam o destino: aparecem como atenção.
+  Regras em `conhecimento/direcionamento.json`.
+- **Hipóteses diagnósticas**: até 3, escolhidas de uma **lista fechada** de 15 condições
+  (`conhecimento/hipoteses_diagnosticas.json`), cada uma com os trechos do relato que a
+  apoiam e o que conferir no exame. Com a IA local ligada, o botão **Revisar com a IA
+  local** deixa o LLM sugerir, mas só da lista e citando trechos que existem no relato.
+  É **hipótese, não diagnóstico**.
+
+Os dois arquivos são **PROPOSTA** até a professora validar (preencha `validado_por` e
+`validado_em`). Os 50 casos tabulados não têm diagnóstico, então ainda não há como medir
+o acerto das hipóteses: para isso, a professora precisa anotar o diagnóstico dos casos.
+Destino e hipóteses também saem na Ficha do caso e passam para o Atendimento.
+
 ## Colocar a base real
 
 ```
@@ -314,6 +337,8 @@ config.py         todas as configurações
 anamnese_pdf.py   PDF da ficha de anamnese → relato clínico + itens Sim/Não da triagem
 base_casos.py     banco local de casos: repetidos, cor do professor, carência, versões, histórico de avaliações
 encaminhamento.py próximos passos por cor (conteúdo em conhecimento/encaminhamento_por_cor.json)
+direcionamento.py 3 destinos: urgência odontológica, avaliação médica, agendamento eletivo
+hipoteses.py      hipóteses diagnósticas da lista curada (conhecimento/hipoteses_diagnosticas.json)
 exportar_caso.py  ficha do caso (PDF e texto) para o aluno levar, desidentificada
 palavras_chave.py palavras-chave do paciente (idade, doenças, dor, duração, sinais), vocabulário fixo
 atendimento.py    registro do atendimento (clínica, procedimentos, complicação, retorno) no banco local

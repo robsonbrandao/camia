@@ -1,0 +1,912 @@
+{
+  "titulo": "Hipóteses diagnósticas para a urgência odontológica",
+  "situacao": "PROPOSTA da equipe CamIA, ainda NÃO validada pela professora responsável",
+  "validado_por": "",
+  "validado_em": "",
+  "fonte": "Lista escrita pela equipe CamIA a partir de quadros clássicos da urgência odontológica (dor pulpar, dor periapical, infecção, pericoronarite, alveolite, trauma, mucosa, ATM, prótese). Não é protocolo oficial. Os 50 casos tabulados NÃO têm diagnóstico, então não há como medir acerto ainda. Edite este arquivo para ajustar; quando a professora aprovar, preencha validado_por e validado_em.",
+  "aviso": "Hipótese, não diagnóstico. Só o exame clínico (e, se preciso, radiografia e testes) confirma.",
+  "como_funciona": "Cada hipótese tem sinais com peso. A CamIA soma o peso dos sinais que aparecem no relato (sinal negado, como 'sem febre', não conta) e desconta os sinais contra. Aparecem só as hipóteses que chegam ao mínimo, das mais apoiadas para as menos. Nunca aparece uma hipótese fora desta lista.",
+  "max_mostrar": 3,
+  "hipoteses": [
+    {
+      "id": "pulpite_reversivel",
+      "nome": "Pulpite reversível ou sensibilidade dentinária",
+      "cid": "CID10:K040",
+      "conferir": "Teste de frio: dor que some em poucos segundos ao tirar o estímulo. Procurar cárie rasa, restauração com falha ou raiz exposta.",
+      "minimo": 3,
+      "sinais": [
+        {
+          "descricao": "Dor ou sensibilidade com frio, quente ou doce",
+          "peso": 2,
+          "padroes": [
+            "(sensibilidade|sensivel|doi|dor|doendo|incomod)\\w*[^.;!?]{0,40}(frio|gelad|doce|quente)",
+            "(frio|gelad|doce|quente)[^.;!?]{0,30}(doi|dor|sensibilidade|incomod)",
+            "(com|ao|no|de|e) (o )?(frio|gelad\\w*|quente|doce|agua gelada)\\b"
+          ]
+        },
+        {
+          "descricao": "Dor curta, que passa logo depois do estímulo",
+          "peso": 2,
+          "padroes": [
+            "passa (logo|rapido|em seguida|depois de (alguns|uns) segundos)",
+            "(alivia|some|melhora) (logo|rapido)",
+            "so (doi|sente) quando (bebe|come|toma|escova)"
+          ]
+        },
+        {
+          "descricao": "Queixa de sensibilidade",
+          "peso": 1,
+          "padroes": [
+            "sensibilidade",
+            "sensivel"
+          ]
+        },
+        {
+          "descricao": "Dor provocada (não espontânea)",
+          "peso": 1,
+          "padroes": [
+            "provocad"
+          ]
+        }
+      ],
+      "contra": [
+        {
+          "descricao": "Dor espontânea",
+          "peso": 2,
+          "padroes": [
+            "espontane",
+            "do nada",
+            "sem motivo"
+          ]
+        },
+        {
+          "descricao": "Dor que lateja ou acorda à noite",
+          "peso": 2,
+          "padroes": [
+            "latej",
+            "pulsa",
+            "noturn",
+            "acorda",
+            "(a|de|pela) noite"
+          ]
+        },
+        {
+          "descricao": "Inchaço ou pus",
+          "peso": 2,
+          "padroes": [
+            "incha",
+            "edema",
+            "\\bpus\\b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pulpite_irreversivel",
+      "nome": "Pulpite irreversível sintomática",
+      "cid": "CID10:K040",
+      "conferir": "Teste de frio: dor que continua depois de tirar o estímulo. Localizar o dente (cárie profunda, restauração grande, fratura).",
+      "minimo": 2,
+      "sinais": [
+        {
+          "descricao": "Dor espontânea",
+          "peso": 2,
+          "padroes": [
+            "espontane",
+            "do nada",
+            "sem motivo",
+            "doi sozinh"
+          ]
+        },
+        {
+          "descricao": "Dor que lateja ou pulsa",
+          "peso": 2,
+          "padroes": [
+            "latej",
+            "pulsa",
+            "pulsatil",
+            "pontada"
+          ]
+        },
+        {
+          "descricao": "Dor à noite ou ao deitar",
+          "peso": 2,
+          "padroes": [
+            "(a|de|pela) noite",
+            "noturn",
+            "acorda",
+            "nao (consegue|deixa) dormir",
+            "atrapalha (pra|para|a|o) dormir",
+            "deitad"
+          ]
+        },
+        {
+          "descricao": "Dor que não passa ou demora a passar, mesmo com remédio",
+          "peso": 1,
+          "padroes": [
+            "nao (passa|alivia|aliviava|melhora|melhorou|resolve|resolveu)",
+            "sem (alivio|melhora)",
+            "demora (pra|para|a) passar",
+            "\\bcontinu(a|o)\\b",
+            "constante"
+          ]
+        },
+        {
+          "descricao": "Dor que se espalha (irradia) e o paciente não sabe apontar o dente",
+          "peso": 1,
+          "padroes": [
+            "irradia",
+            "difusa",
+            "nao sabe (dizer|apontar|localizar)"
+          ]
+        },
+        {
+          "descricao": "Dor com quente",
+          "peso": 1,
+          "padroes": [
+            "quente",
+            "calor"
+          ]
+        },
+        {
+          "descricao": "Dor forte",
+          "peso": 1,
+          "padroes": [
+            "muita dor",
+            "dor (muito )?(forte|intensa)",
+            "insuportavel"
+          ]
+        },
+        {
+          "descricao": "Cárie, cavidade ou dente/restauração quebrado",
+          "peso": 1,
+          "padroes": [
+            "carie",
+            "cavidade",
+            "buraco no dente",
+            "dente (esta )?(quebrad|aberto)",
+            "(restauracao|obturacao) (que )?(caiu|quebrou|fraturou|soltou)",
+            "exposicao pulpar"
+          ]
+        },
+        {
+          "descricao": "Polpa exposta",
+          "peso": 3,
+          "padroes": [
+            "exposicao pulpar",
+            "polpa exposta",
+            "expos\\w* (da )?polpa"
+          ]
+        }
+      ],
+      "contra": [
+        {
+          "descricao": "Dor curta, que passa logo",
+          "peso": 2,
+          "padroes": [
+            "passa (logo|rapido)",
+            "(alivia|some) (logo|rapido)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "periodontite_apical",
+      "nome": "Necrose pulpar ou periodontite apical sintomática",
+      "cid": "CID10:K044",
+      "conferir": "Dor à percussão e à mordida; teste de frio negativo (dente sem vitalidade). Radiografia periapical.",
+      "minimo": 3,
+      "sinais": [
+        {
+          "descricao": "Dor ao mastigar, morder ou encostar no dente",
+          "peso": 2,
+          "padroes": [
+            "(dor|doi|doendo|incomod)\\w*[^.;!?]{0,30}(mastig|morde|mordi|encost|toca|aperta)",
+            "(mastig|morde|mordi|encost)\\w*[^.;!?]{0,20}(doi|dor)"
+          ]
+        },
+        {
+          "descricao": "Sensação de dente crescido ou alto",
+          "peso": 2,
+          "padroes": [
+            "dente (crescido|alto|maior)",
+            "sensacao de (dente )?(crescido|alto)"
+          ]
+        },
+        {
+          "descricao": "Dente escurecido",
+          "peso": 2,
+          "padroes": [
+            "escurec",
+            "dente (escuro|preto|cinza)"
+          ]
+        },
+        {
+          "descricao": "Fístula (bolinha na gengiva)",
+          "peso": 3,
+          "padroes": [
+            "fistula",
+            "bolinha (na gengiva|de pus)",
+            "espinha na gengiva"
+          ]
+        },
+        {
+          "descricao": "Tratamento de canal, raiz residual ou dente muito destruído",
+          "peso": 2,
+          "padroes": [
+            "\\bcanal\\b",
+            "endodon",
+            "raiz residual",
+            "resto de raiz",
+            "destruicao coronaria",
+            "grande destruicao"
+          ]
+        },
+        {
+          "descricao": "Dor que lateja",
+          "peso": 1,
+          "padroes": [
+            "latej",
+            "pulsatil"
+          ]
+        },
+        {
+          "descricao": "Queixa de dor no dente",
+          "peso": 1,
+          "padroes": [
+            "\\bdor\\b",
+            "\\bdores\\b",
+            "\\bdoi\\b",
+            "doendo"
+          ]
+        }
+      ],
+      "contra": []
+    },
+    {
+      "id": "abscesso_periapical",
+      "nome": "Abscesso periapical agudo",
+      "cid": "CID10:K047",
+      "conferir": "Inchaço com flutuação, dor à percussão, dente sem vitalidade. Avaliar drenagem, febre e se o inchaço está se espalhando.",
+      "minimo": 3,
+      "sinais": [
+        {
+          "descricao": "Inchaço no rosto, na gengiva ou perto do dente",
+          "peso": 3,
+          "padroes": [
+            "incha",
+            "inchad",
+            "edema",
+            "comecou a crescer"
+          ]
+        },
+        {
+          "descricao": "Pus, secreção ou gosto ruim",
+          "peso": 2,
+          "padroes": [
+            "\\bpus\\b",
+            "purulent",
+            "secrecao",
+            "gosto (ruim|de pus)"
+          ]
+        },
+        {
+          "descricao": "Febre",
+          "peso": 1,
+          "padroes": [
+            "febre",
+            "febril"
+          ]
+        },
+        {
+          "descricao": "Dor ao mastigar ou encostar",
+          "peso": 1,
+          "padroes": [
+            "(dor|doi)\\w*[^.;!?]{0,30}(mastig|morde|encost|come)",
+            "quando come doi"
+          ]
+        },
+        {
+          "descricao": "Dor que lateja",
+          "peso": 1,
+          "padroes": [
+            "latej",
+            "pulsa"
+          ]
+        },
+        {
+          "descricao": "Fístula",
+          "peso": 1,
+          "padroes": [
+            "fistula"
+          ]
+        }
+      ],
+      "contra": [
+        {
+          "descricao": "Inchaço na gengiva com dente mole (pensar em abscesso periodontal)",
+          "peso": 1,
+          "padroes": [
+            "dente\\w* (esta |ficou |muito )?(mole|balanc|frouxo)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abscesso_periodontal",
+      "nome": "Abscesso periodontal",
+      "cid": "CID10:K052",
+      "conferir": "Sondagem: bolsa profunda com pus; dente com mobilidade; teste de frio costuma ser positivo.",
+      "minimo": 3,
+      "sinais": [
+        {
+          "descricao": "Inchaço ou bolinha na gengiva",
+          "peso": 2,
+          "padroes": [
+            "(incha|edema|inchad|bola|caroco)\\w*[^.;!?]{0,30}gengiva",
+            "gengiva\\w*[^.;!?]{0,30}(inchad|incha|edema)"
+          ]
+        },
+        {
+          "descricao": "Dente mole",
+          "peso": 2,
+          "padroes": [
+            "dente\\w* (esta |ficou |muito )?(mole|balanc|frouxo)",
+            "mobilidade",
+            "amolec",
+            "(ficou|esta) mole"
+          ]
+        },
+        {
+          "descricao": "Doença de gengiva conhecida",
+          "peso": 1,
+          "padroes": [
+            "periodont",
+            "piorreia",
+            "tartaro",
+            "bolsa periodontal"
+          ]
+        },
+        {
+          "descricao": "Pus",
+          "peso": 1,
+          "padroes": [
+            "\\bpus\\b",
+            "purulent"
+          ]
+        }
+      ],
+      "contra": [
+        {
+          "descricao": "Trauma recente",
+          "peso": 2,
+          "padroes": [
+            "queda",
+            "batida",
+            "pancada",
+            "trauma",
+            "acidente"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pericoronarite",
+      "nome": "Pericoronarite (siso nascendo)",
+      "cid": "CID10:K052",
+      "conferir": "Gengiva inflamada sobre o siso parcialmente erupcionado; trismo; linfonodo; se o dente antagonista bate no capuz.",
+      "minimo": 3,
+      "sinais": [
+        {
+          "descricao": "Siso (terceiro molar)",
+          "peso": 2,
+          "padroes": [
+            "siso",
+            "terceiro molar",
+            "dente do juizo",
+            "(dente|elemento|regiao|no|do|da) (18|28|38|48)\\b"
+          ]
+        },
+        {
+          "descricao": "Dente nascendo ou gengiva por cima do dente",
+          "peso": 2,
+          "padroes": [
+            "nascendo",
+            "rompendo",
+            "gengiva (em cima|por cima|cobrindo)",
+            "capuz"
+          ]
+        },
+        {
+          "descricao": "Região inflamada",
+          "peso": 1,
+          "padroes": [
+            "inflam"
+          ]
+        },
+        {
+          "descricao": "Dificuldade para abrir a boca",
+          "peso": 1,
+          "padroes": [
+            "dificuldade (pra|para|de) abrir a boca",
+            "nao consegue abrir a boca",
+            "trismo"
+          ]
+        },
+        {
+          "descricao": "Mau gosto ou mau cheiro",
+          "peso": 1,
+          "padroes": [
+            "mau (gosto|cheiro|halito)",
+            "gosto ruim"
+          ]
+        },
+        {
+          "descricao": "Dor no fundo da boca",
+          "peso": 1,
+          "padroes": [
+            "(dente|la) do fundo",
+            "fundo da boca",
+            "atras do ultimo dente"
+          ]
+        }
+      ],
+      "contra": [
+        {
+          "descricao": "Siso já extraído (pensar em alveolite)",
+          "peso": 3,
+          "padroes": [
+            "extra(cao|iu|ido|i|ida)\\b",
+            "exodontia",
+            "arranc\\w+ (o |um )?(dente|siso)",
+            "tir(ou|ei|aram|ar) (o |um )?(dente|siso)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "alveolite",
+      "nome": "Alveolite (depois de extração)",
+      "cid": "CID10:K103",
+      "conferir": "Alvéolo vazio ou com coágulo desfeito, osso exposto, mau cheiro; dor intensa 2 a 4 dias após a extração.",
+      "minimo": 4,
+      "sinais": [
+        {
+          "descricao": "Extração recente",
+          "peso": 2,
+          "padroes": [
+            "extra(cao|iu|ido|i|ida)\\b",
+            "exodontia",
+            "arranc\\w+ (o |um )?(dente|siso)",
+            "tir(ou|ei|aram|ar) (o |um )?(dente|siso)"
+          ]
+        },
+        {
+          "descricao": "Dor que piorou dias depois da extração",
+          "peso": 2,
+          "padroes": [
+            "(dias|semana) (depois|apos)",
+            "(depois|apos) (da|a) (extracao|exodontia)",
+            "piorou",
+            "aumentou"
+          ]
+        },
+        {
+          "descricao": "Mau cheiro ou gosto ruim",
+          "peso": 2,
+          "padroes": [
+            "mau (gosto|cheiro|halito)",
+            "gosto ruim",
+            "cheiro ruim"
+          ]
+        },
+        {
+          "descricao": "Buraco vazio ou coágulo que saiu",
+          "peso": 2,
+          "padroes": [
+            "buraco",
+            "alveolo (vazio|seco|exposto)",
+            "coagulo (saiu|caiu)",
+            "sem coagulo",
+            "osso exposto",
+            "nao (tem|ha|formou|tinha) coagulo"
+          ]
+        },
+        {
+          "descricao": "Dor forte",
+          "peso": 1,
+          "padroes": [
+            "muita dor",
+            "dor (muito )?(forte|intensa)",
+            "insuportavel"
+          ]
+        }
+      ],
+      "contra": [
+        {
+          "descricao": "Inchaço com pus (pensar em infecção)",
+          "peso": 2,
+          "padroes": [
+            "\\bpus\\b",
+            "purulent"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sangramento_pos_extracao",
+      "nome": "Sangramento depois de extração",
+      "cid": "",
+      "conferir": "Origem do sangramento (alvéolo, gengiva), compressão com gaze; perguntar sobre anticoagulante e doenças de coagulação.",
+      "minimo": 4,
+      "sinais": [
+        {
+          "descricao": "Extração recente",
+          "peso": 2,
+          "padroes": [
+            "extra(cao|iu|ido|i|ida)\\b",
+            "exodontia",
+            "arranc\\w+ (o |um )?(dente|siso)",
+            "tir(ou|ei|aram|ar) (o |um )?(dente|siso)"
+          ]
+        },
+        {
+          "descricao": "Sangramento",
+          "peso": 2,
+          "padroes": [
+            "sangr",
+            "hemorrag"
+          ]
+        }
+      ],
+      "contra": []
+    },
+    {
+      "id": "trauma_dental",
+      "nome": "Trauma dentário (fratura, luxação ou avulsão)",
+      "cid": "CID10:S025",
+      "conferir": "Tipo de lesão (fratura de esmalte, dentina, polpa exposta, luxação, avulsão), tempo desde o trauma, onde está o dente perdido, ferimentos de lábio e tecidos moles. Descartar trauma de cabeça.",
+      "minimo": 3,
+      "sinais": [
+        {
+          "descricao": "Queda, batida ou acidente",
+          "peso": 3,
+          "padroes": [
+            "trauma",
+            "queda",
+            "(crianca|paciente|ele|ela) caiu",
+            "tombo",
+            "bateu (a boca|o dente|os dentes|com|no|na)",
+            "batendo",
+            "batida",
+            "pancada",
+            "acidente",
+            "\\bsoco",
+            "agress",
+            "colid"
+          ]
+        },
+        {
+          "descricao": "Dente quebrou, ficou mole, saiu do lugar ou caiu",
+          "peso": 2,
+          "padroes": [
+            "dente\\w* (\\w+ )?(quebr|trinc|lasc|fratur|mole|saiu|caiu|pendurad|deslocad|entort|para dentro|para tras)",
+            "perdeu (\\w+ )?dentes?",
+            "avuls",
+            "luxa",
+            "pendurad"
+          ]
+        },
+        {
+          "descricao": "Ferimento no lábio, na boca ou no rosto",
+          "peso": 1,
+          "padroes": [
+            "(labio|rosto|boca|face|queixo)\\w* (\\w+ )?(cortad|ferid|machucad)",
+            "ferid",
+            "corte no labio"
+          ]
+        }
+      ],
+      "contra": []
+    },
+    {
+      "id": "fratura_sem_trauma",
+      "nome": "Fratura de dente ou de restauração (sem trauma)",
+      "cid": "",
+      "conferir": "Extensão da fratura (só coroa ou até a raiz), se expôs a polpa, sensibilidade ao frio; restauração ou provisório para refazer.",
+      "minimo": 2,
+      "sinais": [
+        {
+          "descricao": "Dente, restauração ou provisório quebrou, soltou ou caiu",
+          "peso": 2,
+          "padroes": [
+            "(dente|restauracao|obturacao|provisorio|coroa)\\w* (\\w+ ){0,3}(quebr|fratur|caiu|soltou|lasc|trinc)",
+            "quebrou mastigando",
+            "dente quebrado"
+          ]
+        },
+        {
+          "descricao": "Quebrou ao morder algo duro",
+          "peso": 1,
+          "padroes": [
+            "mordeu (algo|algum|um|uma)",
+            "comeu (um|uma) [^.;!?]{0,15}(duro|amendoim|bala|osso)"
+          ]
+        }
+      ],
+      "contra": [
+        {
+          "descricao": "Queda ou batida (pensar em trauma)",
+          "peso": 2,
+          "padroes": [
+            "queda",
+            "batida",
+            "pancada",
+            "acidente",
+            "trauma"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gengivite_aguda",
+      "nome": "Gengivite aguda ou doença periodontal necrosante",
+      "cid": "CID10:K050",
+      "conferir": "Papilas com necrose (aspecto 'cortado'), sangramento espontâneo, dor gengival, mau hálito, febre; perguntar sobre estresse, fumo e imunidade.",
+      "minimo": 3,
+      "sinais": [
+        {
+          "descricao": "Gengiva sangrando",
+          "peso": 2,
+          "padroes": [
+            "gengiva\\w* [^.;!?]{0,20}sangr",
+            "sangr\\w* (na|da) gengiva",
+            "sangra ao escovar"
+          ]
+        },
+        {
+          "descricao": "Dor, ferida ou inflamação na gengiva",
+          "peso": 2,
+          "padroes": [
+            "gengiva\\w* [^.;!?]{0,20}(doi|dor|inflamad|vermelh|ferid|necros)",
+            "dor (na|da) gengiva"
+          ]
+        },
+        {
+          "descricao": "Mau hálito",
+          "peso": 1,
+          "padroes": [
+            "mau halito",
+            "cheiro ruim",
+            "halitose"
+          ]
+        },
+        {
+          "descricao": "Papila destruída ou necrose",
+          "peso": 1,
+          "padroes": [
+            "papila",
+            "necros"
+          ]
+        }
+      ],
+      "contra": []
+    },
+    {
+      "id": "lesao_mucosa",
+      "nome": "Lesão de mucosa a esclarecer (afta, ferida, nódulo, mancha ou ardência)",
+      "cid": "CIAP2:D83",
+      "conferir": "Descrever local, tamanho, cor, tempo de evolução e se dói. Ferida que não cicatriza em 15 dias, mancha ou nódulo endurecido: encaminhar para estomatologia.",
+      "minimo": 3,
+      "sinais": [
+        {
+          "descricao": "Afta, ferida, nódulo, mancha, bolha ou ardência na boca",
+          "peso": 2,
+          "padroes": [
+            "afta",
+            "ulcera",
+            "\\blesao",
+            "ferida (na|no) (boca|lingua|labio|bochecha|ceu da boca|palato)",
+            "machucado (na|no) (boca|lingua)",
+            "nodul",
+            "papula",
+            "placa (branca|vermelha)",
+            "mancha (branca|vermelha|escura)",
+            "bolha",
+            "vesicula",
+            "herpes",
+            "ardencia",
+            "ardor",
+            "queima(cao|ndo|dura)",
+            "erosao",
+            "caroco (na|no) (lingua|labio|bochecha)"
+          ]
+        },
+        {
+          "descricao": "Na língua, lábio, bochecha, céu da boca ou garganta",
+          "peso": 1,
+          "padroes": [
+            "lingua",
+            "labio",
+            "bochecha",
+            "ceu da boca",
+            "palato",
+            "mucosa",
+            "orofaringe",
+            "garganta"
+          ]
+        },
+        {
+          "descricao": "Sem dor ou há muito tempo",
+          "peso": 1,
+          "padroes": [
+            "assintomat",
+            "nao (a )?incomoda",
+            "sem dor",
+            "ha (mais de |cerca de )?\\d+ (anos?|meses)",
+            "\\d+ anos? e meio",
+            "muito tempo"
+          ]
+        }
+      ],
+      "contra": []
+    },
+    {
+      "id": "dtm",
+      "nome": "Dor muscular ou da articulação da mandíbula (DTM)",
+      "cid": "CID10:K076",
+      "conferir": "Palpação dos músculos da mastigação e da ATM, abertura máxima, estalos, desvio; descartar dor de dente irradiada.",
+      "minimo": 3,
+      "sinais": [
+        {
+          "descricao": "Articulação, estalo, mandíbula travando ou ranger/apertar os dentes",
+          "peso": 2,
+          "padroes": [
+            "articula",
+            "\\batm\\b",
+            "estal",
+            "trav(a|ou|ando)",
+            "bruxis",
+            "rang\\w* (os )?dentes",
+            "aperta\\w* (os )?dentes"
+          ]
+        },
+        {
+          "descricao": "Dor no ouvido, na face ou na cabeça",
+          "peso": 1,
+          "padroes": [
+            "ouvido",
+            "dor (na|no|de) (face|rosto|maxilar|mandibula|cabeca)",
+            "dor no lado [^.;!?]{0,15}(da face|do rosto)"
+          ]
+        },
+        {
+          "descricao": "Dor ao abrir a boca ou mastigar muito",
+          "peso": 1,
+          "padroes": [
+            "(doi|dor) (para|pra|ao) abrir",
+            "cansac"
+          ]
+        }
+      ],
+      "contra": [
+        {
+          "descricao": "Dor localizada em um dente",
+          "peso": 1,
+          "padroes": [
+            "dor (no|em) (um )?dente",
+            "dente \\d{2}",
+            "elemento \\d{2}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "protese_aparelho",
+      "nome": "Problema com prótese, implante ou aparelho",
+      "cid": "",
+      "conferir": "Ponto de pressão ou ferida causada pela peça, adaptação, peça solta ou quebrada; ferida que não cicatriza depois de ajustar: reavaliar.",
+      "minimo": 3,
+      "sinais": [
+        {
+          "descricao": "Usa prótese, implante ou aparelho",
+          "peso": 2,
+          "padroes": [
+            "protese",
+            "dentadura",
+            "\\bponte\\b",
+            "implante",
+            "aparelho",
+            "bracket",
+            "\\bcoroa\\b",
+            "provisorio",
+            "dente de ima"
+          ]
+        },
+        {
+          "descricao": "Peça solta, quebrada, machucando ou raspando",
+          "peso": 1,
+          "padroes": [
+            "solt",
+            "quebr",
+            "\\bcaiu",
+            "machuc",
+            "raspa",
+            "ferind",
+            "aperta",
+            "frouxa",
+            "\\bmole\\b"
+          ]
+        }
+      ],
+      "contra": []
+    },
+    {
+      "id": "celulite_facial",
+      "nome": "Infecção que se espalha pelo rosto (celulite facial)",
+      "cid": "CID10:K122",
+      "destino": "avaliacao_medica",
+      "conferir": "Inchaço difuso e endurecido, febre, trismo, dificuldade para engolir, inchaço chegando ao olho ou ao pescoço. Chamar o supervisor: pode precisar de antibiótico, drenagem e avaliação médica/hospitalar.",
+      "minimo": 4,
+      "sinais": [
+        {
+          "descricao": "Inchaço grande ou no rosto",
+          "peso": 2,
+          "padroes": [
+            "(incha|edema|inchad)\\w*[^.;!?]{0,30}(rosto|face|bochecha|olho|pescoco|queixo|todo)",
+            "(rosto|face) (\\w+ )?(inchad|incha)",
+            "grande inchaco",
+            "inchaco (grande|enorme|duro)",
+            "endurec"
+          ]
+        },
+        {
+          "descricao": "Febre",
+          "peso": 2,
+          "padroes": [
+            "febre",
+            "febril"
+          ]
+        },
+        {
+          "descricao": "Dificuldade para abrir a boca",
+          "peso": 1,
+          "padroes": [
+            "dificuldade (pra|para|de) abrir a boca",
+            "nao consegue abrir a boca",
+            "trismo"
+          ]
+        },
+        {
+          "descricao": "Dificuldade para engolir",
+          "peso": 1,
+          "padroes": [
+            "dificuldade (pra|para|de) (engolir|ingerir)",
+            "disfagia"
+          ]
+        },
+        {
+          "descricao": "Mal-estar ou calafrio",
+          "peso": 1,
+          "padroes": [
+            "mal[- ]estar",
+            "prostrad",
+            "calafrio",
+            "fraqueza"
+          ]
+        },
+        {
+          "descricao": "Inchaço aumentando",
+          "peso": 1,
+          "padroes": [
+            "espalh",
+            "aument",
+            "crescendo",
+            "progressiv"
+          ]
+        }
+      ],
+      "contra": []
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "titulo": "Direcionamento assistencial: para onde vai o paciente",
+  "situacao": "PROPOSTA da equipe CamIA, ainda NÃO validada pela professora responsável",
+  "validado_por": "",
+  "validado_em": "",
+  "fonte": "Proposta escrita a partir da tabela de cores (conhecimento/classificacao_urgencia.json), das regras de sinais de alerta (conhecimento/sinais_alerta.json) e dos três destinos do projeto CamIA (urgência odontológica, avaliação médica, agendamento eletivo). Não é protocolo oficial do SUS nem da faculdade. Edite este arquivo para ajustar; quando a professora aprovar, preencha validado_por e validado_em.",
+  "destinos": {
+    "urgencia_odontologica": {
+      "rotulo": "Urgência odontológica",
+      "resumo": "Atendimento odontológico no pronto-atendimento, dentro do tempo máximo da cor."
+    },
+    "avaliacao_medica": {
+      "rotulo": "Avaliação médica",
+      "resumo": "Há sinal que pode envolver o corpo todo ou a respiração. O supervisor avalia junto e decide se aciona o médico, o pronto-socorro ou o SAMU (192). O cuidado odontológico vem junto ou depois, conforme o supervisor."
+    },
+    "agendamento_eletivo": {
+      "rotulo": "Agendamento eletivo",
+      "resumo": "Não precisa de atendimento de urgência. Orientar e agendar o tratamento na clínica da faculdade ou na Unidade Básica de Saúde (UBS) de referência."
+    }
+  },
+  "por_cor": {
+    "vermelho": {"destino": "urgencia_odontologica", "observacao": "Emergência: chamar o supervisor agora."},
+    "laranja": {"destino": "urgencia_odontologica", "observacao": ""},
+    "amarelo": {"destino": "urgencia_odontologica", "observacao": ""},
+    "verde": {"destino": "agendamento_eletivo", "observacao": "Pela tabela de cores, Verde é preferencialmente atenção básica. Se houver vaga no dia, pode ser atendido sem passar à frente de casos mais graves."},
+    "azul": {"destino": "agendamento_eletivo", "observacao": ""}
+  },
+  "sinais_avaliacao_medica": {
+    "descricao": "Sinais de alerta (de conhecimento/sinais_alerta.json) que levam à avaliação médica, qualquer que seja a cor.",
+    "ids": ["via_aerea", "edema_espaco_profundo", "nao_engole_saliva", "consciencia", "anafilaxia", "trauma_grave", "dor_peito"]
+  },
+  "combinacoes_avaliacao_medica": [
+    {"todos": ["inchaco_face", "febre"], "descricao": "Inchaço com febre: a infecção pode estar se espalhando"},
+    {"todos": ["inchaco_face", "disfagia"], "descricao": "Inchaço com dificuldade para engolir"}
+  ],
+  "atencao_saude_geral": {
+    "descricao": "Não mudam o destino, mas pedem cuidado ou conversa com o médico antes de alguns procedimentos.",
+    "por_item_anamnese": {
+      "Hemorragia": "Sangramento fácil ou anticoagulante: conferir antes de extração ou cirurgia.",
+      "Diabetes": "Diabetes: perguntar se está controlado. Infecção em diabético pode piorar rápido.",
+      "Cardiopatia": "Doença do coração: atenção a anestésico com vasoconstritor e a sangramento.",
+      "Hipertensão": "Pressão alta: medir a pressão antes do procedimento.",
+      "Grávida": "Gestante: escolher medicação e radiografia com cuidado.",
+      "Epilepsia ou convulsão": "Epilepsia: perguntar se está controlada e quando foi a última crise.",
+      "Hepatite ou distúrbio hepático": "Doença do fígado: atenção a medicação e sangramento.",
+      "Distúrbio renal": "Doença renal: ajustar medicação."
+    },
+    "padroes": [
+      {"descricao": "Imunidade baixa (quimioterapia, transplante, corticoide, HIV): infecção pode se espalhar rápido.",
+       "padroes": ["imunossupress", "imunodeprim", "quimioterapia", "\\bquimio\\b", "transplant", "corticoide", "prednisona", "\\bhiv\\b"]},
+      {"descricao": "Usa anticoagulante: conferir antes de extração ou cirurgia.",
+       "padroes": ["anticoagul", "xarelto", "rivaroxabana", "varfarina", "marevan", "apixabana", "eliquis", "clopidogrel"]},
+      {"descricao": "Bisfosfonato (remédio para osso): risco de osteonecrose em extração.",
+       "padroes": ["bisfosfonato", "alendronato", "zoledron", "denosumabe"]}
+    ]
+  }
+}

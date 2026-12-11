@@ -293,6 +293,10 @@ def resumo_texto(a: at.Atendimento) -> str:
          f"Responsável: {at.PAPEIS.get(a.papel, a.papel)} (CBO {a.cbo})", ""]
     if a.palavras_chave:
         l.append("Dados do caso: " + " · ".join(a.palavras_chave))
+    if a.destino_triagem:
+        l.append(f"Direcionamento sugerido na triagem: {a.destino_triagem}")
+    if a.hipoteses_triagem:
+        l.append("Hipóteses da triagem (não são diagnóstico): " + "; ".join(a.hipoteses_triagem))
     if a.informacoes_clinicas.strip():
         l += ["Informações clínicas:", exportar_caso.desidentificar(a.informacoes_clinicas)]
     l.append("Problemas avaliados: " + ("; ".join(at.PROBLEMAS.get(p, p) for p in a.problemas) or "-"))
