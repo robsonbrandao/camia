@@ -29,3 +29,7 @@ persona/persona_local.json
 *.pdf
 !tests/fixtures/anamnese_sintetica.pdf
 !exemplos/*.pdf
+
+# Vozes do Piper (baixadas pelo instalar_fala.sh; licenças próprias, não versionar)
+vozes/*.onnx
+vozes/*.onnx.json

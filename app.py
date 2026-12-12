@@ -12,13 +12,15 @@ Três páginas na barra lateral:
                   versões, avaliar, estado do sistema e ajustes
 
 Em todas as páginas, a mascote do canto inferior direito tira dúvidas de
-como usar o app (ajuda.py + docs/manual_camia.md).
+como usar o app (ajuda.py + docs/manual_camia.md). Na barra lateral, "Voz da
+CamIA" liga a leitura em voz alta das respostas (fala.py).
 """
 
 from pathlib import Path
 
 import streamlit as st
 
+import fala
 import mascote
 
 RAIZ = Path(__file__).parent
@@ -36,7 +38,8 @@ pagina = st.navigation([
     st.Page(RAIZ / "telas" / "administracao.py", title="Administração", icon=":material/admin_panel_settings:",
             url_path="administracao"),
 ])
-st.sidebar.caption("CamIA · Interface 3.7")
+fala.painel_lateral()
+st.sidebar.caption("CamIA · Interface 3.8")
 # Mascote de ajuda (canto inferior direito): antes de pagina.run() porque
 # algumas páginas param no meio (st.stop) e ela precisa aparecer em todas.
 mascote.mostrar()

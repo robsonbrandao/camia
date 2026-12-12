@@ -102,6 +102,7 @@ SECAO_QUEBRA_GELO = {
     "Como uso a voz?": ("Triagem, passo a passo › 1.", "- **Voz.**"),
     "Como apresento sem dados reais?": ("Triagem, passo a passo › O modo demonstração", ""),
     "Como treino com o paciente simulado?": ("Novidades da Interface 3.7 › Paciente simulado", ""),
+    "Como faço a CamIA falar?": ("Novidades da Interface 3.8 › Voz da CamIA", ""),
 }
 QUEBRA_GELO = list(SECAO_QUEBRA_GELO)
 
@@ -110,6 +111,7 @@ def normalizar(texto: str) -> str:
     t = unicodedata.normalize("NFKD", (texto or "").lower())
     t = "".join(c for c in t if not unicodedata.combining(c))
     t = t.replace("e-sus", "esus")
+    t = re.sub(r"(\d+)[.,](\d+)", r"v\1\2", t)      # "3.7" vira um termo só (versão da Interface)
     return re.sub(r"[^a-z0-9]+", " ", t).strip()
 
 
