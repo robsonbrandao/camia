@@ -272,7 +272,7 @@ Confiança não é chance de acerto. Nos 50 casos tabulados, a confiança baixa 
 
 ## Novidades da Interface 3.8
 
-A Interface 3.8 traz a voz da CamIA: ela lê em voz alta, com voz feminina, a classificação da Triagem, as respostas da mascote e as falas do paciente simulado. Nada toca sozinho: a fala começa quando você clica em **Ouvir**, a não ser que você ligue a leitura automática.
+A Interface 3.8 traz a voz da CamIA: ela lê em voz alta, com voz feminina, a classificação da Triagem, as respostas da mascote e as falas do paciente simulado. A voz é gerada pela própria CamIA (Kokoro, open source), então é a mesma em qualquer computador e não depende do navegador. Nada toca sozinho: a fala começa quando você clica em **Ouvir**, a não ser que você ligue a leitura automática.
 
 ### Voz da CamIA (ouvir as respostas)
 
@@ -289,13 +289,11 @@ Enquanto fala, o botão vira **Parar**: clique nele para interromper.
 
 **Ligar a leitura automática.** Na barra lateral, abra **Voz da CamIA** e ligue **Ler as respostas sozinha**. A partir daí, cada classificação nova, cada resposta da mascote e cada fala do paciente é lida sem clicar. Para parar, desligue a mesma chave.
 
-**Escolher a voz.** Em Voz da CamIA, a lista **Voz da CamIA (deste computador)** mostra as vozes em português. **Automática** escolhe uma voz feminina do Brasil (no Mac, a Luciana). Ajuste a **Velocidade** e clique em **Testar a voz**. A escolha fica guardada no navegador deste computador.
+**Velocidade e teste.** Em Voz da CamIA, ajuste a **Velocidade** e clique em **Testar a voz**. A voz da CamIA e das pacientes mulheres é a **Dora**; a dos pacientes homens é o **Alex** (ou o **Santa**, para homens de 65 anos ou mais). Na primeira vez que um texto é lido, pode aparecer "Preparando a voz..." por um instante.
 
-**Voz mais natural no Mac.** Abra Ajustes do Sistema > Acessibilidade > Conteúdo Falado. Ao lado de Voz do Sistema, clique no (i) ou em Gerenciar Vozes, abra Português (Brasil) e baixe **Luciana (Premium)** ou **Luciana (Melhorada)**. Feche e abra o navegador de novo.
+**Instalar a voz (uma vez).** Sem a voz instalada, o botão Ouvir não aparece, e Voz da CamIA mostra como instalar. Com a CamIA fechada, na pasta camia, rode `bash instalar_fala.sh`. Ele instala o Kokoro, baixa o modelo de voz (cerca de 350 MB) para a pasta `vozes/` e toca um teste. A voz roda no próprio computador, sem internet depois de baixada. Licenças: Kokoro-82M Apache-2.0, kokoro-onnx MIT.
 
-**Piper (opcional).** Com o Piper, a própria CamIA gera a voz, igual em qualquer computador. Com a CamIA fechada, na pasta camia, rode `bash instalar_fala.sh`: ele instala o Piper e baixa a voz feminina Dii e a masculina Faber (para os pacientes homens). Depois, em Voz da CamIA, escolha **Piper (local)** em Motor da voz. A voz Dii tem licença CC BY-NC-ND 4.0: só uso não comercial.
-
-**Privacidade.** A voz do navegador roda no próprio computador. Vozes marcadas "online" na lista mandam o texto para a internet: prefira as outras. O texto lido traz só cor, tempo e passos, sem nome do paciente.
+**Privacidade.** O texto lido traz só cor, tempo e passos, sem nome do paciente. Os áudios ficam na pasta `static/fala/` deste computador (os 300 mais recentes), fora do GitHub.
 
 ## Casos práticos
 
@@ -448,7 +446,7 @@ Tudo fica na pasta `camia/dados_triagem/`, que **não vai para o GitHub**.
 | A tela mudou mas parece "velha" ou quebrada | Aperte **Cmd+Shift+R** no navegador para limpar a página guardada |
 | "IA local desligada" no topo | Abra o app Ollama. Se continuar, veja Administração > 7 · Sistema; se faltar o modelo, rode `ollama pull qwen3.5:27b` e `ollama pull bge-m3` |
 | "Voz indisponível" | Com a CamIA fechada, na pasta camia, rode `bash instalar_voz.sh` e abra de novo |
-| A CamIA não fala ao clicar em Ouvir | Confira o volume do Mac. Na barra lateral, abra Voz da CamIA e clique em Testar a voz. Se a lista de vozes estiver vazia, baixe a voz Luciana (veja Voz da CamIA). Use Chrome, Safari ou Edge |
+| A CamIA não fala ao clicar em Ouvir | Se o botão não aparece, a voz não está instalada: rode `bash instalar_fala.sh` com a CamIA fechada. Se aparece mas não toca, confira o volume do Mac e clique em Testar a voz, em Voz da CamIA |
 | Erro de certificado ou SSL ao baixar o modelo de voz | Rode `pip install --upgrade certifi`. No Finder, abra Aplicativos > Python 3.x e dê dois cliques em **Install Certificates.command**. Depois rode `bash instalar_voz.sh` de novo |
 | Aviso "Base de exemplo: usando casos fictícios" | A planilha dos 50 casos não está em `dados_triagem/`. Copie o `casos.xlsx` para lá e recarregue a página |
 | `command not found: streamlit` ou falta `(.venv)` na linha | Faltou `source .venv/bin/activate`. Rode a Etapa 2 de novo, linha por linha |
