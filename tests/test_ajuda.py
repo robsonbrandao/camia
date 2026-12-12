@@ -15,7 +15,6 @@ ESPERADO = {
     "Como uso a voz?": "Triagem, passo a passo › 1. Colocar o relato",
     "Como apresento sem dados reais?": "Triagem, passo a passo › O modo demonstração",
     "Como treino com o paciente simulado?": "Novidades da Interface 3.7 › Paciente simulado",
-    "Como faço a CamIA falar?": "Novidades da Interface 3.8 › Voz da CamIA",
 }
 
 

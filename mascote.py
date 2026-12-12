@@ -16,7 +16,6 @@ from pathlib import Path
 import streamlit as st
 
 import ajuda
-import fala
 import ui
 
 SVG = Path(__file__).parent / "assets" / "mascote_camia.svg"
@@ -140,7 +139,6 @@ def mostrar():
                                 _bolhas(m)
                     with st.container(key="ajuda_conversa"):
                         _bolhas(conversa[-1])
-                        fala.botao(conversa[-1]["ela"], rotulo="Ouvir a resposta")
                 with st.container(key="ajuda_sugestoes", horizontal=True, gap="small"):
                     feitas = {m["eu"] for m in conversa}
                     restantes = [(i, q) for i, q in enumerate(ajuda.QUEBRA_GELO) if q not in feitas]

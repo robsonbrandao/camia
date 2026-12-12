@@ -344,7 +344,6 @@ llm_local.py      cliente do LLM local (Ollama ou servidor compatível OpenAI: M
 embeddings.py     embeddings via Ollama (ou "hash" só para teste)
 ai_text.py        redação do relatório, agora com o LLM local
 voice.py          anamnese por voz (Whisper local)
-fala.py           CamIA fala: lê em voz alta com o Kokoro (voz Dora), local
 report.py         PDF do relatório
 ingest.py         indexação por linha de comando
 avaliar.py        avaliação automática
@@ -393,31 +392,6 @@ bash instalar_voz.sh     # brew install ffmpeg + pip install + baixa o modelo de
 Se algo faltar, a Triagem mostra o que é e como resolver, e Administração >
 Sistema mostra cada item. O ffmpeg do Homebrew é achado mesmo fora do PATH.
 Variáveis: `CAMIA_WHISPER_MODEL`, `CAMIA_WHISPER_PATH`, `CAMIA_WHISPER_DIR`.
-
-## Fala: a CamIA lê as respostas em voz alta (Interface 3.8)
-
-Botão **Ouvir** na Triagem (cor + tempo máximo + próximos passos), na mascote
-(última resposta) e no Paciente simulado (última fala do paciente, voz de
-mulher ou de homem conforme o caso). Nada toca sozinho: a chave **Ler as
-respostas sozinha** fica em *Voz da CamIA*, na barra lateral, desligada.
-
-A voz é gerada pela própria CamIA com o **Kokoro-82M** (pesos Apache-2.0)
-pelo pacote `kokoro-onnx` (MIT; onnxruntime + espeak-ng embutido), local, sem
-internet depois de baixado. Vozes pt-BR: `pf_dora` (feminina: CamIA e
-pacientes mulheres), `pm_alex` e `pm_santa` (pacientes homens). Não depende
-do navegador nem do sistema: sem o Kokoro instalado, o botão **não aparece**
-(não há voz do navegador de reserva).
-
-```bash
-bash instalar_fala.sh   # pip install -r requirements-fala.txt + baixa o modelo (~350 MB) para vozes/
-```
-
-Como funciona: ao mostrar um texto, o servidor gera o áudio frase a frase em
-segundo plano (o mais recente primeiro) e grava em `static/fala/<id>/N.mp3`
-(MP3 se houver ffmpeg; senão WAV; guarda os 300 mais recentes; fora do git).
-O botão toca os arquivos em sequência; a 1ª frase fica pronta em menos de 1 s
-na CPU. Variáveis: `CAMIA_FALA=0`, `CAMIA_KOKORO_DIR`, `CAMIA_KOKORO_VOZ`,
-`CAMIA_KOKORO_VOZ_M`, `ONNX_PROVIDER`. Administração > Sistema mostra o estado.
 
 ## Mascote de ajuda (Interface 3.6)
 
@@ -469,8 +443,7 @@ Tudo aqui é **proposta a validar pela professora** (casos, gabaritos e limiares
 ## Licença
 
 Código sob Apache License 2.0 (ver `LICENSE`). A licença cobre só o código:
-documentos internos e casos não fazem parte do repositório. A voz (Kokoro,
-kokoro-onnx, espeak-ng) é opcional, instalada à parte, e o modelo não faz parte do repositório.
+documentos internos e casos não fazem parte do repositório.
 
 ## Persona
 
