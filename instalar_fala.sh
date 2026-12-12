@@ -1,54 +1,47 @@
 #!/usr/bin/env bash
-# OPCIONAL. A CamIA já fala sem isto, com a voz do navegador (no Mac: Luciana).
-# Este script liga o Piper: a CamIA gera a própria voz feminina (Dii), igual em
-# qualquer computador. Rode dentro da pasta camia:
+# Liga a VOZ DA CAMIA (botão Ouvir). Rode dentro da pasta camia, com a CamIA fechada:
 #     bash instalar_fala.sh
-# 1) piper-tts no .venv  2) voz feminina Dii  3) voz masculina Faber (pacientes homens)  4) teste
+# 1) kokoro-onnx no .venv  2) modelo de voz Kokoro (~350 MB) em vozes/  3) teste
 #
-# Licenças:
-#   piper-tts: GPL-3.0 (https://github.com/OHF-Voice/piper1-gpl)
-#   Dii (feminina): CC BY-NC-ND 4.0, TigreGotico Lda. Só uso NÃO comercial,
-#     com atribuição, sem modificar. https://huggingface.co/OpenVoiceOS/pipertts_pt-BR_dii
-#   Faber (masculina): voz oficial do Piper. https://huggingface.co/rhasspy/piper-voices
+# Licenças: Kokoro-82M (pesos) Apache-2.0 · kokoro-onnx MIT · espeak-ng GPL-3.0.
+# Modelo: https://github.com/thewh1teagle/kokoro-onnx/releases (model-files-v1.0)
 set -e
 cd "$(dirname "$0")"
 
-baixar() {  # baixar URL ARQUIVO
-  if [ -s "$2" ]; then echo "  já existe: $2"; return; fi
-  echo "  baixando $(basename "$2") ..."
-  curl -fL --retry 3 -o "$2.parcial" "$1" && mv "$2.parcial" "$2"
-}
-
-echo "== 1/4 piper-tts =="
+echo "== 1/3 kokoro-onnx =="
 [ -d .venv ] || python3 -m venv .venv
 source .venv/bin/activate
-pip install "piper-tts>=1.3"
-
-mkdir -p vozes
-echo "== 2/4 voz feminina Dii (CC BY-NC-ND 4.0, uso não comercial) =="
-DII=https://huggingface.co/OpenVoiceOS/pipertts_pt-BR_dii/resolve/main
-baixar "$DII/dii_pt-BR.onnx" vozes/dii_pt-BR.onnx
-baixar "$DII/dii_pt-BR.onnx.json" vozes/dii_pt-BR.onnx.json
-
-echo "== 3/4 voz masculina Faber (pacientes homens) =="
-FAB=https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium
-baixar "$FAB/pt_BR-faber-medium.onnx" vozes/pt_BR-faber-medium.onnx
-baixar "$FAB/pt_BR-faber-medium.onnx.json" vozes/pt_BR-faber-medium.onnx.json
-
-echo "== 4/4 teste =="
-python -W ignore - <<'PY'
-import fala
-if not fala.piper_disponivel():
-    raise SystemExit("O Piper não ficou pronto. Veja as mensagens acima.")
-for sexo in ("F", "M"):
-    if sexo in fala.vozes_piper():
-        wav = fala.piper_wav("Olá! Eu sou a CamIA.", sexo)
-        open(f"vozes/teste_{sexo}.wav", "wb").write(wav)
-        print(f"  voz {'feminina' if sexo == 'F' else 'masculina'} ok: vozes/teste_{sexo}.wav ({len(wav)//1024} KB)")
+python - <<'PY'
+import sys
+if not ((3, 10) <= sys.version_info[:2] <= (3, 13)):
+    raise SystemExit(f"A voz precisa de Python 3.10 a 3.13; o .venv usa {sys.version.split()[0]}.")
 PY
-[ "$(uname)" = "Darwin" ] && afplay vozes/teste_F.wav 2>/dev/null || true
+pip install -r requirements-fala.txt
+
+echo "== 2/3 modelo de voz (~350 MB, só na primeira vez) =="
+mkdir -p vozes
+URL=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+for arq in kokoro-v1.0.onnx voices-v1.0.bin; do
+  if [ -s "vozes/$arq" ]; then
+    echo "  já existe: vozes/$arq"
+  else
+    echo "  baixando $arq ..."
+    curl -fL --retry 3 -o "vozes/$arq.parcial" "$URL/$arq"
+    mv "vozes/$arq.parcial" "vozes/$arq"
+  fi
+done
+
+echo "== 3/3 teste =="
+python -W ignore - <<'PY'
+import time, fala
+if not fala.disponivel():
+    raise SystemExit("A voz não ficou pronta. Veja as mensagens acima.")
+t = time.time()
+wav = fala.sintetizar_wav("Olá! Eu sou a CamIA. Minha voz está pronta.")
+open("vozes/teste.wav", "wb").write(wav)
+print(f"  voz ok: vozes/teste.wav ({len(wav)//1024} KB, gerado em {time.time() - t:.1f} s)")
+PY
+[ "$(uname)" = "Darwin" ] && afplay vozes/teste.wav 2>/dev/null || true
 
 echo
-echo "Piper pronto. Feche a CamIA (Control + C no Terminal dela) e abra de novo."
-echo "Na barra lateral, em 'Voz da CamIA', escolha 'Piper (local)'."
-echo "Ou já abra com o Piper ligado:  CAMIA_FALA_MOTOR=piper streamlit run app.py"
+echo "Voz pronta. Abra a CamIA de novo (veja o manual) e clique em Ouvir."

@@ -1,0 +1,5 @@
+# Voz da CamIA (opcional): Kokoro-82M, open source, roda local na CPU.
+# Instale com:  bash instalar_fala.sh   (também baixa o modelo para vozes/)
+# kokoro-onnx (MIT) usa onnxruntime e espeak-ng (já vem junto, via espeakng-loader).
+# Precisa de Python 3.10 a 3.13.
+kokoro-onnx>=0.6

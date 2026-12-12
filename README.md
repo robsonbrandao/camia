@@ -344,7 +344,7 @@ llm_local.py      cliente do LLM local (Ollama ou servidor compatível OpenAI: M
 embeddings.py     embeddings via Ollama (ou "hash" só para teste)
 ai_text.py        redação do relatório, agora com o LLM local
 voice.py          anamnese por voz (Whisper local)
-fala.py           CamIA fala: lê em voz alta (voz do navegador ou Piper local)
+fala.py           CamIA fala: lê em voz alta com o Kokoro (voz Dora), local
 report.py         PDF do relatório
 ingest.py         indexação por linha de comando
 avaliar.py        avaliação automática
@@ -398,26 +398,26 @@ Variáveis: `CAMIA_WHISPER_MODEL`, `CAMIA_WHISPER_PATH`, `CAMIA_WHISPER_DIR`.
 
 Botão **Ouvir** na Triagem (cor + tempo máximo + próximos passos), na mascote
 (última resposta) e no Paciente simulado (última fala do paciente, voz de
-mulher ou de homem conforme o caso, mais aguda para criança). Nada toca
-sozinho: a chave **Ler as respostas sozinha** fica em *Voz da CamIA*, na
-barra lateral, desligada por padrão.
+mulher ou de homem conforme o caso). Nada toca sozinho: a chave **Ler as
+respostas sozinha** fica em *Voz da CamIA*, na barra lateral, desligada.
 
-- **Voz do navegador (padrão, nada a instalar).** Web Speech API: quem fala é
-  o navegador de quem usa, com as vozes do próprio computador. A CamIA escolhe
-  uma voz feminina pt-BR (Mac: Luciana; Windows/Edge: Maria/Francisca). Por
-  isso funciona igual com a CamIA no Mac ou no servidor Linux em Docker, sem
-  nada no servidor e sem HTTPS (só o microfone exige HTTPS).
-- **Piper (opcional, local, mesma voz em qualquer computador).** `bash
-  instalar_fala.sh` instala o `piper-tts` (GPL-3.0, opcional, não vem no
-  `requirements.txt`) e baixa para `vozes/` (fora do git) a voz feminina
-  **Dii** (CC BY-NC-ND 4.0, TigreGotico: só uso não comercial, com
-  atribuição) e a masculina **Faber** (vozes oficiais pt_BR do Piper são todas
-  masculinas). O áudio vai em MP3 se houver ffmpeg. No Docker: `pip install
-  piper-tts` na imagem e a pasta `vozes/` como volume.
+A voz é gerada pela própria CamIA com o **Kokoro-82M** (pesos Apache-2.0)
+pelo pacote `kokoro-onnx` (MIT; onnxruntime + espeak-ng embutido), local, sem
+internet depois de baixado. Vozes pt-BR: `pf_dora` (feminina: CamIA e
+pacientes mulheres), `pm_alex` e `pm_santa` (pacientes homens). Não depende
+do navegador nem do sistema: sem o Kokoro instalado, o botão **não aparece**
+(não há voz do navegador de reserva).
 
-Variáveis: `CAMIA_FALA=0` (esconde), `CAMIA_FALA_MOTOR=piper`,
-`CAMIA_PIPER_VOZ`, `CAMIA_PIPER_VOZ_M`. Administração > Sistema mostra o que
-está instalado.
+```bash
+bash instalar_fala.sh   # pip install -r requirements-fala.txt + baixa o modelo (~350 MB) para vozes/
+```
+
+Como funciona: ao mostrar um texto, o servidor gera o áudio frase a frase em
+segundo plano (o mais recente primeiro) e grava em `static/fala/<id>/N.mp3`
+(MP3 se houver ffmpeg; senão WAV; guarda os 300 mais recentes; fora do git).
+O botão toca os arquivos em sequência; a 1ª frase fica pronta em menos de 1 s
+na CPU. Variáveis: `CAMIA_FALA=0`, `CAMIA_KOKORO_DIR`, `CAMIA_KOKORO_VOZ`,
+`CAMIA_KOKORO_VOZ_M`, `ONNX_PROVIDER`. Administração > Sistema mostra o estado.
 
 ## Mascote de ajuda (Interface 3.6)
 
@@ -469,8 +469,8 @@ Tudo aqui é **proposta a validar pela professora** (casos, gabaritos e limiares
 ## Licença
 
 Código sob Apache License 2.0 (ver `LICENSE`). A licença cobre só o código:
-documentos internos e casos não fazem parte do repositório. O Piper (GPL-3.0)
-e as vozes dele são opcionais, instalados à parte, e não fazem parte do repositório.
+documentos internos e casos não fazem parte do repositório. A voz (Kokoro,
+kokoro-onnx, espeak-ng) é opcional, instalada à parte, e o modelo não faz parte do repositório.
 
 ## Persona
 

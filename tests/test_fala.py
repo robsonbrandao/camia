@@ -1,4 +1,4 @@
-"""Fala (texto -> voz): limpeza do texto e textos lidos.   python -m pytest tests -q"""
+"""Fala (texto -> voz): limpeza do texto, frases e vozes.   python -m pytest tests -q"""
 
 import sys
 from pathlib import Path
@@ -31,13 +31,19 @@ def test_emergencia_vem_primeiro():
     assert t.startswith("Atenção: sinal de emergência") and "atendimento imediato" in t
 
 
-def test_sem_piper_cai_na_voz_do_navegador(monkeypatch, tmp_path):
-    monkeypatch.setattr(fala, "PIPER_F", tmp_path / "nao_existe.onnx")
-    assert not fala.piper_disponivel()
-    itens = {d["item"]: d for d in fala.diagnostico()}
-    assert itens["Voz do navegador (padrão)"]["ok"]
-    assert "instalar_fala.sh" in itens["Piper (opcional)"]["como_resolver"] or itens["Piper (opcional)"]["ok"]
+def test_frases_juntam_pedacos_curtos():
+    fs = fala.frases("Próximos passos.\nPrimeiro: chamar o supervisor agora. Segundo: observar a respiração.")
+    assert fs[0].startswith("Próximos passos. Primeiro:") and len(fs) == 2
 
 
-def test_lista_de_vozes_femininas_comeca_pela_luciana():
-    assert fala.VOZES_FEM[0] == "Luciana" and not set(fala.VOZES_FEM) & set(fala.VOZES_MASC)
+def test_vozes_feminina_para_camia_e_masculina_para_paciente_homem():
+    assert fala.voz_para("camia") == "pf_dora"
+    assert fala.voz_para("paciente", "F", 30) == "pf_dora"
+    assert fala.voz_para("paciente", "M", 26) == "pm_alex"
+    assert fala.voz_para("paciente", "M", 70) == "pm_santa"
+
+
+def test_sem_modelo_nao_ha_botao(monkeypatch, tmp_path):
+    monkeypatch.setattr(fala, "MODELO", tmp_path / "nao_existe.onnx")
+    assert not fala.disponivel()
+    assert all("instalar_fala.sh" in d["como_resolver"] for d in fala.diagnostico())
