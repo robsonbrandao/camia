@@ -428,7 +428,6 @@ with abas[6]:
         return alvo in nomes or f"{alvo}:latest" in nomes
 
     mods = ollama_modelos() if config.LLM_BACKEND == "ollama" else None
-    import fala
     import voice
     checks = [
         ("Ollama ligado", mods is not None, "Abra o app Ollama no Mac (ou rode `ollama serve`)."),
@@ -438,8 +437,6 @@ with abas[6]:
          f"No Terminal: `ollama pull {config.EMBED_MODEL}`"),
     ] + [(f"Voz: {d['item']}" + ("" if d["obrigatorio"] else " (opcional)"),
           d["ok"], d["como_resolver"] + f"  \n  Situação: {d['detalhe']}") for d in voice.diagnostico()] + [
-        (f"Voz da CamIA: {d['item']} (opcional)", d["ok"], d["como_resolver"])
-        for d in fala.diagnostico()] + [
         (f"Modelo ativo com casos (versão {r['versao_ativa'] or '—'}, {r['treinado']} casos)", r["treinado"] > 0,
          "Coloque a planilha dos 50 casos em dados_triagem/ e recarregue."),
     ]

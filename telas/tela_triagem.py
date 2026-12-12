@@ -31,7 +31,6 @@ import config
 import contrafactual
 import direcionamento
 import encaminhamento
-import fala
 import exportar_caso
 import hipoteses
 import llm_local
@@ -459,12 +458,6 @@ with col_sug, st.container(key="card_urgencia"):
                 meta = (f"Subiu de {triagem.ROTULO[s.escalado_de]} para {triagem.ROTULO[s.cor]}: "
                         "na dúvida ou com sinal de alerta, fica a cor mais grave.")
             ui.caixa_sugestao(classificacao.nivel_por_cor(s.cor), s.confianca, meta, niveis=classificacao.NIVEIS)
-            # Ouvir: cor + tempo máximo + próximos passos (lê sozinha só se ligado na barra lateral)
-            fala.botao(fala.texto_triagem(
-                classificacao.nivel_por_cor(s.cor), encaminhamento.para_cor(s.cor),
-                emergencia=("; ".join(x["descricao"] for x in s.sinais if x["nivel"] == "vermelho")
-                            if s.alerta_vermelho else ""), confianca=s.confianca),
-                rotulo="Ouvir a classificação", ajuda="Ler em voz alta a cor, o tempo máximo e os próximos passos")
             if s.alerta_vermelho:
                 ui.atencao("Sinal de emergência no relato: chame o supervisor <b>agora</b>. "
                            + "; ".join(ui.esc(x["descricao"]) for x in s.sinais if x["nivel"] == "vermelho") + ".",
@@ -616,10 +609,6 @@ if s:
             nome_prof = nome_professora()
             ui.caixa_encaminhamento(classificacao.nivel_por_cor(cor_passos), encaminhamento.para_cor(cor_passos),
                                     encaminhamento.selo(nome_prof))
-            if cor_passos != s.cor:     # a cor sugerida já é lida no cartão 02
-                fala.botao(fala.texto_passos(classificacao.nivel_por_cor(cor_passos),
-                                             encaminhamento.para_cor(cor_passos)),
-                           rotulo="Ouvir os próximos passos", chave_auto=False)
 
         if st.session_state.confirmado:
             with st.container(key="card_exportar"):

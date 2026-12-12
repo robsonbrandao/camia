@@ -29,9 +29,3 @@ persona/persona_local.json
 *.pdf
 !tests/fixtures/anamnese_sintetica.pdf
 !exemplos/*.pdf
-
-# Modelo de voz Kokoro (baixado pelo instalar_fala.sh) e áudios gerados pela fala
-vozes/*.onnx
-vozes/*.bin
-vozes/*.wav
-static/fala/
