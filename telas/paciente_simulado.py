@@ -26,6 +26,7 @@ import campos_rapidos as cr
 import classificacao
 import confianca
 import contrafactual
+import fala
 import llm_local
 import paciente_simulado as ps
 import triagem
@@ -163,6 +164,11 @@ with esq, st.container(key="card_conversa"):
             else:
                 with st.chat_message("assistant", avatar=":material/person:"):
                     st.write(m["texto"])
+    ultima = next((m for m in reversed(g[P + "conversa"]) if m["quem"] == "paciente"), None)
+    if ultima:
+        # Voz do paciente: feminina ou masculina conforme o caso (e mais aguda para criança)
+        fala.botao(ultima["texto"], papel="paciente", sexo=caso["sexo"], idade=caso["idade"],
+                   rotulo="Ouvir o paciente", ajuda="Ouvir a última fala do paciente")
     fechado = bool(g[P + "correcao"])
     st.text_input("Sua pergunta ao paciente", key=P + "entrada", on_change=enviar_texto, disabled=fechado,
                   placeholder="Ex.: Desde quando está doendo? Teve febre? Toma algum remédio todo dia?")

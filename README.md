@@ -344,6 +344,7 @@ llm_local.py      cliente do LLM local (Ollama ou servidor compatível OpenAI: M
 embeddings.py     embeddings via Ollama (ou "hash" só para teste)
 ai_text.py        redação do relatório, agora com o LLM local
 voice.py          anamnese por voz (Whisper local)
+fala.py           CamIA fala: lê em voz alta (voz do navegador ou Piper local)
 report.py         PDF do relatório
 ingest.py         indexação por linha de comando
 avaliar.py        avaliação automática
@@ -392,6 +393,31 @@ bash instalar_voz.sh     # brew install ffmpeg + pip install + baixa o modelo de
 Se algo faltar, a Triagem mostra o que é e como resolver, e Administração >
 Sistema mostra cada item. O ffmpeg do Homebrew é achado mesmo fora do PATH.
 Variáveis: `CAMIA_WHISPER_MODEL`, `CAMIA_WHISPER_PATH`, `CAMIA_WHISPER_DIR`.
+
+## Fala: a CamIA lê as respostas em voz alta (Interface 3.8)
+
+Botão **Ouvir** na Triagem (cor + tempo máximo + próximos passos), na mascote
+(última resposta) e no Paciente simulado (última fala do paciente, voz de
+mulher ou de homem conforme o caso, mais aguda para criança). Nada toca
+sozinho: a chave **Ler as respostas sozinha** fica em *Voz da CamIA*, na
+barra lateral, desligada por padrão.
+
+- **Voz do navegador (padrão, nada a instalar).** Web Speech API: quem fala é
+  o navegador de quem usa, com as vozes do próprio computador. A CamIA escolhe
+  uma voz feminina pt-BR (Mac: Luciana; Windows/Edge: Maria/Francisca). Por
+  isso funciona igual com a CamIA no Mac ou no servidor Linux em Docker, sem
+  nada no servidor e sem HTTPS (só o microfone exige HTTPS).
+- **Piper (opcional, local, mesma voz em qualquer computador).** `bash
+  instalar_fala.sh` instala o `piper-tts` (GPL-3.0, opcional, não vem no
+  `requirements.txt`) e baixa para `vozes/` (fora do git) a voz feminina
+  **Dii** (CC BY-NC-ND 4.0, TigreGotico: só uso não comercial, com
+  atribuição) e a masculina **Faber** (vozes oficiais pt_BR do Piper são todas
+  masculinas). O áudio vai em MP3 se houver ffmpeg. No Docker: `pip install
+  piper-tts` na imagem e a pasta `vozes/` como volume.
+
+Variáveis: `CAMIA_FALA=0` (esconde), `CAMIA_FALA_MOTOR=piper`,
+`CAMIA_PIPER_VOZ`, `CAMIA_PIPER_VOZ_M`. Administração > Sistema mostra o que
+está instalado.
 
 ## Mascote de ajuda (Interface 3.6)
 
@@ -443,7 +469,8 @@ Tudo aqui é **proposta a validar pela professora** (casos, gabaritos e limiares
 ## Licença
 
 Código sob Apache License 2.0 (ver `LICENSE`). A licença cobre só o código:
-documentos internos e casos não fazem parte do repositório.
+documentos internos e casos não fazem parte do repositório. O Piper (GPL-3.0)
+e as vozes dele são opcionais, instalados à parte, e não fazem parte do repositório.
 
 ## Persona
 

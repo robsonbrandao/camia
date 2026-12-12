@@ -2,7 +2,7 @@
 Base da AJUDA DA MASCOTE (canto inferior da tela). A mascote responde só com
 o que está aqui e cita a seção ("## " ou "### ").
 Origem: Claude Doc "Manual de uso da CamIA"
-https://claude.ai/artifact/MSfd8URBX33cytG7sGjxNR  (exportado em markdown em 2026-12-11)
+https://claude.ai/artifact/MSfd8URBX33cytG7sGjxNR  (exportado em markdown em 2026-12-12)
 Para atualizar: exporte o doc de novo em Markdown e cole aqui, mantendo a
 seção final "Sobre a mascote de ajuda". As figuras ficam de fora (só no doc).
 -->
@@ -11,7 +11,7 @@ seção final "Sobre a mascote de ajuda". As figuras ficam de fora (só no doc).
 
 ## Antes de começar
 
-A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e sete casos práticos do começo ao fim. Ele vale para a **Interface 3.7** (o número aparece no pé da barra lateral).
+A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e sete casos práticos do começo ao fim. Ele vale para a **Interface 3.8** (o número aparece no pé da barra lateral).
 
 **Para quem é cada parte**
 
@@ -57,7 +57,7 @@ CAMIA_LLM_MODEL=qwen3.5:27b streamlit run app.py --server.port 8501
 **Etapa 3. Abrir no navegador**
 
 1. O navegador costuma abrir sozinho. Se não abrir, digite `http://localhost:8501` na barra de endereço do Chrome ou do Safari.
-2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 3.7**. Se estiver outro número, veja "Problemas comuns".
+2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 3.8**. Se estiver outro número, veja "Problemas comuns".
 
 **Para fechar.** Volte ao Terminal e aperte **Control+C**. Depois feche o navegador. O Ollama pode continuar aberto.
 
@@ -270,6 +270,33 @@ Abaixo da cor, a caixa **Confiança** diz alta, média ou baixa e mostra os moti
 
 Confiança não é chance de acerto. Nos 50 casos tabulados, a confiança baixa juntou os erros grandes, de 2 níveis ou mais (38% dos casos de confiança baixa, contra 5% dos de confiança alta). Ela não separa bem Verde de Amarelo. Sinal de emergência continua pedindo o supervisor **agora**, qualquer que seja a confiança.
 
+## Novidades da Interface 3.8
+
+A Interface 3.8 traz a voz da CamIA: ela lê em voz alta, com voz feminina, a classificação da Triagem, as respostas da mascote e as falas do paciente simulado. Nada toca sozinho: a fala começa quando você clica em **Ouvir**, a não ser que você ligue a leitura automática.
+
+### Voz da CamIA (ouvir as respostas)
+
+**Onde fica o botão Ouvir**
+
+| Página | Botão | O que a CamIA lê |
+| --- | --- | --- |
+| Triagem, cartão 02 | Ouvir a classificação | Cor sugerida, confiança, tempo máximo de espera, próximos passos e orientação ao paciente. Com sinal de emergência, começa pelo aviso |
+| Triagem, cartão 04 | Ouvir os próximos passos | Aparece só quando o clínico escolhe outra cor; lê os passos dessa cor |
+| Mascote de ajuda | Ouvir a resposta | A última resposta da mascote |
+| Paciente simulado | Ouvir o paciente | A última fala do paciente, com voz de mulher ou de homem conforme o caso |
+
+Enquanto fala, o botão vira **Parar**: clique nele para interromper.
+
+**Ligar a leitura automática.** Na barra lateral, abra **Voz da CamIA** e ligue **Ler as respostas sozinha**. A partir daí, cada classificação nova, cada resposta da mascote e cada fala do paciente é lida sem clicar. Para parar, desligue a mesma chave.
+
+**Escolher a voz.** Em Voz da CamIA, a lista **Voz da CamIA (deste computador)** mostra as vozes em português. **Automática** escolhe uma voz feminina do Brasil (no Mac, a Luciana). Ajuste a **Velocidade** e clique em **Testar a voz**. A escolha fica guardada no navegador deste computador.
+
+**Voz mais natural no Mac.** Abra Ajustes do Sistema > Acessibilidade > Conteúdo Falado. Ao lado de Voz do Sistema, clique no (i) ou em Gerenciar Vozes, abra Português (Brasil) e baixe **Luciana (Premium)** ou **Luciana (Melhorada)**. Feche e abra o navegador de novo.
+
+**Piper (opcional).** Com o Piper, a própria CamIA gera a voz, igual em qualquer computador. Com a CamIA fechada, na pasta camia, rode `bash instalar_fala.sh`: ele instala o Piper e baixa a voz feminina Dii e a masculina Faber (para os pacientes homens). Depois, em Voz da CamIA, escolha **Piper (local)** em Motor da voz. A voz Dii tem licença CC BY-NC-ND 4.0: só uso não comercial.
+
+**Privacidade.** A voz do navegador roda no próprio computador. Vozes marcadas "online" na lista mandam o texto para a internet: prefira as outras. O texto lido traz só cor, tempo e passos, sem nome do paciente.
+
 ## Casos práticos
 
 Os sete casos abaixo são **fictícios** e podem ser refeitos na tela para treinar. Os casos 2 e 3 estão prontos no modo demonstração; os casos 1 e 4 são para digitar (copie o relato de cada um). A cor de cada exemplo serve para ensinar o uso da tela, não como conduta clínica.
@@ -352,7 +379,7 @@ Para quem cuida do treino. Faça uma vez por semana ou quando chegar um lote de 
 
 Na véspera:
 
-- [ ] Atualizar o código (`git pull`) e conferir **Interface 3.7** no pé da barra lateral.
+- [ ] Atualizar o código (`git pull`) e conferir **Interface 3.8** no pé da barra lateral.
 - [ ] Abrir o Ollama e, em Administração > **7 · Sistema**, conferir as bolinhas verdes (Ollama, modelo qwen3.5:27b, bge-m3, voz).
 - [ ] Rodar `bash instalar_voz.sh` se a voz estiver vermelha, e testar o microfone uma vez.
 - [ ] Rodar Administração > **5 · Avaliar** e anotar os números para os slides.
@@ -417,10 +444,11 @@ Tudo fica na pasta `camia/dados_triagem/`, que **não vai para o GitHub**.
 | O que aparece | O que fazer |
 | --- | --- |
 | `Port 8501 is already in use` | Já há uma CamIA aberta. Ache a outra janela do Terminal e aperte Control+C. Se não achar, rode `lsof -ti :8501 \| xargs kill` e abra de novo |
-| O pé da barra lateral não diz Interface 3.7, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
+| O pé da barra lateral não diz Interface 3.8, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
 | A tela mudou mas parece "velha" ou quebrada | Aperte **Cmd+Shift+R** no navegador para limpar a página guardada |
 | "IA local desligada" no topo | Abra o app Ollama. Se continuar, veja Administração > 7 · Sistema; se faltar o modelo, rode `ollama pull qwen3.5:27b` e `ollama pull bge-m3` |
 | "Voz indisponível" | Com a CamIA fechada, na pasta camia, rode `bash instalar_voz.sh` e abra de novo |
+| A CamIA não fala ao clicar em Ouvir | Confira o volume do Mac. Na barra lateral, abra Voz da CamIA e clique em Testar a voz. Se a lista de vozes estiver vazia, baixe a voz Luciana (veja Voz da CamIA). Use Chrome, Safari ou Edge |
 | Erro de certificado ou SSL ao baixar o modelo de voz | Rode `pip install --upgrade certifi`. No Finder, abra Aplicativos > Python 3.x e dê dois cliques em **Install Certificates.command**. Depois rode `bash instalar_voz.sh` de novo |
 | Aviso "Base de exemplo: usando casos fictícios" | A planilha dos 50 casos não está em `dados_triagem/`. Copie o `casos.xlsx` para lá e recarregue a página |
 | `command not found: streamlit` ou falta `(.venv)` na linha | Faltou `source .venv/bin/activate`. Rode a Etapa 2 de novo, linha por linha |
