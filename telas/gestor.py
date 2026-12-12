@@ -131,5 +131,27 @@ if len(r["por_dia"]) > 1:
             tooltip=["Dia", "Atendimentos"]).properties(height=200),
             use_container_width=True)
 
+# ------------------------------------------------------------ IA x box (fila)
+import fila  # noqa: E402
+
+_conc = fila.concordancia(incluir_simulacao=fonte == "Exemplo fictício" or incluir_demo)
+_recl = fila.reclassificacoes(incluir_simulacao=fonte == "Exemplo fictício" or incluir_demo)
+if _conc["n"]:
+    with st.container(key="card_g_fila"):
+        ui.titulo_cartao("decisao", "Cor da IA x cor do box",
+                         "Pacientes da Fila: quantos o atendente manteve, subiu ou desceu, e por quê")
+        a1, a2, a3, a4 = st.columns(4)
+        a1.metric("Atendidos pela fila", _conc["n"])
+        a2.metric("Box manteve a cor da IA", pct(_conc["taxa"]))
+        a3.metric("Box subiu a cor", _conc["subiu"], help="A IA deu uma cor menos grave (subtriagem da IA).")
+        a4.metric("Box desceu a cor", _conc["desceu"], help="A IA deu uma cor mais grave (sobretriagem da IA).")
+        if _recl:
+            st.dataframe(pd.DataFrame([{"Quando": r["quando"].replace("T", " ")[:16], "Senha": r["senha"],
+                                        "Box": r["box"], "IA disse": (r["de"] or "").capitalize(),
+                                        "Box mudou para": (r["para"] or "").capitalize(), "Motivo": r["motivo"]}
+                                       for r in _recl[:50]]), hide_index=True, use_container_width=True)
+        st.caption("Esses motivos mostram onde a IA erra. Para virar treino, a professora confirma a cor do caso "
+                   "na Administração (aba Cor do professor).")
+
 ui.rodape("Tempos máximos: " + classificacao.CITACAO_CURTA_TEMPOS + ". Espera = início do atendimento menos a "
           "chegada (página Atendimento). Sem nome nem documento de paciente: só cor, destino e horários.")

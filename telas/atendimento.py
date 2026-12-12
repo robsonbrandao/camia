@@ -64,6 +64,9 @@ def abrir_da_triagem(origem: dict):
                        papel=origem.get("papel") or "estagiario",
                        vigilancia=at.sugerir_vigilancia(origem.get("relato", "")))
     a = at.abrir(a)
+    if origem.get("fila_ticket"):           # veio do box da fila: liga a ficha ao paciente da fila
+        import fila
+        fila.ligar_atendimento(origem["fila_ticket"], a.codigo)
     _para_widgets(a)
     st.session_state.pop("atendimento_origem", None)
 

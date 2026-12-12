@@ -16,6 +16,7 @@ import streamlit as st
 
 import base_casos as bc
 import config
+import pastas
 import triagem
 import ui
 
@@ -84,7 +85,7 @@ st.caption(f"Modelo ativo: **versão {r['versao_ativa'] or '—'}** · carência
            f"total de casos: {r['total']} · descartados: {r['descartado']}")
 
 abas = st.tabs(["Painel", "1 · Importar PDFs", "2 · Cor do professor", "3 · Treinar", "4 · Versões",
-                "5 · Avaliar", "6 · Casos", "7 · Sistema", "8 · Ajustes"])
+                "5 · Avaliar", "6 · Casos", "7 · Sistema", "8 · Ajustes", "9 · Pastas"])
 painel, abas = abas[0], abas[1:]
 
 # ------------------------------------------------------------ painel
@@ -190,11 +191,13 @@ with painel:
 
 # ------------------------------------------------------------ 1 importar
 with abas[0]:
-    bc.ENTRADA.mkdir(parents=True, exist_ok=True)
-    pdfs = sorted(p for p in bc.ENTRADA.iterdir() if p.suffix.lower() == ".pdf")
+    ENTRADA = pastas.obter("entrada")
+    ENTRADA.mkdir(parents=True, exist_ok=True)
+    pdfs = sorted(p for p in ENTRADA.iterdir() if p.suffix.lower() == ".pdf")
     st.write(f"Copie os PDFs de anamnese (Impressão de Anamnese) para a pasta abaixo, pelo Finder, e clique em "
              f"**Importar**. Há **{len(pdfs)}** PDF(s) esperando.")
-    st.code(str(bc.ENTRADA), language=None)
+    st.code(str(ENTRADA), language=None)
+    st.caption("Para usar outra pasta do seu computador, vá na aba 9 · Pastas.")
     st.caption("O mesmo PDF com outro nome, ou reimpresso noutro dia, é reconhecido e não entra de novo.")
     if st.button("Importar PDFs da pasta", type="primary", icon=":material/inbox:", disabled=not pdfs):
         with st.spinner("Lendo os PDFs..."):
@@ -445,7 +448,7 @@ with abas[6]:
     for nome, ok, dica in checks:
         marca = "🟢" if ok else ("⚪" if "(opcional)" in nome else "🔴")
         st.markdown(f"{marca} **{nome}**" + ("" if ok else f"  \n  {dica}"))
-    st.caption(f"Banco: `{bc.DB}` · Pasta de entrada: `{bc.ENTRADA}`")
+    st.caption(f"Banco: `{bc.DB}` · Pasta de entrada: `{pastas.obter('entrada')}`")
     if st.button("Verificar de novo"):
         st.rerun()
 
@@ -480,3 +483,37 @@ with abas[7]:
                     bc.definir_senha(con, n1)
                     st.success("Senha trocada.")
     st.caption("Esqueceu a senha? No Terminal, dentro da pasta camia: `python casos.py nova-senha`.")
+
+# ------------------------------------------------------------ 9 pastas
+with abas[8]:
+    st.write("Aponte as pastas do **seu computador** onde ficam as anamneses. Serve para quem clonou o "
+             "GitHub: não precisa mexer no código. A escolha fica no arquivo `camia_pastas.json`, na pasta "
+             "do app, que **nunca vai para o GitHub** (está no .gitignore).")
+    st.caption("Dica no Mac: no Finder, clique na pasta com o botão direito, segure a tecla Option e escolha "
+               "\"Copiar ... como Nome do Caminho\". Depois cole aqui.")
+    for chave, (nome, para_que, _env, _sub) in pastas.PASTAS.items():
+        with st.container(key=f"card_pasta_{chave}"):
+            atual = pastas.obter(chave)
+            n = pastas.n_pdfs(atual)
+            ui.titulo_cartao("arquivo", nome, para_que)
+            st.markdown(f"Agora: `{atual}` ({pastas.de_onde(chave)}) · "
+                        + ("**pasta ainda não existe**" if n is None else f"**{n}** PDF(s)"))
+            with st.form(f"form_pasta_{chave}"):
+                novo = st.text_input("Caminho completo da pasta", value=str(atual), key=f"pasta_{chave}")
+                criar = st.checkbox("Criar a pasta se não existir", key=f"criar_{chave}")
+                c1, c2 = st.columns(2)
+                salvar = c1.form_submit_button("Salvar esta pasta", type="primary", use_container_width=True)
+                padrao = c2.form_submit_button("Voltar ao padrão", use_container_width=True,
+                                               help=f"Padrão: {pastas.padrao(chave)}")
+            if salvar:
+                try:
+                    p = pastas.definir(chave, novo, criar=criar)
+                    st.success(f"Salvo: {p}")
+                    st.rerun()
+                except (ValueError, OSError) as e:
+                    st.error(str(e))
+            if padrao:
+                pastas.voltar_ao_padrao(chave)
+                st.rerun()
+    st.caption(f"Os outros dados (planilha dos 50 casos e o banco local) ficam em `{triagem.DADOS_DIR}`. "
+               "Os PDFs originais nunca vão para o GitHub.")

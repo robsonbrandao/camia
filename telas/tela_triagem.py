@@ -32,9 +32,11 @@ import contrafactual
 import direcionamento
 import encaminhamento
 import exportar_caso
+import fila
 import hipoteses
 import llm_local
 import palavras_chave
+import servicos
 import triagem
 import ui
 import voice
@@ -46,27 +48,8 @@ DEMO = BASE_DIR / "exemplos" / "casos_demo.json"
 ui.aplicar_estilo()
 
 
-def _assinatura_dados() -> tuple:
-    """Muda quando a versão ativa do modelo ou uma planilha muda -> recarrega o triador."""
-    arqs = sorted(p for p in triagem.DADOS_DIR.glob("*") if p.suffix.lower() in (".xlsx", ".xlsm", ".csv")) \
-        if triagem.DADOS_DIR.exists() else []
-    try:
-        con = base_casos.conectar()
-        versao = (base_casos.versao_ativa(con), con.execute("SELECT COUNT(*) FROM versoes").fetchone()[0])
-    except Exception:
-        versao = None
-    return (versao, *((p.name, p.stat().st_mtime) for p in arqs))
-
-
-@st.cache_resource(show_spinner="Carregando os casos de referência...")
-def obter_triador(_assinatura: tuple):
-    casos, exemplo = triagem.carregar_casos()
-    return triagem.Triador(casos), exemplo
-
-
-@st.cache_data(ttl=30, show_spinner=False)
 def llm_ok() -> bool:
-    return llm_local.disponivel()
+    return servicos.llm_ok()
 
 
 def chip(cor: str) -> dict:
@@ -81,7 +64,7 @@ for k, v in {"relato": "", "sugestao": None, "relato_analisado": "", "confirmado
              "palavras_chave": [], "hipoteses": [], "hip_llm_msg": "", "texto_completo": ""}.items():
     st.session_state.setdefault(k, v)
 
-triador, exemplo = obter_triador(_assinatura_dados())
+triador, exemplo = servicos.obter_triador()
 
 
 @st.cache_data(ttl=30, show_spinner=False)
@@ -349,6 +332,32 @@ def analisar():
     st.session_state.pop("senha_prof", None)      # senha do professor vale para um caso só
 
 
+def por_na_fila():
+    """Põe o paciente classificado aqui na fila (com as travas da fila)."""
+    s = st.session_state.sugestao
+    if s is None:
+        return
+    conv = st.session_state.ficha
+    texto = texto_completo()
+    try:
+        t = fila.adicionar(
+            s, relato=texto, origem="recepcao" if conv is None else "clinico",
+            queixa=conv.queixa if conv is not None else texto,
+            detalhes=conv.detalhes if conv is not None else "",
+            itens=conv.itens if conv is not None else None, idade=st.session_state.get("idade") or None,
+            sexo=conv.sexo if conv is not None else "", texto_triagem=st.session_state.get("texto_triado", ""),
+            ref=fila.ref_pdf(st.session_state.texto_pdf) if st.session_state.texto_pdf else fila.ref_texto(texto),
+            perguntas_rapidas=cr.linhas(st.session_state.get("campos_analisados")))
+    except Exception as e:
+        st.session_state["_fila_msg"] = ("erro", f"Não consegui pôr na fila: {e}")
+        return
+    if t is None:
+        st.session_state["_fila_msg"] = ("info", "Este paciente (mesmo PDF) já está na fila.")
+    else:
+        st.session_state["_fila_msg"] = ("ok", f"Na fila como {t.senha}, cor {triagem.ROTULO[t.cor]}"
+                                         + (" (com selo conferir no box)" if t.conferir else "") + ".")
+
+
 col_relato, col_sug = st.columns([1.12, 1], gap="medium")
 
 # ------------------------------------------------------------- relato
@@ -467,6 +476,13 @@ with col_sug, st.container(key="card_urgencia"):
             ui.caixa_contrafactual(contrafactual.calcular(s, texto_completo(), st.session_state.get("campos_analisados")),
                                    classificacao.NIVEIS, cr.selo(nome_professora()))
             ui.caixa_destino(destino_atual(s), direcionamento.selo(nome_professora()))
+            st.button("Pôr na fila", icon=":material/playlist_add:", on_click=por_na_fila, key="por_na_fila",
+                      use_container_width=True,
+                      help="Manda este paciente para a Fila (tela inicial). A fila ordena pela cor e pelo tempo "
+                           "de espera; o atendente do box confere a cor.")
+            fm = st.session_state.pop("_fila_msg", None)
+            if fm:
+                {"ok": st.success, "info": st.info, "erro": st.error}[fm[0]](fm[1])
             dc = st.session_state.demo_caso
             if demo and dc:
                 certo = dc["cor_pensada"] == s.cor

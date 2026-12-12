@@ -102,6 +102,7 @@ SECAO_QUEBRA_GELO = {
     "Como uso a voz?": ("Triagem, passo a passo › 1.", "- **Voz.**"),
     "Como apresento sem dados reais?": ("Triagem, passo a passo › O modo demonstração", ""),
     "Como treino com o paciente simulado?": ("Novidades da Interface 3.7 › Paciente simulado", ""),
+    "Como funciona a fila?": ("Fila e boxes (Interface 3.8) › Como a fila se ordena", ""),
 }
 QUEBRA_GELO = list(SECAO_QUEBRA_GELO)
 

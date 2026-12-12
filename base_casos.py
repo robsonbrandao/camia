@@ -335,7 +335,8 @@ def ler_entrada(con=None, pasta: Path | None = None) -> ResultadoEntrada:
     para lidos/, repetidos/ ou com_problema/."""
     import anamnese_pdf
     con = con or conectar()
-    pasta = Path(pasta or ENTRADA)
+    import pastas
+    pasta = Path(pasta or pastas.obter("entrada"))
     pasta.mkdir(parents=True, exist_ok=True)
     res = ResultadoEntrada([], [], [], [])
     for pdf in sorted(p for p in pasta.iterdir() if p.is_file() and p.suffix.lower() == ".pdf"):
