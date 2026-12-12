@@ -1,0 +1,253 @@
+"""
+Página Fila (tela inicial): quem está esperando, em que ordem, e o que cada
+um dos 5 boxes está fazendo. Atualiza sozinha a cada poucos segundos.
+
+A IA classifica cada paciente assim que a anamnese entra (lote de PDFs, pasta
+de chegadas, digitado aqui ou pela página Triagem) e a fila se ordena sozinha:
+Vermelho fura a fila; os outros, pelo tempo que falta até estourar o tempo
+máximo da cor. O humano entra no box (página Box).
+"""
+
+from __future__ import annotations
+
+import streamlit as st
+
+import fila
+import pastas
+import servicos
+import triagem
+import ui
+
+ui.aplicar_estilo()
+ui.css_fila()
+ui.titulo_pagina("fila", "Fila de atendimento",
+                 "A CamIA classifica quem chega e ordena a fila. No box, o atendente confirma, reclassifica ou "
+                 "pede ajuda à professora.")
+
+triador, _ = servicos.obter_triador()
+con = fila.conectar()
+SIM = fila.simulando(con)
+
+
+def ir_para_box(b: int):
+    st.session_state.box_atual = b
+    try:
+        st.switch_page("telas/box.py", query_params={"box": str(b)})
+    except TypeError:          # Streamlit antigo, sem query_params
+        st.switch_page("telas/box.py")
+
+
+def selos(t: fila.Ticket) -> list[tuple[str, bool]]:
+    out = []
+    if t.dados.get("alerta_vermelho"):
+        out.append(("sinal de emergência", True))
+    if t.conferir:
+        out.append(("conferir no box", True))
+    if t.dados.get("confianca"):
+        out.append((f"confiança {t.dados['confianca']}", False))
+    if any("subiu" in x or "dúvida" in x for x in t.dados.get("travas", [])):
+        out.append(("subiu por segurança", False))
+    out.append((fila.ORIGENS.get(t.origem, t.origem), False))
+    return out
+
+
+# ------------------------------------------------------------------ painel (atualiza sozinho)
+@st.fragment(run_every=3 if SIM else 10)
+def painel():
+    con = fila.conectar()
+    fila.passo_simulacao(con)
+    ag = fila.agora(con)
+    sim = fila.simulando(con)
+    ordem = fila.fila_ordenada(con, ag)
+    bx = fila.boxes(con)
+    auto = fila.boxes_automaticos(con)
+    extra = ""
+    if sim:
+        c = fila.config_sim(con)
+        extra = (f"1 minuto real = {c.get('fator', 1):g} minutos da fila · faltam chegar "
+                 f"{fila.restam_chegar(con)} de {c.get('total', 0)}")
+    ui.relogio_fila(ag.strftime("%H:%M"), sim, extra)
+
+    estourados = [t for t in ordem if t.estourou(ag)]
+    ajuda = [t for t in bx.values() if t and t.ajuda]
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Na fila", len(ordem))
+    k2.metric("Tempo estourado", len(estourados),
+              help="Estes pacientes precisam ser reavaliados: a dor pode ter piorado.")
+    k3.metric("Boxes livres", sum(1 for t in bx.values() if t is None), help=f"De {fila.N_BOXES} boxes.")
+    k4.metric("Pedidos de ajuda", len(ajuda), help="Atendentes que chamaram a professora. A fila não para.")
+
+    vermelhos = [t for t in ordem if t.cor == "vermelho"]
+    if vermelhos:
+        ui.atencao("Paciente <b>Vermelho</b> na fila (" + ", ".join(ui.esc(t.senha) for t in vermelhos)
+                   + "): atendimento imediato. Chame o supervisor e o primeiro box livre.", rotulo="Emergência")
+    if estourados:
+        ui.mini_aviso("relogio", "<b>Espera estourada:</b> " + ", ".join(
+            f"{ui.esc(t.senha)} ({ui.esc(t.cor.capitalize())}, {ui.esc(fila.texto_tempo(t, ag))})" for t in estourados[:6])
+            + ". Reavalie esses pacientes (dor, inchaço, febre) e reclassifique no box se mudou.")
+    for t in ajuda:
+        c1, c2 = st.columns([4, 1])
+        ui.mini_aviso("ajuda", f"<b>Box {t.box} pediu ajuda</b> com o paciente {ui.esc(t.senha)} "
+                      f"({ui.esc(t.cor.capitalize())}).", alvo=c1)
+        c2.button("Ajuda atendida", key=f"aj_ok_{t.id}", on_click=fila.ajuda_atendida, args=(t.id,),
+                  use_container_width=True)
+
+    itens = []
+    for b, t in bx.items():
+        if t is None:
+            itens.append({"box": b, "auto": b in auto})
+            continue
+        if t.estado == "em_atendimento":
+            det = f"há {int((ag - t.inicio_em).total_seconds() // 60)} min"
+        else:
+            det = "a caminho"
+        itens.append({"box": b, "senha": t.senha, "cor": t.cor, "estado": fila.ESTADOS[t.estado], "detalhe": det,
+                      "ajuda": t.ajuda, "auto": b in auto})
+    ui.cartoes_boxes(itens)
+    cols = st.columns(fila.N_BOXES)
+    for i, b in enumerate(bx):
+        cols[i].button(f"Abrir box {b}", key=f"ir_box_{b}", on_click=None, use_container_width=True,
+                       icon=":material/desktop_windows:", disabled=b in auto,
+                       help="Tela do atendente deste box" if b not in auto else "Box automático da simulação")
+        if st.session_state.get(f"ir_box_{b}"):
+            ir_para_box(b)
+
+    ui.titulo_cartao("fila", "Ordem de chamada",
+                     "Vermelho fura a fila; os outros, pelo tempo que falta até estourar o limite da cor")
+    ui.lista_fila([{"pos": i + 1, "senha": t.senha, "cor": t.cor, "resumo": t.resumo(),
+                    "tempo": fila.texto_tempo(t, ag), "espera": fila.texto_espera(t, ag),
+                    "estourou": t.estourou(ag), "selos": selos(t)} for i, t in enumerate(ordem)])
+    if ordem:
+        with st.expander("Paciente foi embora antes de ser chamado"):
+            c1, c2 = st.columns([3, 1])
+            escolha = c1.selectbox("Paciente", [t.id for t in ordem], key="embora_sel",
+                                   format_func=lambda i: next(f"{t.senha} · {t.cor.capitalize()} · {t.resumo(60)}"
+                                                              for t in ordem if t.id == i),
+                                   label_visibility="collapsed")
+            if c2.button("Marcar que desistiu", use_container_width=True, key="embora_btn"):
+                fila.encerrar(escolha, "desistiu", con=con)
+                st.rerun(scope="fragment")
+    fim = fila.finalizados_hoje(con)
+    if fim:
+        st.caption(f"Hoje: {sum(1 for t in fim if t.estado == 'finalizado')} finalizados, "
+                   f"{sum(1 for t in fim if t.estado == 'encaminhado')} encaminhados, "
+                   f"{sum(1 for t in fim if t.estado == 'desistiu')} desistências.")
+
+
+painel()
+
+
+# ------------------------------------------------------------------ chegada de pacientes
+def _pdfs_para_fila():
+    arqs = st.session_state.get("fila_pdfs") or []
+    novos, repetidos, problemas = [], [], []
+    for a in arqs:
+        try:
+            e = fila.entrada_do_pdf(a.getvalue())
+        except Exception as ex:
+            problemas.append(f"{a.name}: {ex}")
+            continue
+        t = fila.triar_e_adicionar(triador, e, "lote")
+        (novos if t else repetidos).append(t.senha if t else a.name)
+    st.session_state.fila_msg = (novos, repetidos, problemas)
+
+
+def _digitado_para_fila():
+    texto = (st.session_state.get("fila_relato") or "").strip()
+    if len(texto.split()) < 3:
+        st.session_state.fila_msg = ([], [], ["Escreva o relato do paciente (pelo menos uma frase)."])
+        return
+    idade = st.session_state.get("fila_idade") or None
+    e = {"relato": texto, "texto_triagem": texto, "itens": None, "idade": idade, "sexo": "", "queixa": texto,
+         "detalhes": "", "ref": fila.ref_texto(texto)}
+    t = fila.triar_e_adicionar(triador, e, "recepcao")
+    st.session_state.fila_relato = ""
+    st.session_state.fila_idade = None
+    st.session_state.fila_msg = ([t.senha], [], [])
+
+
+with st.container(key="card_fila_chegada"):
+    ui.titulo_cartao("pessoas", "Chegada de pacientes",
+                     "A anamnese entra, a CamIA classifica e o paciente já cai na fila" +
+                     (" (entra na simulação)" if SIM else ""))
+    msg = st.session_state.pop("fila_msg", None)
+    if msg:
+        novos, repetidos, problemas = msg
+        if novos:
+            st.success(f"Na fila: {', '.join(novos)}.")
+        if repetidos:
+            st.info(f"Já estavam na fila (não entraram de novo): {', '.join(repetidos)}.")
+        for p in problemas:
+            st.warning(p)
+    t1, t2, t3 = st.tabs(["Anamneses em PDF", "Pasta de chegadas", "Digitar o relato"])
+    with t1:
+        st.file_uploader("Uma ou várias 'Impressão de Anamnese' (PDF)", type=["pdf"], accept_multiple_files=True,
+                         key="fila_pdfs", help="Lidos só em memória. Nome, documentos e datas são descartados.")
+        st.button("Classificar e pôr na fila", type="primary", icon=":material/playlist_add:",
+                  on_click=_pdfs_para_fila, disabled=not st.session_state.get("fila_pdfs"), key="fila_pdfs_btn")
+        if servicos.llm_ok():
+            st.caption("Com a IA local ligada, cada PDF leva alguns segundos para ser classificado.")
+    with t2:
+        pasta = pastas.obter("chegadas")
+        n = len([p for p in pasta.glob("*") if p.suffix.lower() == ".pdf"]) if pasta.exists() else 0
+        st.markdown(f"Solte os PDFs em `{pasta}`. PDFs esperando: **{n}**. Para usar outra pasta do seu "
+                    "computador, vá em Administração > Pastas.")
+        if st.button("Ler a pasta agora", icon=":material/folder_open:", disabled=n == 0, key="fila_pasta_btn"):
+            with st.spinner("Classificando..."):
+                r = fila.ler_pasta_chegadas(triador)
+            st.session_state.fila_msg = (r["novos"], r["repetidos"], r["problemas"])
+            st.rerun()
+        st.caption("Os PDFs lidos vão para a subpasta lidos/; os que já estavam na fila, para repetidos/.")
+    with t3:
+        st.text_area("Relato do paciente", key="fila_relato", height=110,
+                     placeholder="Ex.: Dor forte no dente de trás há 2 dias, não dormiu, rosto começou a inchar.")
+        c1, c2 = st.columns([1, 2])
+        c1.number_input("Idade (opcional)", 0, 110, step=1, key="fila_idade", value=None)
+        c2.write("")
+        c2.button("Classificar e pôr na fila", type="primary", icon=":material/playlist_add:",
+                  on_click=_digitado_para_fila, use_container_width=True, key="fila_txt_btn")
+        st.caption("Para falar (voz) ou usar as perguntas rápidas, use a página Triagem e clique em "
+                   "**Pôr na fila** depois de classificar.")
+
+
+# ------------------------------------------------------------------ simulação para a demo
+with st.container(key="card_fila_sim"):
+    ui.titulo_cartao("medidor", "Modo simulação", "Para a apresentação: pacientes chegam sozinhos e o relógio "
+                                                  "anda mais rápido. Nada vai para a base de casos.")
+    if SIM:
+        c = fila.config_sim(con)
+        fonte = "anamneses da pasta" if c.get("fonte") == "pdfs" else "casos fictícios de exemplo"
+        st.markdown(f"**Simulação ligada** com {c.get('total', 0)} {fonte}. Chega um paciente a cada "
+                    f"{c.get('intervalo_seg')} s; 1 minuto real = {c.get('fator'):g} minutos da fila; "
+                    f"boxes automáticos: {', '.join(map(str, fila.boxes_automaticos(con))) or 'nenhum'}.")
+        if st.button("Parar e apagar a simulação", icon=":material/stop_circle:", key="sim_parar"):
+            fila.limpar_simulacao(con)
+            st.rerun()
+    else:
+        f = fila.fontes_simulacao()
+        if f["usa_pdfs"]:
+            st.markdown(f"Vai usar as **{len(f['pdfs'])} anamneses em PDF** de `{f['pasta']}` "
+                        "(até 30, na ordem do nome do arquivo).")
+        else:
+            st.markdown(f"Nenhum PDF em `{f['pasta']}`. Coloque lá as anamneses que quer usar na demonstração "
+                        "(para escolher outra pasta, vá em Administração > Pastas). Sem elas, a simulação usa os 5 casos fictícios do modo "
+                        "demonstração.")
+        c1, c2, c3 = st.columns(3)
+        intervalo = c1.slider("Chega um paciente a cada (segundos)", 3, 30, 8, key="sim_intervalo")
+        fator = c2.slider("Velocidade do relógio (x)", 1, 30, 10, key="sim_fator",
+                          help="10 = cada minuto real vale 10 minutos na fila. Assim dá para ver um Laranja "
+                               "estourar os 10 minutos durante a apresentação.")
+        n_auto = c3.slider("Boxes automáticos", 0, fila.N_BOXES - 1, 4, key="sim_auto",
+                           help="Os boxes do fim atendem sozinhos (15 a 35 min da fila por paciente). "
+                                "O box 1 fica sempre com você.")
+        if st.button("Iniciar simulação", type="primary", icon=":material/play_arrow:", key="sim_iniciar"):
+            with st.spinner("Lendo e classificando as anamneses..."):
+                r = fila.iniciar_simulacao(triador, intervalo_seg=intervalo, fator=fator, boxes_auto=n_auto)
+            for p in r["problemas"]:
+                st.warning(p)
+            st.rerun()
+        st.caption("Na simulação a classificação usa os casos de referência e as regras, sem a IA local, para "
+                   "não travar a apresentação. A fila real fica guardada e volta quando a simulação para.")
+
+ui.rodape("A fila é decidida pela CamIA; o atendente do box confirma ou reclassifica com motivo, e pode pedir "
+          "ajuda à professora. Tudo fica neste computador.")

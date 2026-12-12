@@ -896,3 +896,117 @@ def altura_relato(texto: str, minimo: int = 260):
         pass
     linhas = sum(max(1, -(-len(l) // 62)) for l in (texto or "").split("\n"))
     return max(minimo, 40 + linhas * 27)
+
+
+# =================================================================
+# Fila virtual e boxes (Interface 3.8)
+# =================================================================
+_ICONES["fila"] = '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.5"/><circle cx="3.5" cy="12" r="1.5"/><circle cx="3.5" cy="18" r="1.5"/>'
+_ICONES["box"] = '<rect width="18" height="14" x="3" y="4" rx="2"/><path d="M8 21h8M12 18v3"/>'
+_ICONES["relogio"] = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+_ICONES["ajuda"] = '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>'
+
+CSS_FILA = """
+<style>
+.cm-boxes { display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap:12px; }
+.cm-box { background:#FFFFFF; border-radius: var(--raio-p); box-shadow: var(--sombra); border:1px solid var(--linha-2);
+  padding:12px 14px; min-height:112px; border-top:6px solid #C9D2D4; }
+.cm-box .n { font-size:.74rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--tinta-3);
+  display:flex; justify-content:space-between; gap:6px; }
+.cm-box .n small { font-weight:600; letter-spacing:0; text-transform:none; }
+.cm-box .s { font-size:1.5rem; font-weight:700; color:var(--tinta); margin-top:4px; font-family: var(--mono); }
+.cm-box .e { font-size:.82rem; color:var(--tinta-2); margin-top:2px; }
+.cm-box.livre { border-top-color:#9FD3DD; }
+.cm-box.livre .s { color:#0B6F81; font-family:"Open Sans", sans-serif; font-size:1.15rem; }
+.cm-box .aj { margin-top:6px; display:inline-block; font-size:.74rem; font-weight:700; background:var(--tinta); color:#fff;
+  border-radius:999px; padding:2px 9px; }
+.cm-fila { display:flex; flex-direction:column; gap:8px; }
+.cm-fl { display:grid; grid-template-columns: 34px 64px 128px 1fr 150px; gap:12px; align-items:center; background:#FFFFFF;
+  border-radius: var(--raio-p); border:1px solid var(--linha-2); border-left:10px solid var(--c); padding:10px 14px;
+  box-shadow: 0 1px 2px rgba(16,58,68,.05); }
+.cm-fl.estourou { box-shadow: 0 0 0 2px var(--tinta) inset; }
+.cm-fl .pos { font-weight:700; color:var(--tinta-3); font-size:.9rem; }
+.cm-fl .se { font-family: var(--mono); font-weight:700; font-size:1.05rem; color:var(--tinta); }
+.cm-fl .q { font-size:.9rem; color:var(--tinta-2); line-height:1.35; }
+.cm-fl .q .selos { margin-top:4px; display:flex; gap:6px; flex-wrap:wrap; }
+.cm-fl .q .selos span { font-size:.72rem; font-weight:700; border-radius:999px; padding:1px 8px; background:#F1F3F3; color:var(--tinta-2); }
+.cm-fl .q .selos span.forte { background:var(--tinta); color:#fff; }
+.cm-fl .t { text-align:right; font-size:.86rem; color:var(--tinta-2); }
+.cm-fl .t b { display:block; font-size:1rem; color:var(--tinta); }
+.cm-fl.estourou .t b { color: var(--erro); }
+.cm-fila-vazia { text-align:center; padding:26px; color:var(--tinta-3); background:#FFFFFF; border-radius:var(--raio-p);
+  border:1px dashed var(--linha); }
+.cm-relogio { display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:.9rem; color:var(--tinta-2); }
+.cm-relogio b { font-family: var(--mono); font-size:1.1rem; color:var(--tinta); }
+.cm-relogio .sim { background:var(--tinta); color:#fff; border-radius:999px; padding:2px 10px; font-weight:700; font-size:.78rem; }
+.cm-paciente-box { border-left:12px solid var(--c); background:#FFFFFF; border-radius:var(--raio-p); padding:14px 18px;
+  border:1px solid var(--linha-2); }
+.cm-paciente-box .se { font-family: var(--mono); font-size:2rem; font-weight:700; }
+.cm-paciente-box .linha { color:var(--tinta-2); font-size:.92rem; }
+@media (max-width: 900px) {
+  .cm-boxes { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .cm-fl { grid-template-columns: 28px 56px 1fr; }
+  .cm-fl .t, .cm-fl .cor { grid-column: span 3; text-align:left; }
+}
+</style>
+"""
+
+
+def css_fila():
+    st.markdown(CSS_FILA, unsafe_allow_html=True)
+
+
+def _nivel_cor(cor: str) -> dict:
+    import classificacao
+    return classificacao.nivel_por_cor(cor) or {}
+
+
+def relogio_fila(hora: str, simulacao: bool = False, extra: str = "", alvo=None):
+    sim = '<span class="sim">MODO SIMULAÇÃO · relógio acelerado</span>' if simulacao else ""
+    md(f'<div class="cm-relogio">{icone("relogio", 18)}Hora da fila <b>{esc(hora)}</b>{sim}'
+       f'{f"<span>{esc(extra)}</span>" if extra else ""}</div>', alvo)
+
+
+def cartoes_boxes(itens: list[dict], alvo=None):
+    """itens: [{"box", "senha", "cor", "estado", "detalhe", "ajuda", "auto"}]"""
+    html_ = []
+    for b in itens:
+        auto = '<small>automático</small>' if b.get("auto") else ""
+        if not b.get("senha"):
+            html_.append(f'<div class="cm-box livre"><div class="n">Box {b["box"]}{auto}</div>'
+                         f'<div class="s">Livre</div><div class="e">pode chamar o próximo</div></div>')
+            continue
+        n = _nivel_cor(b["cor"])
+        aj = '<span class="aj">pediu ajuda</span>' if b.get("ajuda") else ""
+        det = " · " + esc(b["detalhe"]) if b.get("detalhe") else ""
+        html_.append(f'<div class="cm-box" style="border-top-color:{n.get("cor_hex", "#C9D2D4")}">'
+                     f'<div class="n">Box {b["box"]}{auto}</div><div class="s">{esc(b["senha"])}</div>'
+                     f'<div class="e">{esc(b["estado"])} · {esc(b["cor"].capitalize())}{det}</div>{aj}</div>')
+    md(f'<div class="cm-boxes">{"".join(html_)}</div>', alvo)
+
+
+def lista_fila(linhas: list[dict], alvo=None):
+    """linhas: [{"pos", "senha", "cor", "resumo", "tempo", "espera", "estourou", "selos": [(texto, forte)]}]"""
+    if not linhas:
+        md('<div class="cm-fila-vazia"><b>Ninguém esperando.</b><br>Os pacientes aparecem aqui assim que a '
+           'anamnese entra e a CamIA classifica.</div>', alvo)
+        return
+    out = []
+    for l in linhas:
+        n = _nivel_cor(l["cor"])
+        selos = "".join(f'<span class="{"forte" if forte else ""}">{esc(tx)}</span>' for tx, forte in l.get("selos", []))
+        out.append(f'<div class="cm-fl{" estourou" if l.get("estourou") else ""}" style="--c:{n.get("cor_hex", "#C9D2D4")}">'
+                   f'<div class="pos">{l["pos"]}º</div><div class="se">{esc(l["senha"])}</div>'
+                   f'<div class="cor">{chip_classificacao({**n, "rotulo": l["cor"].capitalize()}, cheio=True)}</div>'
+                   f'<div class="q">{esc(l["resumo"])}{f"<div class=selos>{selos}</div>" if selos else ""}</div>'
+                   f'<div class="t"><b>{esc(l["tempo"])}</b>esperando {esc(l["espera"])}</div></div>')
+    md(f'<div class="cm-fila">{"".join(out)}</div>', alvo)
+
+
+def paciente_no_box(senha: str, cor: str, linha: str, alvo=None):
+    n = _nivel_cor(cor)
+    rot = cor.capitalize() + " · " + n.get("rotulo", "")
+    md(f'<div class="cm-paciente-box" style="--c:{n.get("cor_hex", "#C9D2D4")};border-left:12px solid {n.get("cor_hex", "#C9D2D4")}">'
+       f'<div class="se">{esc(senha)}</div>'
+       f'<div>{chip_classificacao({**n, "rotulo": rot}, cheio=True)}</div>'
+       f'<div class="linha" style="margin-top:6px">{esc(linha)}</div></div>', alvo)

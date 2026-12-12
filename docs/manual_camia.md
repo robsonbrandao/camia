@@ -11,7 +11,7 @@ seção final "Sobre a mascote de ajuda". As figuras ficam de fora (só no doc).
 
 ## Antes de começar
 
-A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e sete casos práticos do começo ao fim. Ele vale para a **Interface 3.7** (o número aparece no pé da barra lateral).
+A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e sete casos práticos do começo ao fim. Ele vale para a **Interface 3.8** (o número aparece no pé da barra lateral).
 
 **Para quem é cada parte**
 
@@ -28,6 +28,8 @@ A CamIA sugere a cor de urgência de um paciente de odontologia a partir do rela
 3. **O que está marcado como PROPOSTA ainda não foi validado pela professora responsável.** Isso inclui: as regras de sinais de alerta, os próximos passos por cor, os três destinos (urgência odontológica, avaliação médica, agendamento eletivo), a lista de hipóteses diagnósticas e as regras das perguntas rápidas de dor. Na tela elas aparecem com o selo "proposta: a validar pela professora responsável". Os tempos máximos de espera por cor já foram confirmados: Vermelho imediato, Laranja 10 min, Amarelo 60 min, Verde 120 min e Azul 240 min.
 
 **Sobre os prints.** Foram tirados num computador de teste com a base de exemplo (15 casos fictícios) e sem a IA local e sem a voz ligadas. Por isso aparecem os avisos "Base de exemplo", "IA local desligada" e "Voz indisponível". No Mac da equipe, com a planilha dos 50 casos e o Ollama aberto, esses avisos não aparecem.
+
+**Interface 3.8.** A tela inicial agora é a **Fila**: a CamIA classifica cada paciente que chega e ordena a fila dos 5 boxes; no box, o atendente confirma, reclassifica ou pede ajuda à professora. Veja "Fila e boxes (Interface 3.8)".
 
 **Interface 3.7.** Esta versão traz a mascote de ajuda no canto inferior direito de todas as páginas (ela tira dúvidas de uso com base neste manual e não responde perguntas clínicas) e três novidades: o Paciente simulado, a caixa "O que mudaria a cor?" e o grau de confiança. Veja "Novidades da Interface 3.7" e o Caso 7.
 
@@ -57,7 +59,7 @@ CAMIA_LLM_MODEL=qwen3.5:27b streamlit run app.py --server.port 8501
 **Etapa 3. Abrir no navegador**
 
 1. O navegador costuma abrir sozinho. Se não abrir, digite `http://localhost:8501` na barra de endereço do Chrome ou do Safari.
-2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 3.7**. Se estiver outro número, veja "Problemas comuns".
+2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 3.8**. Se estiver outro número, veja "Problemas comuns".
 
 **Para fechar.** Volte ao Terminal e aperte **Control+C**. Depois feche o navegador. O Ollama pode continuar aberto.
 
@@ -74,15 +76,17 @@ Depois abra de novo pela Etapa 2 e, no navegador, aperte **Cmd+Shift+R** para li
 
 ## As páginas da CamIA
 
-A barra lateral, à esquerda, tem cinco páginas. O caminho normal de um paciente é Triagem, depois Atendimento; o Paciente simulado é para treinar; as outras duas são para quem acompanha e cuida do sistema.
+A barra lateral, à esquerda, tem sete páginas. O caminho normal de um paciente é Fila, depois Box, depois Atendimento (a Triagem continua para classificar um paciente sozinho); o Paciente simulado é para treinar; as outras duas são para quem acompanha e cuida do sistema.
 
 | Página | Quem usa | Para que serve | Pede senha? |
 | --- | --- | --- | --- |
+| Fila (tela inicial) | Recepção, professora, todos | Quem espera, em que ordem, o que cada box está fazendo; chegada de pacientes e modo simulação | Não |
+| Box | Atendente de cada box | Chamar o próximo, confirmar ou reclassificar a cor, pedir ajuda, abrir o atendimento e encerrar | Não |
 | Triagem | Aluno, estagiário, professor | Relato do paciente, cor de urgência, destino, hipóteses, próximos passos, Ficha do caso | Só para confirmar como professor |
 | Atendimento | Aluno, estagiário, professor | Registrar o que foi feito depois da triagem e exportar exemplos para e-SUS e RNDS | Não |
 | Paciente simulado | Aluno | Treinar a anamnese com pacientes fictícios, escolher a cor e ver o que faltou perguntar | Não |
 | Painel do gestor | Coordenação | Quantos pacientes por cor e destino, e se a espera ficou dentro do tempo máximo | Não |
-| Administração | Professor e quem cuida do treino | Importar PDFs, dar a cor do professor, treinar, voltar versão, avaliar, ajustes | Sim |
+| Administração | Professor e quem cuida do treino | Importar PDFs, dar a cor do professor, treinar, voltar versão, avaliar, ajustes, pastas locais | Sim |
 
 **As cinco cores e o tempo máximo de espera**
 
@@ -230,6 +234,62 @@ A página **Painel do gestor** mostra, para os atendimentos registrados: número
 2. Em "Período", escolha últimos 7 dias, 30 dias ou tudo.
 3. A espera real é o início do atendimento menos a chegada, ambos preenchidos na página Atendimento. Sem esses horários o painel não tem o que medir.
 
+## Fila e boxes (Interface 3.8)
+
+A Fila é a tela inicial. Cada paciente que chega vira uma **senha** (P001, P002...) e a CamIA classifica na hora, sem esperar ninguém. A fila se ordena sozinha e se atualiza a cada poucos segundos. O humano entra no **box**: é lá que o atendente, com o paciente na frente, confirma ou muda a cor.
+
+### Como a fila se ordena
+
+1. **Vermelho fura a fila** e aparece um aviso de emergência no alto da Fila.
+2. Os outros pacientes são ordenados pelo **tempo que falta** até estourar o tempo máximo da cor (Laranja 10, Amarelo 60, Verde 120, Azul 240 min). Por isso um Verde que já espera há quase 2 horas passa na frente de um Amarelo que acabou de chegar: ninguém fica esquecido.
+3. Quem passa do tempo da cor fica com a linha marcada e entra no contador **Tempo estourado**. Reavalie esse paciente (a dor, o inchaço e a febre podem ter piorado) e reclassifique no box se mudou.
+
+### As travas automáticas
+
+- **Sinal de alerta** (falta de ar, inchaço descendo para o pescoço, sangramento que não para...) sobe a cor por **regra fixa**, não pela IA.
+- **Confiança baixa:** o paciente entra com a cor **mais grave** das duas que a CamIA ficou em dúvida e recebe o selo **conferir no box**.
+- **Espera estourada:** aviso na Fila para reavaliar.
+
+### Como o paciente entra na fila
+
+Na Fila, cartão **Chegada de pacientes**:
+
+- **Anamneses em PDF:** escolha um ou vários PDFs "Impressão de Anamnese" e clique em **Classificar e pôr na fila**.
+- **Pasta de chegadas:** solte os PDFs na pasta mostrada e clique em **Ler a pasta agora**. Os lidos vão para a subpasta `lidos/`.
+- **Digitar o relato:** escreva e clique em **Classificar e pôr na fila**.
+- **Pela Triagem:** para usar a voz ou as perguntas rápidas, classifique na página Triagem e clique em **Pôr na fila**.
+
+O mesmo PDF não entra duas vezes na fila.
+
+### No box
+
+1. Abra a página **Box** e escolha o número do box no alto (ou, na Fila, clique em **Abrir box N**). Cada computador pode guardar o endereço do seu box nos favoritos, por exemplo `http://localhost:8501/box?box=3`.
+2. Clique em **Chamar próximo**. O paciente fica **travado** para o seu box: nenhum outro box consegue chamá-lo.
+3. Leia o relato, os avisos e o "Por que a CamIA deu essa cor". Depois:
+   - **Confirmar** a cor; ou
+   - **Reclassificar:** escolha a nova cor e escreva o motivo (obrigatório, sem nome do paciente). Fica registrado e aparece no Painel do gestor; ou
+   - **Pedir ajuda à professora:** o pedido aparece na Fila e a fila continua andando. Quando a professora vier, clique em **A professora já veio**.
+4. **Paciente chegou: iniciar atendimento.** Se ele não veio, **Não veio: devolver à fila** (volta no mesmo lugar) ou **Foi embora**.
+5. **Abrir a ficha de atendimento** leva à página Atendimento já com a cor e a hora de chegada da fila.
+6. No fim, escolha **Finalizado**, **Encaminhado** ou **Desistiu** e clique em **Encerrar e liberar o box**.
+
+Ao iniciar, o caso vai para a base de casos com a cor do box, como **estagiário**. Ele só vira treino depois que a professora confirmar a cor na Administração, como na Triagem.
+
+### Modo simulação (para a apresentação)
+
+No fim da Fila, cartão **Modo simulação**. Os pacientes chegam sozinhos, um a cada poucos segundos, e o relógio anda mais rápido (10 vezes, por padrão: um Laranja estoura os 10 minutos em 1 minuto real). Os boxes do fim atendem sozinhos; o **box 1** fica com quem apresenta.
+
+1. Coloque as anamneses em PDF que quer usar na pasta **Anamneses da simulação** (Administração, aba 9 · Pastas, mostra e muda o caminho). Até 30, na ordem do nome do arquivo. Os PDFs não são movidos nem apagados.
+2. Na Fila, ajuste o intervalo, a velocidade e quantos boxes são automáticos, e clique em **Iniciar simulação**.
+3. Abra o box 1, chame o próximo e reclassifique um paciente na frente da plateia.
+4. Para terminar, **Parar e apagar a simulação**. A fila real fica guardada e volta.
+
+Sem PDFs na pasta, a simulação usa os 5 casos fictícios do modo demonstração. Nada da simulação vai para a base de casos.
+
+### Pastas locais (Administração, aba 9 · Pastas)
+
+Quem clonou o GitHub aponta ali as pastas do próprio computador: **Chegadas da fila**, **Anamneses da simulação** e **Entrada da base de casos**. Cole o caminho completo (no Finder: botão direito na pasta, segure Option, "Copiar ... como Nome do Caminho") e clique em **Salvar esta pasta**. A escolha fica no arquivo `camia_pastas.json`, que nunca vai para o GitHub.
+
 ## Novidades da Interface 3.7
 
 A Interface 3.7 traz três novidades. Os casos, os gabaritos e as regras delas são **proposta a validar pela professora**.
@@ -352,7 +412,7 @@ Para quem cuida do treino. Faça uma vez por semana ou quando chegar um lote de 
 
 Na véspera:
 
-- [ ] Atualizar o código (`git pull`) e conferir **Interface 3.7** no pé da barra lateral.
+- [ ] Atualizar o código (`git pull`) e conferir **Interface 3.8** no pé da barra lateral.
 - [ ] Abrir o Ollama e, em Administração > **7 · Sistema**, conferir as bolinhas verdes (Ollama, modelo qwen3.5:27b, bge-m3, voz).
 - [ ] Rodar `bash instalar_voz.sh` se a voz estiver vermelha, e testar o microfone uma vez.
 - [ ] Rodar Administração > **5 · Avaliar** e anotar os números para os slides.
@@ -417,7 +477,7 @@ Tudo fica na pasta `camia/dados_triagem/`, que **não vai para o GitHub**.
 | O que aparece | O que fazer |
 | --- | --- |
 | `Port 8501 is already in use` | Já há uma CamIA aberta. Ache a outra janela do Terminal e aperte Control+C. Se não achar, rode `lsof -ti :8501 \| xargs kill` e abra de novo |
-| O pé da barra lateral não diz Interface 3.7, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
+| O pé da barra lateral não diz Interface 3.8, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
 | A tela mudou mas parece "velha" ou quebrada | Aperte **Cmd+Shift+R** no navegador para limpar a página guardada |
 | "IA local desligada" no topo | Abra o app Ollama. Se continuar, veja Administração > 7 · Sistema; se faltar o modelo, rode `ollama pull qwen3.5:27b` e `ollama pull bge-m3` |
 | "Voz indisponível" | Com a CamIA fechada, na pasta camia, rode `bash instalar_voz.sh` e abra de novo |

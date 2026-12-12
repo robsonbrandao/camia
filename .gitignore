@@ -29,3 +29,6 @@ persona/persona_local.json
 *.pdf
 !tests/fixtures/anamnese_sintetica.pdf
 !exemplos/*.pdf
+
+# Pastas locais escolhidas na Administração (caminhos do seu computador)
+camia_pastas.json
