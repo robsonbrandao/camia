@@ -909,44 +909,54 @@ _ICONES["ajuda"] = '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8
 CSS_FILA = """
 <style>
 .cm-boxes { display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap:12px; }
-.cm-box { background:#FFFFFF; border-radius: var(--raio-p); box-shadow: var(--sombra); border:1px solid var(--linha-2);
-  padding:12px 14px; min-height:112px; border-top:6px solid #C9D2D4; }
-.cm-box .n { font-size:.74rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--tinta-3);
-  display:flex; justify-content:space-between; gap:6px; }
+.cm-box { background:#FFFFFF; border-radius: var(--raio-p); box-shadow: var(--sombra); border:2px solid var(--linha-2);
+  min-height:122px; overflow:hidden; }
+.cm-box .n { font-size:.74rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--tinta-3);
+  display:flex; justify-content:space-between; gap:6px; padding:8px 12px; background:#EEF3F4; }
 .cm-box .n small { font-weight:600; letter-spacing:0; text-transform:none; }
-.cm-box .s { font-size:1.5rem; font-weight:700; color:var(--tinta); margin-top:4px; font-family: var(--mono); }
-.cm-box .e { font-size:.82rem; color:var(--tinta-2); margin-top:2px; }
-.cm-box.livre { border-top-color:#9FD3DD; }
+.cm-box .s { font-size:1.5rem; font-weight:700; color:var(--tinta); margin:6px 12px 0; font-family: var(--mono); }
+.cm-box .e { font-size:.82rem; color:var(--tinta-2); margin:2px 12px 10px; }
+.cm-box.ocupado { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, #FFFFFF); }
+.cm-box.ocupado .n { background: var(--c); color: var(--t); }
+.cm-box.livre { border-style:dashed; border-color:#9FD3DD; }
 .cm-box.livre .s { color:#0B6F81; font-family:"Open Sans", sans-serif; font-size:1.15rem; }
-.cm-box .aj { margin-top:6px; display:inline-block; font-size:.74rem; font-weight:700; background:var(--tinta); color:#fff;
+.cm-box .aj { margin:0 12px 10px; display:inline-block; font-size:.74rem; font-weight:700; background:var(--tinta); color:#fff;
   border-radius:999px; padding:2px 9px; }
-.cm-fila { display:flex; flex-direction:column; gap:8px; }
-.cm-fl { display:grid; grid-template-columns: 34px 64px 128px 1fr 150px; gap:12px; align-items:center; background:#FFFFFF;
-  border-radius: var(--raio-p); border:1px solid var(--linha-2); border-left:10px solid var(--c); padding:10px 14px;
-  box-shadow: 0 1px 2px rgba(16,58,68,.05); }
-.cm-fl.estourou { box-shadow: 0 0 0 2px var(--tinta) inset; }
-.cm-fl .pos { font-weight:700; color:var(--tinta-3); font-size:.9rem; }
-.cm-fl .se { font-family: var(--mono); font-weight:700; font-size:1.05rem; color:var(--tinta); }
-.cm-fl .q { font-size:.9rem; color:var(--tinta-2); line-height:1.35; }
-.cm-fl .q .selos { margin-top:4px; display:flex; gap:6px; flex-wrap:wrap; }
-.cm-fl .q .selos span { font-size:.72rem; font-weight:700; border-radius:999px; padding:1px 8px; background:#F1F3F3; color:var(--tinta-2); }
-.cm-fl .q .selos span.forte { background:var(--tinta); color:#fff; }
-.cm-fl .t { text-align:right; font-size:.86rem; color:var(--tinta-2); }
-.cm-fl .t b { display:block; font-size:1rem; color:var(--tinta); }
+.cm-fila { display:flex; flex-direction:column; gap:10px; }
+/* Cada paciente: bloco cheio na cor da classificação + linha tingida da mesma cor */
+.cm-fl { display:grid; grid-template-columns: 168px 92px 1fr 150px; gap:0; align-items:stretch;
+  background: color-mix(in srgb, var(--c) 12%, #FFFFFF); border:2px solid var(--c); border-radius: var(--raio-p);
+  overflow:hidden; box-shadow: 0 6px 18px -10px var(--c); }
+.cm-fl > div { padding:12px 14px; display:flex; flex-direction:column; justify-content:center; }
+.cm-fl .blk { background: var(--c); color: var(--t); gap:2px; }
+.cm-fl .blk b { font-size:1.3rem; font-weight:800; letter-spacing:.04em; line-height:1.1; }
+.cm-fl .blk small { font-size:.78rem; font-weight:600; opacity:.92; }
+.cm-fl .id { border-right:1px solid color-mix(in srgb, var(--c) 35%, #FFFFFF); }
+.cm-fl .pos { font-weight:700; color:var(--tinta-3); font-size:.8rem; }
+.cm-fl .se { font-family: var(--mono); font-weight:700; font-size:1.25rem; color:var(--tinta); }
+.cm-fl .q { font-size:.92rem; color:var(--tinta); line-height:1.4; }
+.cm-fl .q .selos { margin-top:6px; display:flex; gap:6px; flex-wrap:wrap; }
+.cm-fl .q .selos span { font-size:.72rem; font-weight:700; border-radius:999px; padding:1px 8px; background:#FFFFFF;
+  color:var(--tinta-2); border:1px solid var(--linha); }
+.cm-fl .q .selos span.forte { background:var(--tinta); color:#fff; border-color:var(--tinta); }
+.cm-fl .t { text-align:right; font-size:.84rem; color:var(--tinta-2); align-items:flex-end; }
+.cm-fl .t b { display:block; font-size:1.05rem; color:var(--tinta); }
+.cm-fl.estourou { box-shadow: 0 0 0 3px var(--tinta); }
 .cm-fl.estourou .t b { color: var(--erro); }
+.cm-fl.estourou .t b::before { content:"⚠ "; }
 .cm-fila-vazia { text-align:center; padding:26px; color:var(--tinta-3); background:#FFFFFF; border-radius:var(--raio-p);
   border:1px dashed var(--linha); }
 .cm-relogio { display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:.9rem; color:var(--tinta-2); }
 .cm-relogio b { font-family: var(--mono); font-size:1.1rem; color:var(--tinta); }
 .cm-relogio .sim { background:var(--tinta); color:#fff; border-radius:999px; padding:2px 10px; font-weight:700; font-size:.78rem; }
-.cm-paciente-box { border-left:12px solid var(--c); background:#FFFFFF; border-radius:var(--raio-p); padding:14px 18px;
+.cm-paciente-box { border-left:12px solid var(--c); background: color-mix(in srgb, var(--c) 12%, #FFFFFF); border-radius:var(--raio-p); padding:14px 18px;
   border:1px solid var(--linha-2); }
 .cm-paciente-box .se { font-family: var(--mono); font-size:2rem; font-weight:700; }
 .cm-paciente-box .linha { color:var(--tinta-2); font-size:.92rem; }
 @media (max-width: 900px) {
   .cm-boxes { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .cm-fl { grid-template-columns: 28px 56px 1fr; }
-  .cm-fl .t, .cm-fl .cor { grid-column: span 3; text-align:left; }
+  .cm-fl { grid-template-columns: 120px 1fr; }
+  .cm-fl .q, .cm-fl .t { grid-column: span 2; text-align:left; align-items:flex-start; }
 }
 </style>
 """
@@ -979,9 +989,9 @@ def cartoes_boxes(itens: list[dict], alvo=None):
         n = _nivel_cor(b["cor"])
         aj = '<span class="aj">pediu ajuda</span>' if b.get("ajuda") else ""
         det = " · " + esc(b["detalhe"]) if b.get("detalhe") else ""
-        html_.append(f'<div class="cm-box" style="border-top-color:{n.get("cor_hex", "#C9D2D4")}">'
-                     f'<div class="n">Box {b["box"]}{auto}</div><div class="s">{esc(b["senha"])}</div>'
-                     f'<div class="e">{esc(b["estado"])} · {esc(b["cor"].capitalize())}{det}</div>{aj}</div>')
+        html_.append(f'<div class="cm-box ocupado" style="{_vars(n)}">'
+                     f'<div class="n">Box {b["box"]} · {esc(b["cor"])}{auto}</div><div class="s">{esc(b["senha"])}</div>'
+                     f'<div class="e">{esc(b["estado"])}{det}</div>{aj}</div>')
     md(f'<div class="cm-boxes">{"".join(html_)}</div>', alvo)
 
 
@@ -995,9 +1005,11 @@ def lista_fila(linhas: list[dict], alvo=None):
     for l in linhas:
         n = _nivel_cor(l["cor"])
         selos = "".join(f'<span class="{"forte" if forte else ""}">{esc(tx)}</span>' for tx, forte in l.get("selos", []))
-        out.append(f'<div class="cm-fl{" estourou" if l.get("estourou") else ""}" style="--c:{n.get("cor_hex", "#C9D2D4")}">'
-                   f'<div class="pos">{l["pos"]}º</div><div class="se">{esc(l["senha"])}</div>'
-                   f'<div class="cor">{chip_classificacao({**n, "rotulo": l["cor"].capitalize()}, cheio=True)}</div>'
+        tempo_cor = n.get("tempo_curto", "")
+        out.append(f'<div class="cm-fl{" estourou" if l.get("estourou") else ""}" style="{_vars(n)}">'
+                   f'<div class="blk"><b>{esc(l["cor"].upper())}</b><small>{esc(n.get("rotulo", ""))}'
+                   f'{" · " + esc(tempo_cor) if tempo_cor else ""}</small></div>'
+                   f'<div class="id"><span class="pos">{l["pos"]}º na fila</span><span class="se">{esc(l["senha"])}</span></div>'
                    f'<div class="q">{esc(l["resumo"])}{f"<div class=selos>{selos}</div>" if selos else ""}</div>'
                    f'<div class="t"><b>{esc(l["tempo"])}</b>esperando {esc(l["espera"])}</div></div>')
     md(f'<div class="cm-fila">{"".join(out)}</div>', alvo)
