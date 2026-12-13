@@ -1,14 +1,20 @@
 """
 Página Box: a tela do atendente de um dos 5 boxes.
 
-  Box livre       -> "Chamar próximo" (o paciente fica travado para este box)
-  Paciente chamado -> confere a cor da IA: confirma, reclassifica (motivo
-                      obrigatório) ou pede ajuda à professora; "Iniciar"
-                      ou "Não veio: devolver à fila"
-  Em atendimento  -> abre a ficha de Atendimento (página que já existe) e,
-                      no fim, encerra (finalizado, encaminhado ou desistiu)
+A jornada do paciente na CamIA é  Fila -> Box -> Atendimento.
 
-Cada computador pode abrir o seu box pelo endereço ...?box=3 (guarde nos favoritos).
+  Box livre        -> "Chamar próximo" (o paciente fica travado para este box)
+  Paciente no box  -> a MESMA ficha da Triagem (cor, confiança, por quê, o que
+                      mudaria a cor, destino, o que pesou no relato, casos
+                      parecidos, hipóteses e próximos passos)
+     passo 1  conferir a cor: confirmar ou reclassificar (motivo obrigatório);
+              pedir ajuda à professora a qualquer momento (a fila não para)
+     passo 2  abrir o atendimento (só depois do passo 1)
+     passo 3  encerrar e liberar o box
+
+Cada computador pode abrir o seu box pelo endereço ...?box=3 (guarde nos
+favoritos). A página se atualiza sozinha quando um paciente é chamado para o
+box. Na simulação, os boxes automáticos mostram o caso só para leitura.
 """
 
 from __future__ import annotations
@@ -17,11 +23,24 @@ import streamlit as st
 
 import classificacao
 import fila
+import servicos
 import triagem
 import ui
+from ficha_triagem import Ficha
 
 ui.aplicar_estilo()
 ui.css_fila()
+st.markdown("""<style>
+.st-key-box_urg { background:#FFFFFF; border-radius:var(--raio); box-shadow:var(--sombra);
+  border:1px solid rgba(203,234,240,.9); padding:22px 24px 20px; }
+.cm-passos { display:flex; gap:8px; flex-wrap:wrap; margin:2px 0 4px; }
+.cm-passos span { border-radius:999px; padding:5px 14px; font-size:.86rem; font-weight:600; background:#FFFFFF;
+  border:1px solid var(--linha); color:var(--tinta-3); }
+.cm-passos span.feito { background:#E6F4F7; color:#0B6F81; border-color:#9FD3DD; }
+.cm-passos span.atual { background:#0B6F81; color:#FFFFFF; border-color:#0B6F81; }
+</style>""", unsafe_allow_html=True)
+
+triador, _ = servicos.obter_triador()
 
 # ------------------------------------------------------------------ qual box
 qp = st.query_params.get("box")
@@ -41,18 +60,15 @@ st.session_state.box_sel = st.session_state.box_atual
 c1, c2 = st.columns([3, 2])
 with c1:
     ui.titulo_pagina("box", f"Box {st.session_state.box_atual}",
-                     "Chame o próximo, confira a cor e atenda. A fila é da CamIA; a decisão no box é sua.")
+                     "Chame o próximo, confira a classificação e abra o atendimento. A fila é da CamIA; "
+                     "a decisão no box é sua.")
 c2.segmented_control("Este computador é o box", list(range(1, fila.N_BOXES + 1)), key="box_sel",
                      on_change=trocar_box, format_func=lambda b: f"Box {b}")
 BOX = st.session_state.box_atual
 
 con = fila.conectar()
-ag = fila.agora(con)
-if fila.simulando(con):
-    ui.relogio_fila(ag.strftime("%H:%M"), True)
-    if BOX in fila.boxes_automaticos(con):
-        ui.mini_aviso("box", f"Na simulação o box {BOX} é <b>automático</b>. Use o box 1 para apresentar.")
-        st.stop()
+SIM = fila.simulando(con)
+AUTO = BOX in fila.boxes_automaticos(con)
 
 
 def erro(ex: Exception):
@@ -66,24 +82,196 @@ def acao(fn, *args, **kw):
         erro(ex)
 
 
+def ficha_de(t: fila.Ticket) -> Ficha:
+    """Uma ficha por paciente (e por cor), guardada na sessão para não recalcular a cada clique."""
+    chave = (t.id, t.cor, BOX)
+    f = st.session_state.get("_ficha_cache")
+    if not f or f[0] != chave:
+        st.session_state._ficha_cache = (chave, Ficha(t, triador))
+    return st.session_state._ficha_cache[1]
+
+
+def passos(t: fila.Ticket):
+    etapas = [("1 · Conferir a cor", t.confirmado), ("2 · Atendimento", t.estado == "em_atendimento"),
+              ("3 · Encerrar", False)]
+    atual = 0 if not t.confirmado else (1 if t.estado == "chamado" else 2)
+    html = "".join(f'<span class="{"atual" if i == atual else ("feito" if feito else "")}">{rot}</span>'
+                   for i, (rot, feito) in enumerate(etapas))
+    ui.md(f'<div class="cm-passos">{html}</div>')
+
+
+def cabecalho_paciente(t: fila.Ticket, ag):
+    d = t.dados
+    extra = [f"{d['idade']} anos"] if d.get("idade") else []
+    if d.get("sexo"):
+        extra.append({"F": "feminino", "M": "masculino"}.get(d["sexo"], d["sexo"]))
+    extra += [f"chegou às {t.chegada:%H:%M}", f"esperou {fila.texto_espera(t, ag)}",
+              fila.ESTADOS[t.estado].lower(), classificacao.linha_tempo(classificacao.nivel_por_cor(t.cor), False)]
+    ui.paciente_no_box(t.senha, t.cor, " · ".join(x for x in extra if x))
+
+
+def ficha_completa(t: fila.Ticket, ag, so_leitura: bool = False):
+    f = ficha_de(t)
+    cabecalho_paciente(t, ag)
+    if not so_leitura:
+        passos(t)
+    esq, dir_ = st.columns([1.12, 1], gap="medium")
+    with esq:
+        f.cartao_relato()
+        if not so_leitura:
+            decisao(t)
+            acoes(t)
+        f.cartao_passos()
+    with dir_:
+        f.cartao_classificacao()
+        f.cartao_casos()
+        f.cartao_hipoteses()
+
+
+# ------------------------------------------------------------------ decisão e ações
+def decisao(t: fila.Ticket):
+    with st.container(key="card_box_decisao"):
+        ui.titulo_cartao("decisao", "Sua decisão", "Passo 1: confirme a cor ou reclassifique com um motivo curto", "03")
+        if t.confirmado:
+            st.success(f"Cor {triagem.ROTULO[t.cor]} conferida no box.")
+        else:
+            st.button(f"Confirmar {triagem.ROTULO[t.cor]}", type="primary", icon=":material/check:",
+                      use_container_width=True, on_click=acao, args=(fila.confirmar, t.id, BOX), key="box_confirmar")
+
+        def _reclassificar():
+            try:
+                fila.reclassificar(t.id, st.session_state[f"recl_cor_{t.id}"], st.session_state[f"recl_mot_{t.id}"], BOX)
+                st.session_state[f"recl_mot_{t.id}"] = ""
+            except fila.FilaErro as ex:
+                erro(ex)
+
+        with st.expander("Reclassificar", expanded=not t.confirmado and t.conferir, icon=":material/swap_vert:"):
+            st.radio("Nova cor", [c for c in triagem.CORES if c != t.cor], horizontal=True, key=f"recl_cor_{t.id}",
+                     format_func=lambda c: triagem.ROTULO[c])
+            st.text_input("Motivo (obrigatório, sem nome do paciente)", key=f"recl_mot_{t.id}",
+                          placeholder="Ex.: ao exame, inchaço endurecido e trismo")
+            st.button("Reclassificar", icon=":material/swap_vert:", key="box_recl", on_click=_reclassificar)
+            st.caption("Fica registrado (IA disse X, box mudou para Y porque...) e vai para o Painel do gestor. Para "
+                       "treinar a CamIA, a professora confirma a cor na Administração.")
+        if t.ajuda:
+            ui.mini_aviso("ajuda", f"<b>Ajuda pedida</b> às {t.ajuda_em:%H:%M}. A professora vê o pedido na Fila.")
+            st.button("A professora já veio", on_click=fila.ajuda_atendida, args=(t.id,), key="box_aj_ok")
+        else:
+            st.button("Pedir ajuda à professora", icon=":material/support_agent:", use_container_width=True,
+                      on_click=acao, args=(fila.pedir_ajuda, t.id, BOX), key="box_ajuda",
+                      help="Avisa a professora pela tela da Fila. A fila continua andando.")
+
+
+def abrir_atendimento(t: fila.Ticket):
+    f = ficha_de(t)
+    try:
+        t = fila.iniciar(t.id, BOX)
+    except fila.FilaErro as ex:
+        erro(ex)
+        st.rerun()
+    if t.atendimento_codigo:
+        for k in [k for k in st.session_state if str(k).startswith("at_")]:
+            del st.session_state[k]
+        st.session_state.at_codigo = t.atendimento_codigo
+    else:
+        st.session_state.atendimento_origem = {**fila.origem_atendimento(t, con),
+                                               "destino": f.destino()["rotulo"],
+                                               "hipoteses": [h.nome for h in f.hipoteses],
+                                               "palavras_chave": [x["rotulo"] for x in f.chaves]}
+    st.switch_page("telas/atendimento.py")
+
+
+def acoes(t: fila.Ticket):
+    with st.container(key="card_box_acoes"):
+        if t.estado == "chamado":
+            ui.titulo_cartao("rota", "Atendimento", "Passo 2: depois de conferir a cor, abra o atendimento", "04")
+            if st.button("Abrir atendimento", type="primary", icon=":material/stethoscope:", use_container_width=True,
+                         key="box_abrir_at", disabled=not t.confirmado,
+                         help="Informações clínicas, procedimentos, complicação, conduta e retorno."):
+                abrir_atendimento(t)
+            if not t.confirmado:
+                st.caption("Confirme ou reclassifique a cor primeiro (passo 1).")
+            b1, b2 = st.columns(2)
+            b1.button("Não veio: devolver à fila", use_container_width=True, on_click=acao,
+                      args=(fila.devolver, t.id, BOX), key="box_devolver",
+                      help="Volta para a fila no mesmo lugar (a hora de chegada não muda).")
+            b2.button("Foi embora", use_container_width=True, on_click=acao,
+                      args=(fila.encerrar, t.id, "desistiu", BOX), key="box_desistiu")
+        else:
+            ui.titulo_cartao("rota", "Atendimento em andamento", f"Começou às {t.inicio_em:%H:%M}", "04")
+            if st.button("Voltar à ficha de atendimento", type="primary", icon=":material/stethoscope:",
+                         use_container_width=True, key="box_ficha"):
+                abrir_atendimento(t)
+            if t.atendimento_codigo:
+                st.caption(f"Ficha {t.atendimento_codigo} ligada a este paciente.")
+            ui.md("<p style='margin:14px 0 4px'><b>Passo 3: encerrar.</b> Quando terminar:</p>")
+            desfecho = st.radio("Como terminou", list(fila.FINAIS), format_func=fila.FINAIS.get, horizontal=True,
+                                key=f"box_desfecho_{t.id}")
+            st.button("Encerrar e liberar o box", icon=":material/logout:", use_container_width=True,
+                      on_click=acao, args=(fila.encerrar, t.id, desfecho, BOX), key="box_encerrar")
+            if t.caso_codigo:
+                st.caption(f"Caso {t.caso_codigo} registrado na base com a cor do box (estagiário). Só treina depois "
+                           "que a professora confirmar a cor na Administração.")
+
+
+# ------------------------------------------------------------------ tela
 if st.session_state.get("box_erro"):
     st.error(st.session_state.pop("box_erro"))
 
+if AUTO:
+    @st.fragment(run_every=4)
+    def automatico():
+        con = fila.conectar()
+        fila.passo_simulacao(con)
+        ag = fila.agora(con)
+        ui.relogio_fila(ag.strftime("%H:%M"), True)
+        ui.mini_aviso("box", f"Na simulação o box {BOX} é <b>automático</b>: atende sozinho. Você vê o caso, mas "
+                      f"não mexe. Para apresentar, use o box {fila.box_apresentacao()}."
+                      + (f" O box {BOX} é o de emergência: abre sozinho quando chega um Vermelho e os outros "
+                         "estão ocupados." if BOX == fila.BOX_EMERGENCIA else ""))
+        t = fila.boxes(con).get(BOX)
+        if t is None:
+            ui.mini_aviso("fila", "Box livre: chama o próximo em instantes.")
+        else:
+            ficha_completa(t, ag, so_leitura=True)
+
+    automatico()
+    st.stop()
+
+ag = fila.agora(con)
+if SIM:
+    ui.relogio_fila(ag.strftime("%H:%M"), True)
 t = fila.boxes(con).get(BOX)
 
-# ------------------------------------------------------------------ box livre
 if t is None:
-    @st.fragment(run_every=5)
+    @st.fragment(run_every=4)
     def livre():
         con = fila.conectar()
         ag = fila.agora(con)
+        # Alguém chamou um paciente para este box (na Fila ou em outra aba): mostra a ficha
+        if fila.boxes(con).get(BOX):
+            st.rerun()
         ordem = fila.fila_ordenada(con, ag)
+        if BOX == fila.BOX_EMERGENCIA and not fila.box_emergencia_aberto(con, ordem=ordem):
+            with st.container(key="card_box_livre"):
+                ui.titulo_cartao("cadeado", f"Box {BOX}: reservado para emergência",
+                                 "Fica fechado. Abre só quando chega um paciente Vermelho e todos os outros boxes "
+                                 "estão ocupados. Esta tela se atualiza sozinha.")
+                ui.mini_aviso("fila", f"Agora: {len(ordem)} paciente(s) na fila, "
+                              f"{sum(1 for x in ordem if x.cor == 'vermelho')} Vermelho(s).")
+            return
         with st.container(key="card_box_livre"):
-            ui.titulo_cartao("fila", "Box livre", f"{len(ordem)} paciente(s) esperando")
+            ui.titulo_cartao("fila", "Box livre", f"{len(ordem)} paciente(s) esperando. Chame o próximo para ver "
+                                                  "a ficha com a classificação.")
+            if BOX == fila.BOX_EMERGENCIA:
+                ui.atencao("Todos os outros boxes estão ocupados e há paciente Vermelho esperando. Chame agora.",
+                           rotulo="Box de emergência aberto")
             if ordem:
-                st.button(f"Chamar próximo: {ordem[0].senha} ({ordem[0].cor.capitalize()})", type="primary",
-                          icon=":material/campaign:", use_container_width=True, key="chamar_prox",
-                          on_click=acao, args=(fila.chamar_proximo, BOX))
+                prox = next(x for x in ordem if x.cor == "vermelho") if BOX == fila.BOX_EMERGENCIA else ordem[0]
+                if st.button(f"Chamar próximo: {prox.senha} ({prox.cor.capitalize()})", type="primary",
+                             icon=":material/campaign:", use_container_width=True, key="chamar_prox"):
+                    acao(fila.chamar_proximo, BOX)
+                    st.rerun()          # a página inteira: mostra a ficha do paciente chamado
                 ui.lista_fila([{"pos": i + 1, "senha": x.senha, "cor": x.cor, "resumo": x.resumo(90),
                                 "tempo": fila.texto_tempo(x, ag), "espera": fila.texto_espera(x, ag),
                                 "estourou": x.estourou(ag),
@@ -99,110 +287,10 @@ if t is None:
                         st.rerun()
             else:
                 ui.lista_fila([])
-        # Alguém chamou para este box por outra aba: recarrega a página inteira
-        if fila.boxes(con).get(BOX):
-            st.rerun()
 
     livre()
     ui.rodape("Ao chamar, o paciente fica travado para este box: nenhum outro box consegue chamá-lo.")
     st.stop()
 
-# ------------------------------------------------------------------ paciente no box
-d = t.dados
-nivel = classificacao.nivel_por_cor(t.cor)
-esq, dir_ = st.columns([1.1, 1], gap="medium")
-with esq, st.container(key="card_box_paciente"):
-    ui.titulo_cartao("pessoas", fila.ESTADOS[t.estado],
-                     f"Chegou às {t.chegada:%H:%M} · esperou {fila.texto_espera(t, ag)} · "
-                     f"{fila.ORIGENS.get(t.origem, t.origem)}")
-    extra = []
-    if d.get("idade"):
-        extra.append(f"{d['idade']} anos")
-    if d.get("sexo"):
-        extra.append({"F": "feminino", "M": "masculino"}.get(d["sexo"], d["sexo"]))
-    extra.append(classificacao.linha_tempo(nivel, com_fonte=False))
-    ui.paciente_no_box(t.senha, t.cor, " · ".join(x for x in extra if x))
-    if t.cor != t.cor_ia:
-        st.caption(f"A CamIA deu **{triagem.ROTULO[t.cor_ia]}**; reclassificado no box para "
-                   f"**{triagem.ROTULO[t.cor]}**.")
-    if d.get("alerta_vermelho"):
-        ui.atencao("Sinal de emergência no relato: chame o supervisor <b>agora</b>.", rotulo="Emergência")
-    if t.conferir:
-        ui.mini_aviso("lupa", "<b>Conferir no box:</b> a CamIA não teve certeza ou viu um sinal de alerta. "
-                      "Confirme a cor depois de examinar.")
-    for x in d.get("travas", []):
-        ui.mini_aviso("escudo", ui.esc(x))
-    st.markdown("**Relato**")
-    ui.md(f'<div class="cm-grifo">{ui.esc(t.relato()).replace(chr(10), "<br>")}</div>')
-    if d.get("perguntas_rapidas"):
-        st.caption("Perguntas rápidas: " + " · ".join(d["perguntas_rapidas"]))
-    with st.expander("Por que a CamIA deu essa cor"):
-        st.write(d.get("justificativa") or "—")
-        if d.get("motivos_confianca"):
-            st.markdown("**Confiança " + (d.get("confianca") or "") + ":** " + " ".join(d["motivos_confianca"]))
-        st.caption(f"Método: {d.get('metodo', '')}")
-
-with dir_, st.container(key="card_box_decisao"):
-    ui.titulo_cartao("decisao", "Sua decisão", "Confirme a cor ou reclassifique com um motivo curto")
-    if t.confirmado:
-        st.success(f"Cor {triagem.ROTULO[t.cor]} conferida no box.")
-    else:
-        st.button(f"Confirmar {triagem.ROTULO[t.cor]}", type="primary", icon=":material/check:",
-                  use_container_width=True, on_click=acao, args=(fila.confirmar, t.id, BOX), key="box_confirmar")
-    with st.expander("Reclassificar", expanded=not t.confirmado and t.conferir, icon=":material/swap_vert:"):
-        st.radio("Nova cor", [c for c in triagem.CORES if c != t.cor], horizontal=True, key=f"recl_cor_{t.id}",
-                        format_func=lambda c: triagem.ROTULO[c])
-        st.text_input("Motivo (obrigatório, sem nome do paciente)", key=f"recl_mot_{t.id}",
-                               placeholder="Ex.: ao exame, inchaço endurecido e trismo")
-        def _reclassificar():
-            try:
-                fila.reclassificar(t.id, st.session_state[f"recl_cor_{t.id}"], st.session_state[f"recl_mot_{t.id}"], BOX)
-                st.session_state[f"recl_mot_{t.id}"] = ""
-            except fila.FilaErro as ex:
-                erro(ex)
-
-        st.button("Reclassificar", icon=":material/swap_vert:", key="box_recl", on_click=_reclassificar)
-        st.caption("Fica registrado (IA disse X, box mudou para Y porque...). Vai para o Painel do gestor; para "
-                   "treinar a CamIA, a professora confirma a cor na Administração.")
-    if t.ajuda:
-        ui.mini_aviso("ajuda", f"<b>Ajuda pedida</b> às {t.ajuda_em:%H:%M}. A professora vê o pedido na Fila.")
-        st.button("A professora já veio", on_click=fila.ajuda_atendida, args=(t.id,), key="box_aj_ok")
-    else:
-        st.button("Pedir ajuda à professora", icon=":material/support_agent:", use_container_width=True,
-                  on_click=acao, args=(fila.pedir_ajuda, t.id, BOX), key="box_ajuda",
-                  help="Avisa a professora pela tela da Fila. A fila continua andando.")
-
-with dir_, st.container(key="card_box_acoes"):
-    if t.estado == "chamado":
-        ui.titulo_cartao("rota", "O paciente chegou?", f"Chamado às {t.chamado_em:%H:%M}")
-        st.button("Paciente chegou: iniciar atendimento", type="primary", icon=":material/play_arrow:",
-                  use_container_width=True, on_click=acao, args=(fila.iniciar, t.id, BOX), key="box_iniciar")
-        b1, b2 = st.columns(2)
-        b1.button("Não veio: devolver à fila", use_container_width=True, on_click=acao,
-                  args=(fila.devolver, t.id, BOX), key="box_devolver",
-                  help="Volta para a fila no mesmo lugar (a hora de chegada não muda).")
-        b2.button("Foi embora", use_container_width=True, on_click=acao,
-                  args=(fila.encerrar, t.id, "desistiu", BOX), key="box_desistiu")
-    else:
-        ui.titulo_cartao("rota", "Atendimento", f"Começou às {t.inicio_em:%H:%M}")
-        if st.button("Abrir a ficha de atendimento", type="primary", icon=":material/stethoscope:",
-                     use_container_width=True, key="box_ficha",
-                     help="Informações clínicas, procedimentos, complicação, conduta e retorno."):
-            if t.atendimento_codigo:
-                for k in [k for k in st.session_state if str(k).startswith("at_")]:
-                    del st.session_state[k]
-                st.session_state.at_codigo = t.atendimento_codigo
-            else:
-                st.session_state.atendimento_origem = fila.origem_atendimento(t, con)
-            st.switch_page("telas/atendimento.py")
-        if t.atendimento_codigo:
-            st.caption(f"Ficha {t.atendimento_codigo} ligada a este paciente.")
-        desfecho = st.radio("Como terminou", list(fila.FINAIS), format_func=fila.FINAIS.get, horizontal=True,
-                            key=f"box_desfecho_{t.id}")
-        st.button("Encerrar e liberar o box", icon=":material/logout:", use_container_width=True,
-                  on_click=acao, args=(fila.encerrar, t.id, desfecho, BOX), key="box_encerrar")
-        if t.caso_codigo:
-            st.caption(f"Caso {t.caso_codigo} registrado na base com a cor do box (estagiário). Só treina depois "
-                       "que a professora confirmar a cor na Administração.")
-
+ficha_completa(t, ag)
 ui.rodape("A CamIA decide a fila; no box, quem decide é você. Na dúvida, peça ajuda à professora.")

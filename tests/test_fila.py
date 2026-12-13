@@ -67,14 +67,36 @@ def test_sinal_de_alerta_registrado(con):
 
 def test_dois_boxes_nao_chamam_o_mesmo(con):
     a = _por(con, "amarelo")
-    t1 = fila.chamar_proximo(1, con)
-    assert t1.id == a.id and t1.box == 1 and t1.estado == "chamado"
-    assert fila.chamar_proximo(2, con) is None          # não há mais ninguém
+    t1 = fila.chamar_proximo(2, con)
+    assert t1.id == a.id and t1.box == 2 and t1.estado == "chamado"
+    assert fila.chamar_proximo(3, con) is None          # não há mais ninguém
     with pytest.raises(fila.FilaErro):
-        fila.chamar(a.id, 2, con)                       # já foi chamado pelo box 1
+        fila.chamar(a.id, 3, con)                       # já foi chamado pelo box 2
     _por(con, "verde")
     with pytest.raises(fila.FilaErro):
-        fila.chamar_proximo(1, con)                     # box 1 ocupado
+        fila.chamar_proximo(2, con)                     # box 2 ocupado
+
+
+def test_box_1_so_abre_para_vermelho_com_os_outros_ocupados(con):
+    for _ in range(4):
+        _por(con, "amarelo")
+    with pytest.raises(fila.FilaErro):
+        fila.chamar_proximo(1, con)                     # fechado: não há emergência
+    for b in (2, 3, 4):
+        fila.chamar_proximo(b, con)
+    v = _por(con, "vermelho", alerta=True)
+    assert not fila.box_emergencia_aberto(con)          # o box 5 está livre
+    with pytest.raises(fila.FilaErro):
+        fila.chamar(v.id, 1, con)
+    assert fila.chamar_proximo(5, con).id == v.id       # Vermelho fura a fila no box comum
+    v2 = _por(con, "vermelho", alerta=True)
+    assert fila.box_emergencia_aberto(con)              # Vermelho esperando e 2 a 5 ocupados
+    t = fila.chamar_proximo(1, con)
+    assert t.id == v2.id and t.box == 1
+    fila.encerrar(t.id, "finalizado", 1, con)
+    _por(con, "laranja")
+    with pytest.raises(fila.FilaErro):
+        fila.chamar_proximo(1, con)                     # Laranja não abre o box 1
 
 
 def test_reclassificar_exige_motivo_e_registra(con):
@@ -90,15 +112,15 @@ def test_reclassificar_exige_motivo_e_registra(con):
 
 def test_iniciar_registra_caso_do_estagiario(con):
     _por(con, "laranja")
-    t = fila.chamar_proximo(1, con)
-    t = fila.iniciar(t.id, 1, con)
+    t = fila.chamar_proximo(4, con)
+    t = fila.iniciar(t.id, 4, con)
     assert t.estado == "em_atendimento" and t.caso_codigo
     row = con.execute("SELECT cor, rotulo_papel, cor_sugerida FROM casos WHERE codigo=?", (t.caso_codigo,)).fetchone()
     assert row["cor"] == "laranja" and row["rotulo_papel"] == "estagiario"   # não treina sem o professor
-    fila.pedir_ajuda(t.id, 1, con)
+    fila.pedir_ajuda(t.id, 4, con)
     assert fila.carregar(t.id, con).ajuda
-    t = fila.encerrar(t.id, "encaminhado", 1, con)
-    assert t.estado == "encaminhado" and fila.boxes(con)[1] is None
+    t = fila.encerrar(t.id, "encaminhado", 4, con)
+    assert t.estado == "encaminhado" and fila.boxes(con)[4] is None
     assert fila.concordancia(con)["iguais"] == 1
 
 
@@ -128,8 +150,9 @@ def test_simulacao_com_exemplo_e_boxes_automaticos(con):
     assert len(fila.tickets(con, ("aguardando", "chamado", "em_atendimento"))) == 1
     fila.passo_simulacao(con, real=t0 + dt.timedelta(seconds=2))       # antes do intervalo: ninguém chega
     assert fila.restam_chegar(con) == 4
-    # Os boxes automáticos (2 a 5) já chamaram quem chegou; o box 1 continua livre
-    assert fila.boxes(con)[1] is None
+    # Os boxes automáticos (3 a 5) já chamaram quem chegou; o box 2 (apresentação) e o 1 (emergência) livres
+    assert fila.boxes_automaticos(con) == [1, 3, 4, 5]
+    assert fila.boxes(con)[1] is None and fila.boxes(con)[2] is None
     assert any(t is not None for b, t in fila.boxes(con).items() if b >= 2)
     # Fila real não se mistura com a simulação
     assert fila.tickets(con, fila.ATIVOS, simulacao=False) == []

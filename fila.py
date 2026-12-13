@@ -49,6 +49,10 @@ import triagem
 from triagem import CORES, GRAV, ROTULO
 
 N_BOXES = int(config._env("CAMIA_BOXES", "5"))
+# Box reservado para emergência: fica FECHADO e só abre quando chega um
+# paciente Vermelho e todos os outros boxes estão ocupados (regra da equipe).
+BOX_EMERGENCIA = int(config._env("CAMIA_BOX_EMERGENCIA", "1"))
+CORES_EMERGENCIA = {"vermelho"}
 DEMO = Path(__file__).parent / "exemplos" / "casos_demo.json"
 
 ATIVOS = ("aguardando", "chamado", "em_atendimento")
@@ -230,6 +234,11 @@ def aplicar_travas(s: triagem.Sugestao) -> dict:
     return {"cor": cor, "conferir": conferir, "travas": travas}
 
 
+def _sugestao_json(s: triagem.Sugestao) -> dict:
+    """A sugestão inteira, para a página Box mostrar a mesma ficha da Triagem."""
+    return json.loads(json.dumps(s.como_dict(), ensure_ascii=False, default=float))
+
+
 def _resumo_sugestao(s: triagem.Sugestao) -> dict:
     return {"cor_sugerida": s.cor, "confianca": s.confianca, "justificativa": s.justificativa,
             "metodo": s.metodo, "sinais": [x["descricao"] for x in s.sinais],
@@ -259,7 +268,8 @@ def adicionar(sug: triagem.Sugestao, *, relato: str, origem: str, queixa: str = 
     dados = {"relato": base_casos.desidentificar(relato), "queixa": base_casos.desidentificar(queixa or relato),
              "detalhes": base_casos.desidentificar(detalhes), "itens": itens or {}, "idade": idade, "sexo": sexo,
              "texto_triagem": base_casos.desidentificar(texto_triagem), "travas": trava["travas"],
-             "perguntas_rapidas": perguntas_rapidas or [], **_resumo_sugestao(sug)}
+             "perguntas_rapidas": perguntas_rapidas or [], **_resumo_sugestao(sug),
+             "sugestao": _sugestao_json(sug)}
     try:
         cur = con.execute(
             "INSERT INTO fila (senha, simulacao, estado, origem, ref, chegada, cor_ia, cor, conferir, ordem_sim, dados) "
@@ -357,6 +367,26 @@ class FilaErro(Exception):
     pass
 
 
+def box_emergencia_aberto(con=None, bx: dict | None = None, ordem: list | None = None) -> bool:
+    """O box de emergência abre quando há um Vermelho esperando e todos os
+    outros boxes estão ocupados."""
+    con = conectar(con)
+    bx = bx if bx is not None else boxes(con)
+    outros_ocupados = all(t is not None for b, t in bx.items() if b != BOX_EMERGENCIA)
+    ordem = ordem if ordem is not None else fila_ordenada(con)
+    return outros_ocupados and any(t.cor in CORES_EMERGENCIA for t in ordem)
+
+
+def _pode_no_box(con, box: int, t: "Ticket") -> None:
+    if box != BOX_EMERGENCIA:
+        return
+    if t.cor not in CORES_EMERGENCIA:
+        raise FilaErro(f"O box {BOX_EMERGENCIA} é reservado para emergência (Vermelho).")
+    if not all(x is not None for b, x in boxes(con).items() if b != BOX_EMERGENCIA):
+        raise FilaErro(f"O box {BOX_EMERGENCIA} só abre quando todos os outros boxes estão ocupados. "
+                       "Há box livre: chame a emergência por ele.")
+
+
 def _set(con, tid: int, **campos):
     sets = ", ".join(f"{k}=?" for k in campos)
     con.execute(f"UPDATE fila SET {sets} WHERE id=?", (*campos.values(), tid))
@@ -369,7 +399,13 @@ def chamar_proximo(box: int, con=None) -> Ticket | None:
     if boxes(con).get(box):
         raise FilaErro(f"O box {box} já está com um paciente. Encerre ou devolva antes de chamar outro.")
     ag = agora(con)
-    for t in fila_ordenada(con, ag):
+    candidatos = fila_ordenada(con, ag)
+    if box == BOX_EMERGENCIA:
+        if not box_emergencia_aberto(con, ordem=candidatos):
+            raise FilaErro(f"O box {BOX_EMERGENCIA} é reservado para emergência: só abre quando chega um Vermelho "
+                           "e todos os outros boxes estão ocupados.")
+        candidatos = [t for t in candidatos if t.cor in CORES_EMERGENCIA]
+    for t in candidatos:
         cur = con.execute("UPDATE fila SET estado='chamado', box=?, chamado_em=? WHERE id=? AND estado='aguardando'",
                           (box, _iso(ag), t.id))
         if cur.rowcount == 1:
@@ -384,6 +420,9 @@ def chamar(tid: int, box: int, con=None) -> Ticket:
     con = conectar(con)
     if boxes(con).get(box):
         raise FilaErro(f"O box {box} já está com um paciente.")
+    alvo = carregar(tid, con)
+    if alvo is not None:
+        _pode_no_box(con, box, alvo)
     cur = con.execute("UPDATE fila SET estado='chamado', box=?, chamado_em=? WHERE id=? AND estado='aguardando'",
                       (box, _iso(agora(con)), tid))
     if cur.rowcount != 1:
@@ -557,7 +596,7 @@ def _entradas_simulacao(pasta: Path | None = None, limite: int = 30) -> tuple[li
     return entradas, problemas
 
 
-def iniciar_simulacao(triador, *, intervalo_seg: int = 8, fator: float = 10, boxes_auto: int = 4,
+def iniciar_simulacao(triador, *, intervalo_seg: int = 8, fator: float = 10, boxes_auto: int = 3,
                       pasta: Path | None = None, limite: int = 30, con=None) -> dict:
     """Prepara os pacientes da simulação (já classificados, sem a IA local para
     ser rápido) e liga o relógio acelerado. Apaga a simulação anterior."""
@@ -612,10 +651,13 @@ def passo_simulacao(con=None, real: dt.datetime | None = None) -> list[str]:
                 c["ultima_chegada_real"] = _iso(real)
                 _salvar_sim(con, c)
                 feito.append(f"chegou {carregar(r['id'], con).senha}")
-    # Boxes automáticos: os últimos `boxes_auto` boxes (o box 1 fica para quem apresenta)
-    auto = list(range(N_BOXES - int(c.get("boxes_auto", 0)) + 1, N_BOXES + 1))
+    # Boxes automáticos: os últimos `boxes_auto` boxes + o box de emergência (que só
+    # chama quando abre). O box 2 fica com quem apresenta.
+    auto = boxes_automaticos(con)
     bx = boxes(con)
     for b in auto:
+        if b == BOX_EMERGENCIA and bx.get(b) is None and not box_emergencia_aberto(con, bx):
+            continue
         t = bx.get(b)
         if t and t.estado == "em_atendimento" and (ag - t.inicio_em).total_seconds() / 60 >= _duracao_auto(t):
             encerrar(t.id, "finalizado", con=con)
@@ -625,7 +667,10 @@ def passo_simulacao(con=None, real: dt.datetime | None = None) -> list[str]:
             iniciar(t.id, con=con)
             continue
         if t is None:
-            nt = chamar_proximo(b, con)
+            try:
+                nt = chamar_proximo(b, con)
+            except FilaErro:
+                nt = None
             if nt:
                 iniciar(nt.id, con=con)
                 feito.append(f"box {b} chamou {nt.senha}")
@@ -634,10 +679,18 @@ def passo_simulacao(con=None, real: dt.datetime | None = None) -> list[str]:
 
 
 def boxes_automaticos(con=None) -> list[int]:
+    """Na simulação: o box de emergência (abre sozinho numa emergência) e os
+    últimos `boxes_auto` boxes. Quem apresenta usa o primeiro box comum (box 2)."""
     c = config_sim(conectar(con))
     if not c.get("ativo"):
         return []
-    return list(range(N_BOXES - int(c.get("boxes_auto", 0)) + 1, N_BOXES + 1))
+    comuns = [b for b in range(1, N_BOXES + 1) if b != BOX_EMERGENCIA]
+    n = max(0, min(int(c.get("boxes_auto", 0)), len(comuns) - 1))
+    return sorted({BOX_EMERGENCIA, *comuns[len(comuns) - n:]})
+
+
+def box_apresentacao() -> int:
+    return next(b for b in range(1, N_BOXES + 1) if b != BOX_EMERGENCIA)
 
 
 def restam_chegar(con=None) -> int:

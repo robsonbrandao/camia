@@ -11,7 +11,7 @@ seção final "Sobre a mascote de ajuda". As figuras ficam de fora (só no doc).
 
 ## Antes de começar
 
-A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e sete casos práticos do começo ao fim. Ele vale para a **Interface 3.8** (o número aparece no pé da barra lateral).
+A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e sete casos práticos do começo ao fim. Ele vale para a **Interface 3.9** (o número aparece no pé da barra lateral).
 
 **Para quem é cada parte**
 
@@ -29,7 +29,7 @@ A CamIA sugere a cor de urgência de um paciente de odontologia a partir do rela
 
 **Sobre os prints.** Foram tirados num computador de teste com a base de exemplo (15 casos fictícios) e sem a IA local e sem a voz ligadas. Por isso aparecem os avisos "Base de exemplo", "IA local desligada" e "Voz indisponível". No Mac da equipe, com a planilha dos 50 casos e o Ollama aberto, esses avisos não aparecem.
 
-**Interface 3.8.** A tela inicial agora é a **Fila**: a CamIA classifica cada paciente que chega e ordena a fila dos 5 boxes; no box, o atendente confirma, reclassifica ou pede ajuda à professora. Veja "Fila e boxes (Interface 3.8)".
+**Interface 3.9.** O caminho do paciente é **Fila → Box → Atendimento**. A Fila é a tela inicial: a CamIA classifica cada paciente que chega e ordena a fila. Quando o paciente é chamado, o **Box** mostra a mesma ficha da Triagem (cor, o que pesou, casos parecidos, hipóteses, destino e próximos passos); o atendente confere a cor e só então abre o atendimento. O **box 1 é de emergência**: fica fechado e só abre para um Vermelho quando os boxes 2 a 5 estão ocupados. A Triagem virou **Triagem avulsa**, para casos fora da fila. Veja "Fila e boxes".
 
 **Interface 3.7.** Esta versão traz a mascote de ajuda no canto inferior direito de todas as páginas (ela tira dúvidas de uso com base neste manual e não responde perguntas clínicas) e três novidades: o Paciente simulado, a caixa "O que mudaria a cor?" e o grau de confiança. Veja "Novidades da Interface 3.7" e o Caso 7.
 
@@ -59,7 +59,7 @@ CAMIA_LLM_MODEL=qwen3.5:27b streamlit run app.py --server.port 8501
 **Etapa 3. Abrir no navegador**
 
 1. O navegador costuma abrir sozinho. Se não abrir, digite `http://localhost:8501` na barra de endereço do Chrome ou do Safari.
-2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 3.8**. Se estiver outro número, veja "Problemas comuns".
+2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 3.9**. Se estiver outro número, veja "Problemas comuns".
 
 **Para fechar.** Volte ao Terminal e aperte **Control+C**. Depois feche o navegador. O Ollama pode continuar aberto.
 
@@ -76,14 +76,14 @@ Depois abra de novo pela Etapa 2 e, no navegador, aperte **Cmd+Shift+R** para li
 
 ## As páginas da CamIA
 
-A barra lateral, à esquerda, tem sete páginas. O caminho normal de um paciente é Fila, depois Box, depois Atendimento (a Triagem continua para classificar um paciente sozinho); o Paciente simulado é para treinar; as outras duas são para quem acompanha e cuida do sistema.
+A barra lateral, à esquerda, tem dois grupos. **Atendimento do paciente**: 1 · Fila, 2 · Box e 3 · Atendimento, nessa ordem, que é o caminho de todo paciente. **Outras ferramentas**: a Triagem avulsa (para casos fora da fila), o Paciente simulado (treino), o Painel do gestor e a Administração.
 
 | Página | Quem usa | Para que serve | Pede senha? |
 | --- | --- | --- | --- |
-| Fila (tela inicial) | Recepção, professora, todos | Quem espera, em que ordem, o que cada box está fazendo; chegada de pacientes e modo simulação | Não |
-| Box | Atendente de cada box | Chamar o próximo, confirmar ou reclassificar a cor, pedir ajuda, abrir o atendimento e encerrar | Não |
-| Triagem | Aluno, estagiário, professor | Relato do paciente, cor de urgência, destino, hipóteses, próximos passos, Ficha do caso | Só para confirmar como professor |
-| Atendimento | Aluno, estagiário, professor | Registrar o que foi feito depois da triagem e exportar exemplos para e-SUS e RNDS | Não |
+| 1 · Fila (tela inicial) | Recepção, professora, todos | Quem espera, em que ordem, o que cada box está fazendo; chegada de pacientes e modo simulação | Não |
+| 2 · Box | Atendente de cada box | Chamar o próximo, ver a ficha com a classificação (a mesma da Triagem), confirmar ou reclassificar a cor, pedir ajuda, abrir o atendimento e encerrar | Não |
+| 3 · Atendimento | Atendente do box | Registrar o que foi feito e exportar exemplos para e-SUS e RNDS | Não |
+| Triagem avulsa | Aluno, estagiário, professor | Classificar um paciente fora da fila (relato, cor, destino, hipóteses, Ficha do caso); dá para mandá-lo para a fila | Só para confirmar como professor |
 | Paciente simulado | Aluno | Treinar a anamnese com pacientes fictícios, escolher a cor e ver o que faltou perguntar | Não |
 | Painel do gestor | Coordenação | Quantos pacientes por cor e destino, e se a espera ficou dentro do tempo máximo | Não |
 | Administração | Professor e quem cuida do treino | Importar PDFs, dar a cor do professor, treinar, voltar versão, avaliar, ajustes, pastas locais | Sim |
@@ -103,6 +103,8 @@ Fonte dos tempos: Protocolo de Classificação de Risco (base Manchester), SMS A
 **Os três destinos** (proposta a validar pela professora): **urgência odontológica** (Vermelho, Laranja e Amarelo, atendimento no pronto-atendimento), **avaliação médica** (quando há sinal que pode envolver o corpo todo ou a respiração, por exemplo inchaço com febre ou dificuldade para engolir) e **agendamento eletivo** (Verde e Azul, orientar e agendar na clínica ou na UBS).
 
 ## Triagem, passo a passo
+
+No dia a dia, a classificação aparece no **Box** (veja "Fila e boxes"). A **Triagem avulsa** é para casos fora da fila: um paciente que o clínico já tem na mão, um teste ou uma aula. Os cartões são os mesmos que o Box mostra.
 
 A Triagem tem cinco cartões numerados: 01 Relato, 02 Classificação, 03 Decisão do clínico, 04 Próximos passos e 05 Ficha do caso. Os cartões de 02 em diante só aparecem depois de clicar em **Classificar urgência**.
 
@@ -234,15 +236,19 @@ A página **Painel do gestor** mostra, para os atendimentos registrados: número
 2. Em "Período", escolha últimos 7 dias, 30 dias ou tudo.
 3. A espera real é o início do atendimento menos a chegada, ambos preenchidos na página Atendimento. Sem esses horários o painel não tem o que medir.
 
-## Fila e boxes (Interface 3.8)
+## Fila e boxes
 
-A Fila é a tela inicial. Cada paciente que chega vira uma **senha** (P001, P002...) e a CamIA classifica na hora, sem esperar ninguém. A fila se ordena sozinha e se atualiza a cada poucos segundos. O humano entra no **box**: é lá que o atendente, com o paciente na frente, confirma ou muda a cor.
+O caminho do paciente é **Fila → Box → Atendimento**. A Fila é a tela inicial. Cada paciente que chega vira uma **senha** (P001, P002...) e a CamIA classifica na hora, sem esperar ninguém. A fila se ordena sozinha e se atualiza a cada poucos segundos. O humano entra no **box**: é lá que o atendente, com o paciente na frente, confere a cor e abre o atendimento.
 
 ### Como a fila se ordena
 
 1. **Vermelho fura a fila** e aparece um aviso de emergência no alto da Fila.
 2. Os outros pacientes são ordenados pelo **tempo que falta** até estourar o tempo máximo da cor (Laranja 10, Amarelo 60, Verde 120, Azul 240 min). Por isso um Verde que já espera há quase 2 horas passa na frente de um Amarelo que acabou de chegar: ninguém fica esquecido.
 3. Quem passa do tempo da cor fica com a linha marcada e entra no contador **Tempo estourado**. Reavalie esse paciente (a dor, o inchaço e a febre podem ter piorado) e reclassifique no box se mudou.
+
+### O box 1 é de emergência
+
+O **box 1** fica **fechado**, esperando uma emergência. Ele só abre quando chega um paciente **Vermelho** e os boxes 2 a 5 estão todos ocupados. Nessa hora o cartão do box 1 fica vermelho e piscando, aparece o aviso "Box 1 de emergência ABERTO" e o botão **Chamar emergência**. Só o Vermelho abre o box 1. Se algum dos boxes 2 a 5 estiver livre, o Vermelho é chamado por ele (ele fura a fila).
 
 ### As travas automáticas
 
@@ -257,31 +263,28 @@ Na Fila, cartão **Chegada de pacientes**:
 - **Anamneses em PDF:** escolha um ou vários PDFs "Impressão de Anamnese" e clique em **Classificar e pôr na fila**.
 - **Pasta de chegadas:** solte os PDFs na pasta mostrada e clique em **Ler a pasta agora**. Os lidos vão para a subpasta `lidos/`.
 - **Digitar o relato:** escreva e clique em **Classificar e pôr na fila**.
-- **Pela Triagem:** para usar a voz ou as perguntas rápidas, classifique na página Triagem e clique em **Pôr na fila**.
+- **Pela Triagem avulsa:** para usar a voz ou as perguntas rápidas, classifique lá e clique em **Pôr na fila**.
 
 O mesmo PDF não entra duas vezes na fila.
 
 ### No box
 
-1. Abra a página **Box** e escolha o número do box no alto (ou, na Fila, clique em **Abrir box N**). Cada computador pode guardar o endereço do seu box nos favoritos, por exemplo `http://localhost:8501/box?box=3`.
-2. Clique em **Chamar próximo**. O paciente fica **travado** para o seu box: nenhum outro box consegue chamá-lo.
-3. Leia o relato, os avisos e o "Por que a CamIA deu essa cor". Depois:
-   - **Confirmar** a cor; ou
-   - **Reclassificar:** escolha a nova cor e escreva o motivo (obrigatório, sem nome do paciente). Fica registrado e aparece no Painel do gestor; ou
-   - **Pedir ajuda à professora:** o pedido aparece na Fila e a fila continua andando. Quando a professora vier, clique em **A professora já veio**.
-4. **Paciente chegou: iniciar atendimento.** Se ele não veio, **Não veio: devolver à fila** (volta no mesmo lugar) ou **Foi embora**.
-5. **Abrir a ficha de atendimento** leva à página Atendimento já com a cor e a hora de chegada da fila.
-6. No fim, escolha **Finalizado**, **Encaminhado** ou **Desistiu** e clique em **Encerrar e liberar o box**.
+1. Na Fila, clique em **Chamar p/ box N** embaixo do cartão do seu box (ele fica azul quando há gente esperando). O primeiro da fila é chamado e a página do box abre sozinha. Também dá para abrir a página **2 · Box**, escolher o número no alto e clicar em **Chamar próximo**. Cada computador pode guardar o endereço do seu box nos favoritos, por exemplo `http://localhost:8501/box?box=3`. O paciente fica **travado** para o seu box: nenhum outro box consegue chamá-lo.
+2. O box mostra a **ficha do paciente**, igual à da Triagem: senha e cor no alto, o relato com o que pesou grifado, a classificação (confiança, por quê, o que mudaria a cor, destino), casos parecidos, hipóteses e próximos passos. Os três passos aparecem logo abaixo da senha.
+3. **Passo 1: conferir a cor.** Clique em **Confirmar** ou abra **Reclassificar**, escolha a nova cor e escreva o motivo (obrigatório, sem nome do paciente). A troca fica registrada e aparece no Painel do gestor. Na dúvida, **Pedir ajuda à professora**: o pedido aparece na Fila e a fila continua andando.
+4. **Passo 2: Abrir atendimento.** O botão só funciona depois do passo 1. Ele leva à página **3 · Atendimento** já com a cor, o relato, as hipóteses, o destino e a hora de chegada da fila. Se o paciente não veio, use **Não veio: devolver à fila** (volta no mesmo lugar) ou **Foi embora**.
+5. Preencha e salve o atendimento. No alto da página Atendimento, **Voltar ao box N** leva de volta.
+6. **Passo 3: encerrar.** No box, escolha **Finalizado**, **Encaminhado** ou **Desistiu** e clique em **Encerrar e liberar o box**.
 
-Ao iniciar, o caso vai para a base de casos com a cor do box, como **estagiário**. Ele só vira treino depois que a professora confirmar a cor na Administração, como na Triagem.
+Ao abrir o atendimento, o caso vai para a base de casos com a cor do box, como **estagiário**. Ele só vira treino depois que a professora confirmar a cor na Administração.
 
 ### Modo simulação (para a apresentação)
 
-No fim da Fila, cartão **Modo simulação**. Os pacientes chegam sozinhos, um a cada poucos segundos, e o relógio anda mais rápido (10 vezes, por padrão: um Laranja estoura os 10 minutos em 1 minuto real). Os boxes do fim atendem sozinhos; o **box 1** fica com quem apresenta.
+No fim da Fila, cartão **Modo simulação**. Os pacientes chegam sozinhos, um a cada poucos segundos, e o relógio anda mais rápido (10 vezes, por padrão: um Laranja estoura os 10 minutos em 1 minuto real). Os boxes 3 a 5 atendem sozinhos, o **box 2** fica com quem apresenta e o **box 1** abre sozinho se chegar um Vermelho com os outros ocupados. Nos boxes automáticos, **Ver box** mostra a ficha do paciente, só para leitura.
 
 1. Coloque as anamneses em PDF que quer usar na pasta **Anamneses da simulação** (Administração, aba 9 · Pastas, mostra e muda o caminho). Até 30, na ordem do nome do arquivo. Os PDFs não são movidos nem apagados.
 2. Na Fila, ajuste o intervalo, a velocidade e quantos boxes são automáticos, e clique em **Iniciar simulação**.
-3. Abra o box 1, chame o próximo e reclassifique um paciente na frente da plateia.
+3. Clique em **Chamar p/ box 2**, confira a cor na frente da plateia (reclassifique um paciente, por exemplo) e abra o atendimento.
 4. Para terminar, **Parar e apagar a simulação**. A fila real fica guardada e volta.
 
 Sem PDFs na pasta, a simulação usa os 5 casos fictícios do modo demonstração. Nada da simulação vai para a base de casos.
@@ -412,7 +415,7 @@ Para quem cuida do treino. Faça uma vez por semana ou quando chegar um lote de 
 
 Na véspera:
 
-- [ ] Atualizar o código (`git pull`) e conferir **Interface 3.8** no pé da barra lateral.
+- [ ] Atualizar o código (`git pull`) e conferir **Interface 3.9** no pé da barra lateral.
 - [ ] Abrir o Ollama e, em Administração > **7 · Sistema**, conferir as bolinhas verdes (Ollama, modelo qwen3.5:27b, bge-m3, voz).
 - [ ] Rodar `bash instalar_voz.sh` se a voz estiver vermelha, e testar o microfone uma vez.
 - [ ] Rodar Administração > **5 · Avaliar** e anotar os números para os slides.
@@ -477,7 +480,7 @@ Tudo fica na pasta `camia/dados_triagem/`, que **não vai para o GitHub**.
 | O que aparece | O que fazer |
 | --- | --- |
 | `Port 8501 is already in use` | Já há uma CamIA aberta. Ache a outra janela do Terminal e aperte Control+C. Se não achar, rode `lsof -ti :8501 \| xargs kill` e abra de novo |
-| O pé da barra lateral não diz Interface 3.8, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
+| O pé da barra lateral não diz Interface 3.9, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
 | A tela mudou mas parece "velha" ou quebrada | Aperte **Cmd+Shift+R** no navegador para limpar a página guardada |
 | "IA local desligada" no topo | Abra o app Ollama. Se continuar, veja Administração > 7 · Sistema; se faltar o modelo, rode `ollama pull qwen3.5:27b` e `ollama pull bge-m3` |
 | "Voz indisponível" | Com a CamIA fechada, na pasta camia, rode `bash instalar_voz.sh` e abra de novo |

@@ -77,6 +77,21 @@ if origem and st.session_state.get("at_origem_usada") != origem.get("chave"):
     st.session_state.at_origem_usada = origem.get("chave")
     abrir_da_triagem(origem)
 
+# Veio do box: botão para voltar (para encerrar e liberar o box)
+_box = st.session_state.get("box_atual")
+if _box and st.session_state.get("at_codigo"):
+    import fila as _fila
+    _t = _fila.boxes().get(_box)
+    if _t is not None and _t.atendimento_codigo == st.session_state.get("at_codigo"):
+        c_v1, c_v2 = st.columns([3, 1])
+        ui.mini_aviso("box", f"Paciente <b>{ui.esc(_t.senha)}</b> do <b>box {_box}</b>. Salve a ficha e volte ao "
+                      "box para encerrar e liberar o box.", alvo=c_v1)
+        if c_v2.button(f"Voltar ao box {_box}", icon=":material/desktop_windows:", use_container_width=True):
+            try:
+                st.switch_page("telas/box.py", query_params={"box": str(_box)})
+            except TypeError:
+                st.switch_page("telas/box.py")
+
 lista = at.listar()
 with st.container(key="card_at_lista"):
     ui.titulo_cartao("arquivo", "Atendimentos", "Continue um atendimento aberto ou abra um novo", "01")
@@ -95,8 +110,8 @@ with st.container(key="card_at_lista"):
     c2.button("Novo sem triagem", icon=":material/add:", use_container_width=True,
               on_click=lambda: _para_widgets(at.abrir(at.Atendimento())))
     if not lista:
-        st.caption("Ainda não há atendimentos. Confirme a cor na Triagem e clique em \"Abrir atendimento\", "
-                   "ou use \"Novo sem triagem\".")
+        st.caption("Ainda não há atendimentos. O caminho normal é Fila → Box: no box, confira a cor e clique em "
+                   "\"Abrir atendimento\". \"Novo sem triagem\" é só para casos fora da fila.")
 
 if not st.session_state.get("at_codigo") or not at.carregar(st.session_state.at_codigo):
     ui.rodape("O atendimento fica só neste computador e não entra no treino da cor.")

@@ -21,8 +21,8 @@ import ui
 ui.aplicar_estilo()
 ui.css_fila()
 ui.titulo_pagina("fila", "Fila de atendimento",
-                 "A CamIA classifica quem chega e ordena a fila. No box, o atendente confirma, reclassifica ou "
-                 "pede ajuda à professora.")
+                 "Caminho do paciente: Fila → Box → Atendimento. A CamIA classifica quem chega e ordena a fila; "
+                 "no box, o atendente confere a cor e abre o atendimento.")
 
 triador, _ = servicos.obter_triador()
 con = fila.conectar()
@@ -78,7 +78,11 @@ def painel():
     k4.metric("Pedidos de ajuda", len(ajuda), help="Atendentes que chamaram a professora. A fila não para.")
 
     vermelhos = [t for t in ordem if t.cor == "vermelho"]
-    if vermelhos:
+    aberto = fila.box_emergencia_aberto(con, bx, ordem)
+    if aberto:
+        ui.atencao(f"<b>Box {fila.BOX_EMERGENCIA} de emergência ABERTO:</b> todos os outros boxes estão ocupados e há "
+                   "paciente Vermelho esperando. Chame-o pelo box de emergência agora.", rotulo="Emergência")
+    elif vermelhos:
         ui.atencao("Paciente <b>Vermelho</b> na fila (" + ", ".join(ui.esc(t.senha) for t in vermelhos)
                    + "): atendimento imediato. Chame o supervisor e o primeiro box livre.", rotulo="Emergência")
     if estourados:
@@ -95,7 +99,8 @@ def painel():
     itens = []
     for b, t in bx.items():
         if t is None:
-            itens.append({"box": b, "auto": b in auto})
+            itens.append({"box": b, "auto": b in auto, "reservado": b == fila.BOX_EMERGENCIA,
+                          "aberto": b == fila.BOX_EMERGENCIA and aberto})
             continue
         if t.estado == "em_atendimento":
             det = f"há {int((ag - t.inicio_em).total_seconds() // 60)} min"
@@ -105,11 +110,33 @@ def painel():
                       "ajuda": t.ajuda, "auto": b in auto})
     ui.cartoes_boxes(itens)
     cols = st.columns(fila.N_BOXES)
-    for i, b in enumerate(bx):
-        cols[i].button(f"Abrir box {b}", key=f"ir_box_{b}", on_click=None, use_container_width=True,
-                       icon=":material/desktop_windows:", disabled=b in auto,
-                       help="Tela do atendente deste box" if b not in auto else "Box automático da simulação")
-        if st.session_state.get(f"ir_box_{b}"):
+    for i, (b, t) in enumerate(bx.items()):
+        if b == fila.BOX_EMERGENCIA and t is None and b not in auto:
+            if cols[i].button(f"Chamar emergência" if aberto else f"Box {b} fechado", key=f"ir_box_{b}",
+                              use_container_width=True, type="primary" if aberto else "secondary",
+                              disabled=not aberto, icon=":material/emergency:",
+                              help="Reservado para emergência: só abre com Vermelho esperando e os outros boxes ocupados"):
+                try:
+                    fila.chamar_proximo(b, con)
+                except fila.FilaErro as ex:
+                    st.session_state.box_erro = str(ex)
+                ir_para_box(b)
+        elif b in auto:
+            if cols[i].button(f"Ver box {b}", key=f"ir_box_{b}", use_container_width=True,
+                              icon=":material/visibility:", help="Box automático da simulação: só leitura"):
+                ir_para_box(b)
+        elif t is None:
+            if cols[i].button(f"Chamar p/ box {b}", key=f"ir_box_{b}", use_container_width=True,
+                              type="primary" if ordem else "secondary", disabled=not ordem,
+                              icon=":material/campaign:",
+                              help="Chama o primeiro da fila para este box e abre a ficha dele"):
+                try:
+                    fila.chamar_proximo(b, con)
+                except fila.FilaErro as ex:
+                    st.session_state.box_erro = str(ex)
+                ir_para_box(b)
+        elif cols[i].button(f"Abrir box {b}", key=f"ir_box_{b}", use_container_width=True,
+                            icon=":material/desktop_windows:", help="Ficha do paciente que está neste box"):
             ir_para_box(b)
 
     ui.titulo_cartao("fila", "Ordem de chamada",
@@ -206,7 +233,7 @@ with st.container(key="card_fila_chegada"):
         c2.write("")
         c2.button("Classificar e pôr na fila", type="primary", icon=":material/playlist_add:",
                   on_click=_digitado_para_fila, use_container_width=True, key="fila_txt_btn")
-        st.caption("Para falar (voz) ou usar as perguntas rápidas, use a página Triagem e clique em "
+        st.caption("Para falar (voz) ou usar as perguntas rápidas, use a página Triagem avulsa e clique em "
                    "**Pôr na fila** depois de classificar.")
 
 
@@ -219,7 +246,8 @@ with st.container(key="card_fila_sim"):
         fonte = "anamneses da pasta" if c.get("fonte") == "pdfs" else "casos fictícios de exemplo"
         st.markdown(f"**Simulação ligada** com {c.get('total', 0)} {fonte}. Chega um paciente a cada "
                     f"{c.get('intervalo_seg')} s; 1 minuto real = {c.get('fator'):g} minutos da fila; "
-                    f"boxes automáticos: {', '.join(map(str, fila.boxes_automaticos(con))) or 'nenhum'}.")
+                    f"boxes automáticos: {', '.join(map(str, fila.boxes_automaticos(con))) or 'nenhum'}. "
+                    f"Apresente pelo **box {fila.box_apresentacao()}**.")
         if st.button("Parar e apagar a simulação", icon=":material/stop_circle:", key="sim_parar"):
             fila.limpar_simulacao(con)
             st.rerun()
@@ -237,9 +265,10 @@ with st.container(key="card_fila_sim"):
         fator = c2.slider("Velocidade do relógio (x)", 1, 30, 10, key="sim_fator",
                           help="10 = cada minuto real vale 10 minutos na fila. Assim dá para ver um Laranja "
                                "estourar os 10 minutos durante a apresentação.")
-        n_auto = c3.slider("Boxes automáticos", 0, fila.N_BOXES - 1, 4, key="sim_auto",
+        n_auto = c3.slider("Boxes automáticos", 0, fila.N_BOXES - 2, fila.N_BOXES - 2, key="sim_auto",
                            help="Os boxes do fim atendem sozinhos (15 a 35 min da fila por paciente). "
-                                "O box 1 fica sempre com você.")
+                                f"O box {fila.box_apresentacao()} fica sempre com você; o box {fila.BOX_EMERGENCIA} "
+                                f"(emergência) abre sozinho quando chega um Vermelho e os outros estão ocupados.")
         if st.button("Iniciar simulação", type="primary", icon=":material/play_arrow:", key="sim_iniciar"):
             with st.spinner("Lendo e classificando as anamneses..."):
                 r = fila.iniciar_simulacao(triador, intervalo_seg=intervalo, fator=fator, boxes_auto=n_auto)
