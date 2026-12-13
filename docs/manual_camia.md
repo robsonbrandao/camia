@@ -11,7 +11,7 @@ seção final "Sobre a mascote de ajuda". As figuras ficam de fora (só no doc).
 
 ## Antes de começar
 
-A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e sete casos práticos do começo ao fim. Ele vale para a **Interface 3.9** (o número aparece no pé da barra lateral).
+A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e sete casos práticos do começo ao fim. Ele vale para a **Interface 4.0** (o número aparece no pé da barra lateral).
 
 **Para quem é cada parte**
 
@@ -28,6 +28,8 @@ A CamIA sugere a cor de urgência de um paciente de odontologia a partir do rela
 3. **O que está marcado como PROPOSTA ainda não foi validado pela professora responsável.** Isso inclui: as regras de sinais de alerta, os próximos passos por cor, os três destinos (urgência odontológica, avaliação médica, agendamento eletivo), a lista de hipóteses diagnósticas e as regras das perguntas rápidas de dor. Na tela elas aparecem com o selo "proposta: a validar pela professora responsável". Os tempos máximos de espera por cor já foram confirmados: Vermelho imediato, Laranja 10 min, Amarelo 60 min, Verde 120 min e Azul 240 min.
 
 **Sobre os prints.** Foram tirados num computador de teste com a base de exemplo (15 casos fictícios) e sem a IA local e sem a voz ligadas. Por isso aparecem os avisos "Base de exemplo", "IA local desligada" e "Voz indisponível". No Mac da equipe, com a planilha dos 50 casos e o Ollama aberto, esses avisos não aparecem.
+
+**Interface 4.0.** Só **3 lugares** no computador: a pasta de **anamneses** (o PDF que cai lá entra na fila sozinho), a pasta de **treino** (ao encerrar cada paciente, vai para lá tudo o que foi feito) e o **banco**. No box, o estagiário escolhe o nome na lista da equipe e **decide a cor**; depois a professora faz o **checkout** na Administração, e só caso com checkout treina a CamIA. A Administração avisa quando há casos novos para **retreinar**, mostra quem entra e quem fica de fora do próximo treino e por quê, o desempenho de cada estagiário e tem o botão **Zerar**. A mascote passou a responder **números do sistema** (quantos atendimentos, box mais usado, cores, tempo médio), contando no banco na hora. Na página Atendimento, os **medicamentos** são escolhidos numa lista. Veja "Os 3 lugares da CamIA", "Checkout da professora" e "Sobre a mascote de ajuda".
 
 **Interface 3.9.** O caminho do paciente é **Fila → Box → Atendimento**. A Fila é a tela inicial: a CamIA classifica cada paciente que chega e ordena a fila. Quando o paciente é chamado, o **Box** mostra a mesma ficha da Triagem (cor, o que pesou, casos parecidos, hipóteses, destino e próximos passos); o atendente confere a cor e só então abre o atendimento. O **box 1 é de emergência**: fica fechado e só abre para um Vermelho quando os boxes 2 a 5 estão ocupados. A Triagem virou **Triagem avulsa**, para casos fora da fila. Veja "Fila e boxes".
 
@@ -59,7 +61,7 @@ CAMIA_LLM_MODEL=qwen3.5:27b streamlit run app.py --server.port 8501
 **Etapa 3. Abrir no navegador**
 
 1. O navegador costuma abrir sozinho. Se não abrir, digite `http://localhost:8501` na barra de endereço do Chrome ou do Safari.
-2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 3.9**. Se estiver outro número, veja "Problemas comuns".
+2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 4.0**. Se estiver outro número, veja "Problemas comuns".
 
 **Para fechar.** Volte ao Terminal e aperte **Control+C**. Depois feche o navegador. O Ollama pode continuar aberto.
 
@@ -86,7 +88,7 @@ A barra lateral, à esquerda, tem dois grupos. **Atendimento do paciente**: 1 ·
 | Triagem avulsa | Aluno, estagiário, professor | Classificar um paciente fora da fila (relato, cor, destino, hipóteses, Ficha do caso); dá para mandá-lo para a fila | Só para confirmar como professor |
 | Paciente simulado | Aluno | Treinar a anamnese com pacientes fictícios, escolher a cor e ver o que faltou perguntar | Não |
 | Painel do gestor | Coordenação | Quantos pacientes por cor e destino, e se a espera ficou dentro do tempo máximo | Não |
-| Administração | Professor e quem cuida do treino | Importar PDFs, dar a cor do professor, treinar, voltar versão, avaliar, ajustes, pastas locais | Sim |
+| Administração | Professor e quem cuida do treino | Checkout da professora, treinar, voltar versão, avaliar, desempenho dos estagiários, pastas, zerar | Sim |
 
 **As cinco cores e o tempo máximo de espera**
 
@@ -195,13 +197,43 @@ A página **Atendimento** registra o que aconteceu depois da triagem. Ela fica s
 
 ### Como a CamIA aprende
 
-A CamIA só aprende com um caso quando três coisas acontecem, nesta ordem:
+No atendimento, **o estagiário decide** a cor no box, com a IA ajudando; na dúvida, chama a professora. Para o **treino**, há um filtro, porque a IA aprende o que recebe. Um caso só entra no treino quando estas coisas acontecem, nesta ordem:
 
-1. **O professor/supervisor deu a cor.** A cor do estagiário fica registrada, mas não serve de gabarito.
-2. **Passou a carência**: 30 dias entre o atendimento e o treino (dá para mudar em Ajustes).
-3. **Alguém clicou em retreinar.** Cada retreino cria uma **versão** nova do modelo, e dá para voltar a qualquer versão anterior.
+1. **O paciente foi encerrado no box.** Tudo o que foi feito (triagem da IA, a decisão do estagiário com o motivo, o atendimento com os medicamentos) vai para a **pasta de treino**.
+2. **A professora fez o checkout** na Administração, aba **2 · Checkout da professora**: **Aprovar** (a cor do estagiário vira gabarito) ou **Corrigir cor**. A cor do estagiário sozinha não treina.
+3. **Passou a carência**: dias entre o atendimento e o treino (padrão 30, muda em Ajustes).
+4. **Alguém clicou em retreinar.** Cada retreino cria uma **versão** nova do modelo, com prévia antes × depois, e dá para voltar a qualquer versão anterior.
 
-Os 50 casos da planilha da professora já entram como **versão 1**. Cerca de 20% dos casos novos vão sozinhos para um **conjunto de teste** que nunca treina: é com ele que cada retreino mostra se a CamIA melhorou ou piorou. Um caso passa por estes estados: aguardando cor do professor, em carência, pronto para treino, no modelo ativo. Fora do fluxo ficam: teste, possível repetição e descartado.
+Os 50 casos da planilha da professora são a **versão 1**, o marco zero. Cerca de 20% dos casos novos vão sozinhos para um **conjunto de teste** que nunca treina: é com ele que cada retreino mostra se a CamIA melhorou ou piorou. Fora do treino ficam também: possível repetição e descartado. A aba **3 · Treinar** mostra, caso a caso, quem entra no próximo treino e quem fica de fora e por quê.
+
+Os números (quantos atendimentos, box mais usado, tempo médio) **não precisam de treino**: a mascote conta no banco na hora em que você pergunta.
+
+### Checkout da professora
+
+1. Entre em **Administração** > **2 · Checkout da professora**.
+2. A tabela mostra os casos encerrados no box: senha, estagiário, a cor da IA, a cor que o estagiário decidiu, o motivo da mudança e a queixa.
+3. Marque os que estão certos (ou **Marcar todos**) e clique em **Aprovar**. Vários de uma vez.
+4. Para mudar a cor de um caso, use **Corrigir a cor de um caso**: escolha o caso, a cor e clique em **Gravar**. **Descartar** tira o caso do treino.
+5. Embaixo, **Onde a cor diverge da professora** mostra quanto os estagiários e a IA batem com a professora e as trocas mais comuns. Bom para o ensino.
+
+No topo da Administração aparece o aviso **Retreinar** quando há atendimentos novos desde o último treino, com quantos esperam o checkout e quantos já podem entrar.
+
+### Equipe e desempenho dos estagiários (aba 10 · Equipe)
+
+1. Em **Administração** > **10 · Equipe**, cadastre cada pessoa: **Nome completo**, **Papel** (estagiário ou professor) e **Cadastrar**. **Tirar da lista** tira o nome do box, mas o histórico fica.
+2. No box, quem pega o paciente **escolhe o nome nessa lista** (não digita). Assim os relatórios não têm o mesmo nome escrito de jeitos diferentes. O nome fica lembrado naquele box.
+
+Na mesma aba, embaixo, a CamIA mostra, por estagiário: pacientes atendidos, quantos tiveram checkout, **concordância** com a professora, **subtriagem** (deu cor menos grave que a professora), quantas vezes reclassificou e o tempo médio de atendimento, mais um gráfico da evolução mês a mês. Os nomes ficam só neste computador e a mascote não responde números por estagiário.
+
+### Recomeçar do zero (aba 11 · Zerar)
+
+Para terminar a fase de testes e começar de novo. Volta a CamIA à **versão 1 (os 50 casos da professora)** e apaga a fila, os atendimentos, os consolidados, os casos novos e as versões depois da 1.
+
+1. Leia a lista do que será apagado e do que fica.
+2. Digite a senha da Administração e escreva **ZERAR**.
+3. Clique em **Zerar e voltar à versão 1**.
+
+Antes de apagar, a CamIA faz **backup** do banco e guarda os arquivos da pasta de treino em `backups/`, dentro da pasta do banco. Os 50 casos, a equipe, a senha, os ajustes e os PDFs da pasta de anamneses não são tocados.
 
 ### Entrar na Administração
 
@@ -210,21 +242,24 @@ Os 50 casos da planilha da professora já entram como **versão 1**. Cerca de 20
 3. Nos outros acessos, digite a senha e clique em **Entrar**. Para sair, use **Sair da Administração** na barra lateral.
 4. **Esqueceu a senha?** No Terminal, dentro da pasta camia e com o `.venv` ativo, rode `python casos.py nova-senha`.
 
-No topo aparecem seis números: no modelo ativo, prontos para treino, em carência, sem cor do professor, teste e possível repetição.
+No topo aparecem o aviso **Retreinar** (quando há casos novos) e seis números: no modelo ativo, prontos para treino, em carência, sem checkout, teste e possível repetição.
 
 ### As abas
 
 | Aba | O que faz | Quando usar |
 | --- | --- | --- |
 | Painel | Evolução do acerto, da subtriagem e da sobretriagem a cada versão | Depois de cada avaliação |
-| 1 · Importar PDFs | Mostra a pasta de entrada e o botão **Importar PDFs da pasta**. Diz quantos eram novos, repetidos, possíveis repetições ou ilegíveis | Quando chegar um lote de fichas |
-| 2 · Cor do professor | Lista os casos sem cor do professor. O professor escolhe a cor e clica em **Gravar**, ou **Descartar** se a ficha não serve. A sugestão da CamIA não aparece, de propósito | Toda semana |
-| 3 · Treinar | **1. Ver prévia do treino** (acerto e subtriagem antes e depois, sem gravar) e **2. Confirmar** | Quando houver casos prontos |
+| 1 · Importar antigas | Só para anamneses antigas que não passaram pela fila: escolha os PDFs e clique em **Registrar na base de casos**. Depois a professora dá a cor na aba 2 | Raramente |
+| 2 · Checkout da professora | Casos encerrados no box: **Aprovar** (em lote) ou **Corrigir cor**. Mostra onde estagiários e IA divergem da professora | Toda semana |
+| 3 · Treinar | As regras do treino, quem entra e quem fica de fora e por quê, **1. Ver prévia do treino** (acerto e subtriagem antes e depois, sem gravar) e **2. Confirmar** | Quando aparecer o aviso Retreinar |
 | 4 · Versões | Histórico das versões. **Usar esta versão** volta atrás (ou para frente) | Se a versão nova piorou |
 | 5 · Avaliar | Teste "deixa um de fora", com ou sem LLM, e o **relatório de viés** por faixa etária, sexo e comorbidade | Antes de apresentar e depois de retreinar |
 | 6 · Casos | Todos os casos por estado. Descartar um caso ou liberar uma "possível repetição" conferida | Para conferir casos |
-| 7 · Sistema | Bolinhas verdes ou vermelhas: Ollama, modelos baixados, voz, casos no modelo. Mostra onde ficam o banco e a pasta de entrada | Quando algo não funciona |
+| 7 · Sistema | Bolinhas verdes ou vermelhas: Ollama, modelos baixados, voz, casos no modelo. Mostra onde ficam o banco e as pastas | Quando algo não funciona |
 | 8 · Ajustes | Dias de carência, nome da professora responsável (aparece nos selos "a validar"), % de casos para teste, trocar a senha | Raramente |
+| 9 · Pastas | Os 3 lugares: anamneses, treino e banco | Uma vez, ao instalar |
+| 10 · Equipe | Cadastro da equipe (a lista de nomes do box) e o desempenho e a evolução de cada estagiário | Ao começar e todo mês |
+| 11 · Zerar | Volta à versão 1 (50 casos), com backup | Ao terminar os testes |
 
 **Como ler o relatório de viés.** O ponto é o acerto do grupo, a linha é o intervalo de 95% e o traço cinza é o acerto geral. Ponto claro = grupo com menos de 10 casos. Com só 50 casos, intervalos largos e sobrepostos querem dizer que não dá para afirmar diferença entre grupos: o relatório mostra onde olhar, não prova viés.
 
@@ -260,8 +295,8 @@ O **box 1** fica **fechado**, esperando uma emergência. Ele só abre quando che
 
 Na Fila, cartão **Chegada de pacientes**:
 
-- **Anamneses em PDF:** escolha um ou vários PDFs "Impressão de Anamnese" e clique em **Classificar e pôr na fila**.
-- **Pasta de chegadas:** solte os PDFs na pasta mostrada e clique em **Ler a pasta agora**. Os lidos vão para a subpasta `lidos/`.
+- **Pasta de anamneses:** solte os PDFs "Impressão de Anamnese" na pasta de anamneses (pelo Finder). Com a Fila aberta, a CamIA **lê sozinha a cada 10 segundos**, classifica e põe na fila. Os lidos vão para `lidos/`; repetidos ou ilegíveis vão para `com_problema/` e não entram duas vezes. **Ler a pasta agora** não espera os 10 segundos.
+- **Enviar PDFs:** escolha um ou vários PDFs e clique em **Classificar e pôr na fila**.
 - **Digitar o relato:** escreva e clique em **Classificar e pôr na fila**.
 - **Pela Triagem avulsa:** para usar a voz ou as perguntas rápidas, classifique lá e clique em **Pôr na fila**.
 
@@ -271,27 +306,33 @@ O mesmo PDF não entra duas vezes na fila.
 
 1. Na Fila, clique em **Chamar p/ box N** embaixo do cartão do seu box (ele fica azul quando há gente esperando). O primeiro da fila é chamado e a página do box abre sozinha. Também dá para abrir a página **2 · Box**, escolher o número no alto e clicar em **Chamar próximo**. Cada computador pode guardar o endereço do seu box nos favoritos, por exemplo `http://localhost:8501/box?box=3`. O paciente fica **travado** para o seu box: nenhum outro box consegue chamá-lo.
 2. O box mostra a **ficha do paciente**, igual à da Triagem: senha e cor no alto, o relato com o que pesou grifado, a classificação (confiança, por quê, o que mudaria a cor, destino), casos parecidos, hipóteses e próximos passos. Os três passos aparecem logo abaixo da senha.
-3. **Passo 1: conferir a cor.** Clique em **Confirmar** ou abra **Reclassificar**, escolha a nova cor e escreva o motivo (obrigatório, sem nome do paciente). A troca fica registrada e aparece no Painel do gestor. Na dúvida, **Pedir ajuda à professora**: o pedido aparece na Fila e a fila continua andando.
+3. **Passo 1: conferir a cor.** Em **Quem está atendendo**, escolha o seu nome na lista da equipe (cadastrada pela professora em Administração > 10 · Equipe). Ele fica lembrado neste box. Depois clique em **Confirmar** ou abra **Reclassificar**, escolha a nova cor e escreva o motivo (obrigatório, sem nome do paciente). A troca fica registrada e aparece no Painel do gestor. Na dúvida, **Pedir ajuda à professora**: o pedido aparece na Fila e a fila continua andando.
 4. **Passo 2: Abrir atendimento.** O botão só funciona depois do passo 1. Ele leva à página **3 · Atendimento** já com a cor, o relato, as hipóteses, o destino e a hora de chegada da fila. Se o paciente não veio, use **Não veio: devolver à fila** (volta no mesmo lugar) ou **Foi embora**.
 5. Preencha e salve o atendimento. No alto da página Atendimento, **Voltar ao box N** leva de volta.
 6. **Passo 3: encerrar.** No box, escolha **Finalizado**, **Encaminhado** ou **Desistiu** e clique em **Encerrar e liberar o box**.
 
-Ao abrir o atendimento, o caso vai para a base de casos com a cor do box, como **estagiário**. Ele só vira treino depois que a professora confirmar a cor na Administração.
+A decisão no box é do estagiário. Ao encerrar, tudo o que foi feito com o paciente (triagem da IA, a sua decisão com o motivo, o atendimento com os medicamentos) vai para a **pasta de treino**. O caso só treina a CamIA depois do **checkout da professora** na Administração.
 
 ### Modo simulação (para a apresentação)
 
 No fim da Fila, cartão **Modo simulação**. Os pacientes chegam sozinhos, um a cada poucos segundos, e o relógio anda mais rápido (10 vezes, por padrão: um Laranja estoura os 10 minutos em 1 minuto real). Os boxes 3 a 5 atendem sozinhos, o **box 2** fica com quem apresenta e o **box 1** abre sozinho se chegar um Vermelho com os outros ocupados. Nos boxes automáticos, **Ver box** mostra a ficha do paciente, só para leitura.
 
-1. Coloque as anamneses em PDF que quer usar na pasta **Anamneses da simulação** (Administração, aba 9 · Pastas, mostra e muda o caminho). Até 30, na ordem do nome do arquivo. Os PDFs não são movidos nem apagados.
+1. A simulação usa os PDFs da **pasta de anamneses** (primeiro os de `lidos/`, depois os soltos; até 30, na ordem do nome). Nada é movido nem apagado. Durante a simulação, a leitura automática da pasta fica pausada.
 2. Na Fila, ajuste o intervalo, a velocidade e quantos boxes são automáticos, e clique em **Iniciar simulação**.
 3. Clique em **Chamar p/ box 2**, confira a cor na frente da plateia (reclassifique um paciente, por exemplo) e abra o atendimento.
 4. Para terminar, **Parar e apagar a simulação**. A fila real fica guardada e volta.
 
 Sem PDFs na pasta, a simulação usa os 5 casos fictícios do modo demonstração. Nada da simulação vai para a base de casos.
 
-### Pastas locais (Administração, aba 9 · Pastas)
+### Os 3 lugares da CamIA (Administração, aba 9 · Pastas)
 
-Quem clonou o GitHub aponta ali as pastas do próprio computador: **Chegadas da fila**, **Anamneses da simulação** e **Entrada da base de casos**. Cole o caminho completo (no Finder: botão direito na pasta, segure Option, "Copiar ... como Nome do Caminho") e clique em **Salvar esta pasta**. A escolha fica no arquivo `camia_pastas.json`, que nunca vai para o GitHub.
+| Lugar | O que tem |
+| --- | --- |
+| **Anamneses de atendimento** | Solte aqui os PDFs dos pacientes que chegam: entram na fila sozinhos. Subpastas `lidos/` e `com_problema/` |
+| **Atendimentos consolidados para treino** | Um arquivo por paciente encerrado, com tudo o que foi feito. Depois de cada treino, os usados vão para `versao_N/` |
+| **Banco de dados dos atendimentos** | O arquivo `base_casos.sqlite` (fila, atendimentos, casos, versões). Backups em `backups/` |
+
+Para mudar um lugar, cole o caminho completo (no Finder: botão direito na pasta, segure Option, "Copiar ... como Nome do Caminho") e clique em **Salvar esta pasta**. Ao mudar o banco, a CamIA leva o banco atual junto. A escolha fica no arquivo `camia_pastas.json`, que nunca vai para o GitHub. A pasta de chegadas de versões antigas vira a pasta de anamneses sozinha; se alguma pasta antiga ainda tiver PDFs, a aba mostra um botão para trazê-los.
 
 ## Novidades da Interface 3.7
 
@@ -391,31 +432,29 @@ Há dois jeitos de o professor dar a cor: na hora, na Triagem, ou depois, na Adm
 5. Clica em **Registrar como Amarelo**. A mensagem diz: "Caso C00002 registrado como Amarelo pelo professor. Entra no treino no próximo retreino, depois de 30 dias do atendimento".
 6. A senha vale só para esse caso. No próximo, ela é pedida de novo.
 
-**B) Depois, na Administração** (para os casos que o estagiário confirmou)
+**B) Depois, na Administração: o checkout** (para os casos encerrados no box)
 
-1. Entre em **Administração** > **2 · Cor do professor**.
-2. Cada caso aparece com o relato desidentificado e a cor que o estagiário deu, mas **sem a sugestão da CamIA**, para não influenciar.
-3. Escolha a cor e clique em **Gravar**. Se a ficha estiver incompleta ou não servir, clique em **Descartar**.
+1. Entre em **Administração** > **2 · Checkout da professora**.
+2. Cada caso aparece com o estagiário, a cor da IA, a cor que o estagiário decidiu e o motivo.
+3. Marque os certos e clique em **Aprovar**. Para mudar, use **Corrigir a cor de um caso**, escolha a cor e clique em **Gravar**. Se a ficha não servir, **Descartar**.
 
-### Caso 5. Importar um lote de PDFs e retreinar
+### Caso 5. Checkout e retreino
 
-Para quem cuida do treino. Faça uma vez por semana ou quando chegar um lote de fichas.
+Para quem cuida do treino. Faça uma vez por semana ou quando aparecer o aviso **Retreinar** no topo da Administração.
 
-1. **Copiar os PDFs.** No Finder, copie as "Impressão de Anamnese" para a pasta `camia/dados_triagem/entrada/`. O caminho completo aparece na aba 1 da Administração.
-2. **Importar.** Em Administração > **1 · Importar PDFs**, clique em **Importar PDFs da pasta**. A tela mostra: novos, já estavam na base, possível repetição e com problema. O mesmo PDF salvo com outro nome ou reimpresso noutro dia é reconhecido e não entra de novo.
-3. **Conferir repetições.** Se houver "possível repetição", vá em **6 · Casos**, filtre por "Possível repetição", leia e clique em **Liberar** (não é repetido) ou **Descartar**.
-4. **Dar a cor.** A professora vai em **2 · Cor do professor** e grava a cor de cada caso.
-5. **Esperar a carência.** Os casos ficam "em carência" até completar 30 dias do atendimento. Os números no topo mostram quantos estão em cada estado.
-6. **Ver a prévia.** Em **3 · Treinar**, clique em **1. Ver prévia do treino**. Compare o acerto e a subtriagem do modelo atual com os da nova versão. **Subtriagem** (sugerir cor menos grave que a da professora) é o erro perigoso: ela não deve subir.
-7. **Confirmar.** Se melhorou (ou ficou igual), escreva uma descrição (ex.: "casos de dezembro") e clique em **2. Confirmar**. A Triagem passa a usar a versão nova na hora.
-8. **Se piorou:** em **4 · Versões**, escolha a versão anterior e clique em **Usar esta versão**. Nada é apagado.
-9. **Apagar os PDFs.** Os arquivos lidos vão para `entrada/lidos/` e têm dados do paciente. Apague-os quando não precisar mais; o banco não depende deles.
+1. **Checkout.** A professora vai em **2 · Checkout da professora**, aprova os casos certos (em lote) e corrige a cor dos outros.
+2. **Conferir repetições.** Se houver "possível repetição", vá em **6 · Casos**, filtre por "Possível repetição", leia e clique em **Liberar** (não é repetido) ou **Descartar**.
+3. **Esperar a carência.** Os casos ficam "em carência" até completar os dias do atendimento. A aba **3 · Treinar** mostra quem entra e quem fica de fora e por quê.
+4. **Ver a prévia.** Em **3 · Treinar**, clique em **1. Ver prévia do treino**. Compare o acerto e a subtriagem do modelo atual com os da nova versão. **Subtriagem** (sugerir cor menos grave que a da professora) é o erro perigoso: ela não deve subir.
+5. **Confirmar.** Se melhorou (ou ficou igual), escreva uma descrição (ex.: "casos de dezembro") e clique em **2. Confirmar**. A Fila e a Triagem passam a usar a versão nova na hora, e os arquivos usados vão para `versao_N/` na pasta de treino.
+6. **Se piorou:** em **4 · Versões**, escolha a versão anterior e clique em **Usar esta versão**. Nada é apagado.
+7. **Anamneses antigas** que não passaram pela fila: **1 · Importar antigas**, depois a professora dá a cor na aba 2.
 
 ### Caso 6. Preparar a demonstração do hackathon (20/12)
 
 Na véspera:
 
-- [ ] Atualizar o código (`git pull`) e conferir **Interface 3.9** no pé da barra lateral.
+- [ ] Atualizar o código (`git pull`) e conferir **Interface 4.0** no pé da barra lateral.
 - [ ] Abrir o Ollama e, em Administração > **7 · Sistema**, conferir as bolinhas verdes (Ollama, modelo qwen3.5:27b, bge-m3, voz).
 - [ ] Rodar `bash instalar_voz.sh` se a voz estiver vermelha, e testar o microfone uma vez.
 - [ ] Rodar Administração > **5 · Avaliar** e anotar os números para os slides.
@@ -461,17 +500,19 @@ CAMIA_LLM_MODEL=qwen3.5:27b python ingest.py
 
 ### Onde ficam os dados
 
-Tudo fica na pasta `camia/dados_triagem/`, que **não vai para o GitHub**.
+Nos 3 lugares da aba **9 · Pastas** (padrão: dentro de `camia/dados_triagem/`, que **não vai para o GitHub**).
 
 | Arquivo ou pasta | O que tem |
 | --- | --- |
-| `dados_triagem/base_casos.sqlite` | O banco da CamIA: casos (texto desidentificado, idade, sexo, cor, quem deu a cor), versões do modelo, avaliações, atendimentos, ajustes e a senha cifrada |
+| `base_casos.sqlite` (pasta do banco) | O banco da CamIA: fila, atendimentos, casos (texto desidentificado, idade, sexo, cor, quem deu a cor), versões do modelo, avaliações, ajustes e a senha cifrada |
+| `backups/` (pasta do banco) | Cópias feitas antes de zerar |
+| pasta de anamneses | PDFs esperando; `lidos/` e `com_problema/` |
+| pasta de treino | Um arquivo por paciente encerrado (sem nome nem documentos) |
 | `dados_triagem/casos.xlsx` | A planilha dos 50 casos da professora (versão 1) |
-| `dados_triagem/entrada/` | PDFs esperando importação; depois vão para `lidos/`, `repetidos/` ou `com_problema/` |
 
-**Atenção ao OneDrive.** A pasta camia está dentro do OneDrive, então `dados_triagem/` é copiada para a nuvem.
+**Atenção ao OneDrive.** Se as pastas estão dentro do OneDrive, elas são copiadas para a nuvem.
 
-- Os PDFs em `entrada/` têm **dados identificáveis** do paciente. Apague-os depois de importar.
+- Os PDFs das anamneses têm **dados identificáveis** do paciente. Apague os de `lidos/` quando não precisar mais (o banco não depende deles).
 - Use a CamIA em **um Mac só**. Abrir o mesmo `base_casos.sqlite` em dois computadores ao mesmo tempo pelo OneDrive pode estragar o banco.
 - **Cópia de segurança:** com a CamIA fechada, copie `base_casos.sqlite` para outra pasta e ponha a data no nome (ex.: `base_casos_2026-12-19.sqlite`).
 
@@ -480,7 +521,7 @@ Tudo fica na pasta `camia/dados_triagem/`, que **não vai para o GitHub**.
 | O que aparece | O que fazer |
 | --- | --- |
 | `Port 8501 is already in use` | Já há uma CamIA aberta. Ache a outra janela do Terminal e aperte Control+C. Se não achar, rode `lsof -ti :8501 \| xargs kill` e abra de novo |
-| O pé da barra lateral não diz Interface 3.9, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
+| O pé da barra lateral não diz Interface 4.0, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
 | A tela mudou mas parece "velha" ou quebrada | Aperte **Cmd+Shift+R** no navegador para limpar a página guardada |
 | "IA local desligada" no topo | Abra o app Ollama. Se continuar, veja Administração > 7 · Sistema; se faltar o modelo, rode `ollama pull qwen3.5:27b` e `ollama pull bge-m3` |
 | "Voz indisponível" | Com a CamIA fechada, na pasta camia, rode `bash instalar_voz.sh` e abra de novo |
@@ -505,6 +546,6 @@ Tudo fica na pasta `camia/dados_triagem/`, que **não vai para o GitHub**.
 
 ## Sobre a mascote de ajuda
 
-Eu sou a CamIA, a mascote do canto de baixo da tela, em todas as páginas. Clique em mim para abrir a conversa e clique de novo (ou fora) para fechar. Respondo só a dúvidas de **como usar o app**, com base neste manual, e mostro a seção de onde tirei a resposta. Não dou opinião clínica: para saber a cor de um paciente, use a Triagem e confirme com o supervisor.
+Eu sou a CamIA, a mascote do canto de baixo da tela, em todas as páginas. Clique em mim para abrir a conversa e clique de novo (ou fora) para fechar. Respondo a dúvidas de **como usar o app**, com base neste manual, e mostro a seção de onde tirei a resposta. Também respondo **números do sistema**, contando no banco na hora em que você pergunta: quantos atendimentos num período (hoje, esta semana, semana passada, em novembro, de 01/12 a 10/12...), qual box está sendo mais usado, a classificação dos casos por cor, tempo médio de atendimento e de espera, reclassificações, medicamentos e procedimentos mais registrados e a situação do treino. Embaixo da resposta aparece **De onde veio** e o que eu entendi da pergunta. Só dou números do conjunto, nunca sobre um paciente. Com a simulação ligada, conto os pacientes da simulação e aviso. Não dou opinião clínica: para saber a cor de um paciente, use a Triagem e confirme com o supervisor.
 
 Com o Ollama aberto, a IA local escreve a resposta usando só as seções do manual. Sem o Ollama, mostro o trecho do manual que mais combina com a pergunta.

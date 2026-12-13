@@ -14,12 +14,10 @@ Por que existe: a CamIA "aprende" com casos classificados pelo professor
   * cada retreino cria uma VERSÃO (lista de casos + data + métricas), e dá
     para voltar a uma versão anterior.
 
-Onde fica (tudo fora do git, em dados_triagem/):
-  base_casos.sqlite       banco com casos, versões e quais casos cada versão usou
-  entrada/                solte aqui os PDFs de anamnese ainda não usados
-  entrada/lidos/          PDFs já registrados (apague quando quiser)
-  entrada/repetidos/      PDFs que já estavam na base (não entram de novo)
-  entrada/com_problema/   PDFs que não consegui ler
+Onde fica (tudo fora do git): o banco base_casos.sqlite fica na pasta
+"Banco de dados" (Administração > Pastas; padrão dados_triagem/). Os casos
+chegam pela fila (pasta de anamneses -> box -> encerrar) ou, para anamneses
+antigas que não passaram pela fila, pelo botão da Administração > Importar.
 
 Privacidade: o banco guarda só o texto desidentificado (sem nome, documentos,
 prontuário; datas do texto viram [data]), idade, sexo, itens Sim/Não e a data
@@ -44,7 +42,8 @@ from pathlib import Path
 import config
 import triagem
 
-DB = Path(config._env("CAMIA_BASE_CASOS", str(triagem.DADOS_DIR / "base_casos.sqlite")))
+_DB_PADRAO = triagem.DADOS_DIR / "base_casos.sqlite"
+DB = Path(config._env("CAMIA_BASE_CASOS", str(_DB_PADRAO)))
 ENTRADA = Path(config._env("CAMIA_ENTRADA_DIR", str(triagem.DADOS_DIR / "entrada")))
 CARENCIA_DIAS = int(config._env("CAMIA_CARENCIA_DIAS", "30"))
 FRACAO_TESTE = float(config._env("CAMIA_FRACAO_TESTE", "0.2"))
@@ -168,8 +167,59 @@ def _hq(queixa: str, idade, sexo: str) -> str:
 _iniciado: set[str] = set()
 
 
+def arquivo_banco() -> Path:
+    """Arquivo do banco: CAMIA_BASE_CASOS (ou DB trocado nos testes) vale; senão,
+    a pasta "Banco de dados" escolhida na Administração."""
+    if DB != _DB_PADRAO:
+        return DB
+    import pastas
+    return pastas.obter("banco") / DB.name
+
+
+def copiar_banco(con: sqlite3.Connection, destino: Path):
+    """Cópia consistente do banco aberto (API de backup do SQLite)."""
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    alvo = sqlite3.connect(destino)
+    try:
+        con.backup(alvo)
+    finally:
+        alvo.close()
+
+
+def fazer_backup(con: sqlite3.Connection, motivo: str = "backup") -> Path:
+    """Cópia do banco em <pasta do banco>/backups/base_casos_<motivo>_<data-hora>.sqlite"""
+    carimbo = dt.datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    destino = arquivo_banco().parent / "backups" / f"base_casos_{motivo}_{carimbo}.sqlite"
+    copiar_banco(con, destino)
+    _evento(con, "backup", str(destino))
+    con.commit()
+    return destino
+
+
+def levar_banco_para(pasta: Path) -> str:
+    """Troca a pasta do banco. Se a nova pasta não tem banco, copia o atual para
+    lá (o antigo fica onde estava, como cópia de segurança). Se já tem, passa a
+    usar o que está lá. Devolve a frase para a tela."""
+    import pastas
+    novo = Path(pasta) / DB.name
+    atual = arquivo_banco()
+    if novo.exists():
+        msg = f"A pasta já tinha um banco da CamIA ({novo}); a CamIA passa a usar esse."
+    elif atual.exists():
+        con = sqlite3.connect(atual)
+        try:
+            copiar_banco(con, novo)
+        finally:
+            con.close()
+        msg = f"Banco copiado para {novo}. O arquivo antigo ficou em {atual} como cópia de segurança."
+    else:
+        msg = f"O banco será criado em {novo}."
+    pastas.definir("banco", str(pasta))
+    return msg
+
+
 def conectar(caminho: Path | None = None) -> sqlite3.Connection:
-    caminho = Path(caminho or DB)
+    caminho = Path(caminho or arquivo_banco())
     caminho.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(caminho)
     con.row_factory = sqlite3.Row
@@ -330,40 +380,68 @@ class ResultadoEntrada:
     problemas: list[str]
 
 
-def ler_entrada(con=None, pasta: Path | None = None) -> ResultadoEntrada:
-    """Registra os PDFs da pasta de entrada (um caso por PDF) e move cada um
-    para lidos/, repetidos/ ou com_problema/."""
+def _registrar_bruto(con, bruto: str, res: ResultadoEntrada, nome: str) -> str:
+    """Um PDF já lido (texto) -> caso na base. Devolve 'novo' | 'suspeito' | 'repetido' | 'problema'."""
+    import anamnese_pdf
+    try:
+        conv = anamnese_pdf.converter(anamnese_pdf.ler_anamnese(bruto))
+        if not conv.queixa.strip():
+            raise ValueError("queixa principal não encontrada (é a 'Impressão de Anamnese'?)")
+    except Exception as e:
+        res.problemas.append(f"{nome}: {e}")
+        return "problema"
+    h = hash_documento(bruto)
+    existe = con.execute("SELECT codigo FROM casos WHERE hash_conteudo=?", (h,)).fetchone()
+    if existe:
+        res.repetidos.append(f"{nome} = caso {existe['codigo']}")
+        return "repetido"
+    sus = _suspeita(con, conv.queixa, conv.detalhes, conv.itens, conv.idade, conv.sexo)
+    rid = _inserir(con, origem="pdf", hash_conteudo=h, queixa=conv.queixa, detalhes=conv.detalhes,
+                   itens=conv.itens, idade=conv.idade, sexo=conv.sexo,
+                   data_atendimento=data_realizacao(bruto) or hoje(),
+                   situacao="suspeito" if sus else "ok",
+                   nota=f"parece repetir o caso {sus}" if sus else "")
+    cod = con.execute("SELECT codigo FROM casos WHERE id=?", (rid,)).fetchone()[0]
+    (res.suspeitos if sus else res.novos).append(cod + (f" (parece {sus})" if sus else ""))
+    return "suspeito" if sus else "novo"
+
+
+def registrar_pdfs(arquivos: list[tuple[str, bytes]], con=None) -> ResultadoEntrada:
+    """Anamneses antigas (que não passaram pela fila) -> base de casos, lidas só
+    em memória. Cada uma espera a cor do professor para treinar."""
     import anamnese_pdf
     con = con or conectar()
-    import pastas
-    pasta = Path(pasta or pastas.obter("entrada"))
+    res = ResultadoEntrada([], [], [], [])
+    for nome, dados in arquivos:
+        try:
+            bruto = anamnese_pdf.texto_do_pdf(dados)
+        except Exception as e:
+            res.problemas.append(f"{nome}: {e}")
+            continue
+        _registrar_bruto(con, bruto, res, nome)
+    if res.novos or res.suspeitos:
+        _evento(con, "importar_pdfs", f"{len(res.novos)} novos, {len(res.suspeitos)} suspeitos")
+    con.commit()
+    return res
+
+
+def ler_entrada(con=None, pasta: Path | None = None) -> ResultadoEntrada:
+    """(Terminal: python casos.py ler) Registra os PDFs de uma pasta (um caso
+    por PDF) e move cada um para lidos/, repetidos/ ou com_problema/."""
+    import anamnese_pdf
+    con = con or conectar()
+    pasta = Path(pasta or ENTRADA)
     pasta.mkdir(parents=True, exist_ok=True)
     res = ResultadoEntrada([], [], [], [])
+    destino = {"novo": "lidos", "suspeito": "lidos", "repetido": "repetidos", "problema": "com_problema"}
     for pdf in sorted(p for p in pasta.iterdir() if p.is_file() and p.suffix.lower() == ".pdf"):
         try:
             bruto = anamnese_pdf.texto_do_pdf(pdf.read_bytes())
-            conv = anamnese_pdf.converter(anamnese_pdf.ler_anamnese(bruto))
-            if not conv.queixa.strip():
-                raise ValueError("queixa principal não encontrada (é a 'Impressão de Anamnese'?)")
         except Exception as e:
-            _mover(pdf, pasta / "com_problema")
             res.problemas.append(f"{pdf.name}: {e}")
+            _mover(pdf, pasta / "com_problema")
             continue
-        h = hash_documento(bruto)
-        existe = con.execute("SELECT codigo FROM casos WHERE hash_conteudo=?", (h,)).fetchone()
-        if existe:
-            _mover(pdf, pasta / "repetidos")
-            res.repetidos.append(f"{pdf.name} = caso {existe['codigo']}")
-            continue
-        sus = _suspeita(con, conv.queixa, conv.detalhes, conv.itens, conv.idade, conv.sexo)
-        rid = _inserir(con, origem="pdf", hash_conteudo=h, queixa=conv.queixa, detalhes=conv.detalhes,
-                       itens=conv.itens, idade=conv.idade, sexo=conv.sexo,
-                       data_atendimento=data_realizacao(bruto) or hoje(),
-                       situacao="suspeito" if sus else "ok",
-                       nota=f"parece repetir o caso {sus}" if sus else "")
-        cod = con.execute("SELECT codigo FROM casos WHERE id=?", (rid,)).fetchone()[0]
-        (res.suspeitos if sus else res.novos).append(cod + (f" (parece {sus})" if sus else ""))
-        _mover(pdf, pasta / "lidos")
+        _mover(pdf, pasta / destino[_registrar_bruto(con, bruto, res, pdf.name)])
     if res.novos or res.suspeitos:
         _evento(con, "ler_entrada", f"{len(res.novos)} novos, {len(res.suspeitos)} suspeitos")
     con.commit()
@@ -460,11 +538,11 @@ def status(row, ativos: set[int], dia: dt.date | None = None, carencia: int | No
         return "suspeito", "Possível repetição: conferir"
     tem_gab = row["cor"] and row["rotulo_papel"] in PAPEIS_GABARITO
     if row["conjunto"] == "teste":
-        return ("teste", "Teste (nunca treina)") if tem_gab else ("sem_rotulo", "Aguardando cor do professor (teste)")
+        return ("teste", "Teste (nunca treina)") if tem_gab else ("sem_rotulo", "Aguardando checkout da professora (teste)")
     if row["id"] in ativos:
         return "treinado", "Usado no modelo ativo"
     if not tem_gab:
-        return "sem_rotulo", "Aguardando cor do professor"
+        return "sem_rotulo", "Aguardando checkout da professora"
     libera = liberacao(row, carencia)
     if libera and libera > dia:
         return "carencia", f"Em carência até {libera.strftime('%d/%m/%Y')}"
@@ -598,6 +676,11 @@ def retreinar(con=None, descricao: str = "") -> dict:
         registrar_avaliacao(con, depois, tipo="teste_fixo", versao=v, entrada="ficha", origem="retreino",
                             nota="conjunto de teste fixo, sem LLM")
     con.commit()
+    try:        # arquivos da pasta de treino usados nesta versão -> treino/versao_N/
+        import consolidacao
+        consolidacao.arquivar_usados(con, v)
+    except Exception:
+        pass
     return {"criada": v, "antes": antes, "depois": depois, **p}
 
 

@@ -7,7 +7,8 @@ A jornada do paciente na CamIA é  Fila -> Box -> Atendimento.
   Paciente no box  -> a MESMA ficha da Triagem (cor, confiança, por quê, o que
                       mudaria a cor, destino, o que pesou no relato, casos
                       parecidos, hipóteses e próximos passos)
-     passo 1  conferir a cor: confirmar ou reclassificar (motivo obrigatório);
+     passo 1  dizer quem está atendendo (nome lembrado no box) e conferir a
+              cor: confirmar ou reclassificar (motivo obrigatório);
               pedir ajuda à professora a qualquer momento (a fila não para)
      passo 2  abrir o atendimento (só depois do passo 1)
      passo 3  encerrar e liberar o box
@@ -129,14 +130,53 @@ def ficha_completa(t: fila.Ticket, ag, so_leitura: bool = False):
 
 
 # ------------------------------------------------------------------ decisão e ações
+def nome_clinico(t: fila.Ticket) -> str:
+    """Quem pega o paciente escolhe o nome na lista da equipe (cadastrada na
+    Administração, para os relatórios não terem o mesmo nome escrito de jeitos
+    diferentes). O nome fica lembrado neste box."""
+    if t.simulacao:
+        return t.clinico or "simulação"
+    chave = f"clinico_box_{BOX}"
+    opcoes = fila.clinicos(con)
+    lembrado = st.session_state.get(chave, "")
+    if not t.clinico and lembrado in opcoes:
+        t = fila.definir_clinico(t.id, lembrado, con)
+    nome = t.clinico
+    if not opcoes and not nome:
+        ui.mini_aviso("pessoas", "Ainda não há equipe cadastrada. Peça à professora para cadastrar os nomes em "
+                                 "<b>Administração › 10 · Equipe</b>.")
+        return ""
+    if nome and nome not in opcoes:
+        opcoes.insert(0, nome)
+
+    def _mudou():
+        novo = st.session_state.get(f"clinico_sel_{t.id}") or ""
+        if novo:
+            try:
+                fila.definir_clinico(t.id, novo)
+                st.session_state[chave] = novo
+            except fila.FilaErro as ex:
+                erro(ex)
+
+    st.selectbox("Quem está atendendo", opcoes, index=opcoes.index(nome) if nome in opcoes else None,
+                 placeholder="Escolha o seu nome", key=f"clinico_sel_{t.id}", on_change=_mudou,
+                 help="A lista é a equipe cadastrada na Administração. Fica lembrado neste box. A professora "
+                      "acompanha a evolução de cada um. Os nomes ficam só neste computador.")
+    return nome
+
+
 def decisao(t: fila.Ticket):
     with st.container(key="card_box_decisao"):
         ui.titulo_cartao("decisao", "Sua decisão", "Passo 1: confirme a cor ou reclassifique com um motivo curto", "03")
+        quem = nome_clinico(t)
         if t.confirmado:
             st.success(f"Cor {triagem.ROTULO[t.cor]} conferida no box.")
         else:
             st.button(f"Confirmar {triagem.ROTULO[t.cor]}", type="primary", icon=":material/check:",
-                      use_container_width=True, on_click=acao, args=(fila.confirmar, t.id, BOX), key="box_confirmar")
+                      use_container_width=True, on_click=acao, args=(fila.confirmar, t.id, BOX), key="box_confirmar",
+                      disabled=not quem)
+            if not quem:
+                st.caption("Escolha o seu nome para conferir a cor.")
 
         def _reclassificar():
             try:
@@ -150,9 +190,10 @@ def decisao(t: fila.Ticket):
                      format_func=lambda c: triagem.ROTULO[c])
             st.text_input("Motivo (obrigatório, sem nome do paciente)", key=f"recl_mot_{t.id}",
                           placeholder="Ex.: ao exame, inchaço endurecido e trismo")
-            st.button("Reclassificar", icon=":material/swap_vert:", key="box_recl", on_click=_reclassificar)
-            st.caption("Fica registrado (IA disse X, box mudou para Y porque...) e vai para o Painel do gestor. Para "
-                       "treinar a CamIA, a professora confirma a cor na Administração.")
+            st.button("Reclassificar", icon=":material/swap_vert:", key="box_recl", on_click=_reclassificar,
+                      disabled=not quem)
+            st.caption("Fica registrado (IA disse X, box mudou para Y porque...). A decisão é sua; para entrar no "
+                       "treino da CamIA, a professora faz o checkout depois, na Administração.")
         if t.ajuda:
             ui.mini_aviso("ajuda", f"<b>Ajuda pedida</b> às {t.ajuda_em:%H:%M}. A professora vê o pedido na Fila.")
             st.button("A professora já veio", on_click=fila.ajuda_atendida, args=(t.id,), key="box_aj_ok")
@@ -209,9 +250,9 @@ def acoes(t: fila.Ticket):
                                 key=f"box_desfecho_{t.id}")
             st.button("Encerrar e liberar o box", icon=":material/logout:", use_container_width=True,
                       on_click=acao, args=(fila.encerrar, t.id, desfecho, BOX), key="box_encerrar")
-            if t.caso_codigo:
-                st.caption(f"Caso {t.caso_codigo} registrado na base com a cor do box (estagiário). Só treina depois "
-                           "que a professora confirmar a cor na Administração.")
+            st.caption("Ao encerrar, tudo o que foi feito (triagem da IA, sua decisão com o motivo, o atendimento "
+                       "com os medicamentos) vai para a pasta de treino. Entra no treino depois do checkout da "
+                       "professora.")
 
 
 # ------------------------------------------------------------------ tela

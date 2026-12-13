@@ -197,7 +197,12 @@ with esq:
                                                  min_value=1, max_value=at.MAX_QTD.get(por, 1),
                                                  key=f"{CHAVE}qtd_{s}", disabled=fechado or not por)
             st.text_input("Dentes (opcional)", key=CHAVE + "dentes", placeholder="Ex.: 36", disabled=fechado)
-        st.text_area("Prescrição e orientações (opcional)", key=CHAVE + "prescricao", height=80, disabled=fechado,
+        _meds = list(dict.fromkeys(at.MEDICAMENTOS + list(st.session_state.get(CHAVE + "medicamentos") or [])))
+        st.multiselect("Medicamentos (escolha na lista)", _meds, key=CHAVE + "medicamentos", disabled=fechado,
+                       accept_new_options=True, placeholder="Escolha um ou mais, ou digite outro nome",
+                       help="Só o nome. Escolher na lista deixa a CamIA contar depois (ex.: analgésico mais usado). "
+                            "Dose e posologia vão no campo de baixo.")
+        st.text_area("Posologia e orientações (opcional)", key=CHAVE + "prescricao", height=80, disabled=fechado,
                      placeholder="Ex.: dipirona 500 mg 6/6 h por 3 dias; bochecho morno")
 
 with dir_:

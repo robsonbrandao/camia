@@ -171,14 +171,27 @@ def test_pastas_escolhidas_na_administracao(tmp_path, monkeypatch):
     import pastas
     monkeypatch.setattr(pastas, "ARQUIVO", tmp_path / "camia_pastas.json")
     monkeypatch.setattr(triagem, "DADOS_DIR", tmp_path / "dados")
-    assert pastas.obter("fila_simulacao") == tmp_path / "dados" / "fila_simulacao"
+    assert set(pastas.PASTAS) == {"anamneses", "treino", "banco"}
+    assert pastas.obter("anamneses") == tmp_path / "dados" / "anamneses"
+    assert pastas.obter("banco") == tmp_path / "dados"
     alvo = tmp_path / "Minhas anamneses"
     with pytest.raises(ValueError):
-        pastas.definir("fila_simulacao", str(alvo))              # não existe e não pediu para criar
+        pastas.definir("anamneses", str(alvo))              # não existe e não pediu para criar
     with pytest.raises(ValueError):
-        pastas.definir("fila_simulacao", "pasta/relativa", criar=True)
-    pastas.definir("fila_simulacao", f'"{alvo}"', criar=True)    # aspas coladas do Finder
-    assert pastas.obter("fila_simulacao") == alvo and pastas.de_onde("fila_simulacao").startswith("escolhida")
+        pastas.definir("anamneses", "pasta/relativa", criar=True)
+    pastas.definir("anamneses", f'"{alvo}"', criar=True)    # aspas coladas do Finder
+    assert pastas.obter("anamneses") == alvo and pastas.de_onde("anamneses").startswith("escolhida")
     assert fila.fontes_simulacao()["pasta"] == alvo
-    pastas.voltar_ao_padrao("fila_simulacao")
-    assert pastas.obter("fila_simulacao") == tmp_path / "dados" / "fila_simulacao"
+    pastas.voltar_ao_padrao("anamneses")
+    assert pastas.obter("anamneses") == tmp_path / "dados" / "anamneses"
+
+
+def test_pasta_de_chegadas_antiga_vira_anamneses(tmp_path, monkeypatch):
+    import json
+    import pastas
+    monkeypatch.setattr(pastas, "ARQUIVO", tmp_path / "camia_pastas.json")
+    monkeypatch.setattr(triagem, "DADOS_DIR", tmp_path / "dados")
+    velha = tmp_path / "chegadas_do_robson"
+    velha.mkdir()
+    pastas.ARQUIVO.write_text(json.dumps({"chegadas": str(velha)}), encoding="utf-8")
+    assert pastas.obter("anamneses") == velha

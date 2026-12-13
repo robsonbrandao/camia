@@ -101,7 +101,8 @@ def _md_para_html(texto: str) -> str:
 
 
 def _bolhas(m: dict):
-    fonte = "".join(f'<span class="cm-aj-fonte">Manual: {ui.esc(f)}</span>' for f in m["fontes"])
+    rot = "De onde veio" if m.get("tipo") == "dados" else "Manual"
+    fonte = "".join(f'<span class="cm-aj-fonte">{rot}: {ui.esc(f)}</span>' for f in m["fontes"])
     ui.md(f'<div class="cm-aj-msg cm-aj-eu">{ui.esc(m["eu"])}</div>'
           f'<div class="cm-aj-msg cm-aj-ela">{_md_para_html(m["ela"])}{fonte}</div>')
 
@@ -122,12 +123,13 @@ def mostrar():
         with st.popover("Ajuda da CamIA: como usar o app"):
             with st.container(key="ajuda_corpo"):
                 ui.md(f'<div class="cm-aj-topo"><img src="{svg_uri()}" alt="">'
-                      '<div><b>Oi! Eu sou a CamIA.</b><span>Tiro dúvidas de <b>como usar o app</b>, '
-                      'pelo manual. Não dou opinião clínica.</span></div></div>')
+                      '<div><b>Oi! Eu sou a CamIA.</b><span>Tiro dúvidas de <b>como usar o app</b> e '
+                      'respondo <b>números do sistema</b> (atendimentos, boxes, cores, tempos), contando '
+                      'no banco na hora. Não dou opinião clínica.</span></div></div>')
                 conversa = st.session_state.ajuda_conversa
                 pend = st.session_state.pop("ajuda_pendente", None)
                 if pend:
-                    with st.spinner("Procurando no manual..."):
+                    with st.spinner("Procurando..."):
                         r = ajuda.responder(pend)
                     conversa.append({"eu": pend, "ela": r.texto, "fontes": r.fontes, "tipo": r.tipo})
                 if conversa:
@@ -141,10 +143,11 @@ def mostrar():
                         _bolhas(conversa[-1])
                 with st.container(key="ajuda_sugestoes", horizontal=True, gap="small"):
                     feitas = {m["eu"] for m in conversa}
-                    restantes = [(i, q) for i, q in enumerate(ajuda.QUEBRA_GELO) if q not in feitas]
+                    todas = ajuda.QUEBRA_GELO_DADOS[:2] + ajuda.QUEBRA_GELO + ajuda.QUEBRA_GELO_DADOS[2:]
+                    restantes = [(i, q) for i, q in enumerate(todas) if q not in feitas]
                     for i, q in restantes[:3 if conversa else None]:
                         st.button(q, key=f"ajuda_q{i}", on_click=_perguntar, args=(q,))
-                st.chat_input("Pergunte como usar o app", key="ajuda_input", on_submit=lambda: _perguntar(
+                st.chat_input("Pergunte como usar o app ou um número do sistema", key="ajuda_input", on_submit=lambda: _perguntar(
                     st.session_state.get("ajuda_input") or ""))
                 if conversa:
                     st.button("Limpar conversa", key="ajuda_limpar", type="tertiary", on_click=_limpar,
