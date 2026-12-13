@@ -919,6 +919,12 @@ CSS_FILA = """
 .cm-box.ocupado { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, #FFFFFF); }
 .cm-box.ocupado .n { background: var(--c); color: var(--t); }
 .cm-box.livre { border-style:dashed; border-color:#9FD3DD; }
+.cm-box.emerg { border-style:dashed; border-color:#B9C7CA; background:#F4F6F6; }
+.cm-box.emerg .s { color:var(--tinta-3); font-family:"Open Sans", sans-serif; font-size:1.15rem; }
+.cm-box.emerg.aberto { border:3px solid #ED1C24; background:#FDE8E9; animation: cm-pisca 1.2s ease-in-out infinite; }
+.cm-box.emerg.aberto .n { background:#ED1C24; color:#FFFFFF; }
+.cm-box.emerg.aberto .s { color:#B3121A; font-weight:800; }
+@keyframes cm-pisca { 50% { box-shadow: 0 0 0 6px rgba(237,28,36,.25); } }
 .cm-box.livre .s { color:#0B6F81; font-family:"Open Sans", sans-serif; font-size:1.15rem; }
 .cm-box .aj { margin:0 12px 10px; display:inline-block; font-size:.74rem; font-weight:700; background:var(--tinta); color:#fff;
   border-radius:999px; padding:2px 9px; }
@@ -983,8 +989,16 @@ def cartoes_boxes(itens: list[dict], alvo=None):
     for b in itens:
         auto = '<small>automático</small>' if b.get("auto") else ""
         if not b.get("senha"):
-            html_.append(f'<div class="cm-box livre"><div class="n">Box {b["box"]}{auto}</div>'
-                         f'<div class="s">Livre</div><div class="e">pode chamar o próximo</div></div>')
+            if b.get("reservado") and b.get("aberto"):
+                html_.append(f'<div class="cm-box emerg aberto"><div class="n">Box {b["box"]} · emergência{auto}</div>'
+                             f'<div class="s">ABERTO</div><div class="e">chamar o Vermelho agora</div></div>')
+            elif b.get("reservado"):
+                html_.append(f'<div class="cm-box emerg"><div class="n">Box {b["box"]} · emergência{auto}</div>'
+                             f'<div class="s">Fechado</div><div class="e">abre só para Vermelho com os outros '
+                             f'ocupados</div></div>')
+            else:
+                html_.append(f'<div class="cm-box livre"><div class="n">Box {b["box"]}{auto}</div>'
+                             f'<div class="s">Livre</div><div class="e">pode chamar o próximo</div></div>')
             continue
         n = _nivel_cor(b["cor"])
         aj = '<span class="aj">pediu ajuda</span>' if b.get("ajuda") else ""

@@ -73,6 +73,9 @@ def voz_faltando() -> list[dict]:
 
 
 ui.hero(AVATAR, llm_ok(), config.LLM_MODEL, len(triador.casos), voz_ok=not voz_faltando())
+ui.mini_aviso("fila", "<b>Triagem avulsa</b>, para casos fora da fila (ex.: um paciente que o clínico já tem na "
+              "mão, um teste, uma aula). No dia a dia, o caminho é <b>Fila → Box → Atendimento</b>: a ficha "
+              "com a classificação aparece no box. Daqui dá para mandar o paciente para a fila com <b>Pôr na fila</b>.")
 if exemplo:
     ui.mini_aviso("base", "<b>Base de exemplo:</b> usando casos fictícios. Coloque a planilha real de casos em "
                   "<code>dados_triagem/</code> (fica fora do git) e recarregue.")
