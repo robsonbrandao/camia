@@ -106,6 +106,8 @@ METRICAS = [("acuracia", "Acerto", "#0B6F81", []), ("ate_1_nivel", "Até 1 níve
 
 
 def config_avaliacao(h: dict) -> str:
+    if h["tipo"] == "novos":
+        return "Casos que nenhuma versão viu · sem LLM"
     if h["tipo"] == "teste_fixo":
         return "Conjunto de teste fixo (sem LLM)"
     motor = "LLM + embeddings" if h["llm"] and h["embeddings"] else (
@@ -116,6 +118,14 @@ def config_avaliacao(h: dict) -> str:
 with painel:
     import altair as alt
 
+    import curva_tela
+
+    with st.container(key="card_adm_curva"):
+        ui.titulo_cartao("medidor", "Curva de aprendizado",
+                         "O acerto da CamIA a cada versão da base: a versão 1 são os 50 casos da professora, "
+                         "e cada retreino com o checkout dela cria a próxima")
+        curva_tela.mostrar(con, "adm_curva")
+    st.markdown("**Todas as avaliações**")
     hist = bc.historico(con)
     st.write("Como a CamIA está se saindo a cada versão do modelo. **Acerto**: mesma cor da professora. "
              "**Subtriagem**: sugeriu cor *menos* grave (o erro perigoso, quanto menor melhor). "

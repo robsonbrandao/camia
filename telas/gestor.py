@@ -50,10 +50,22 @@ else:
 regs = pg.filtrar_periodo(regs, periodo or None)
 r = pg.resumo(regs)
 
+
+
+def cartao_curva():
+    import base_casos as bc
+    import curva_tela
+    with st.container(key="card_g_curva"):
+        ui.titulo_cartao("medidor", "A CamIA aprendendo",
+                         "Acerto da triagem a cada versão da base de casos (cada retreino usa o checkout da professora)")
+        curva_tela.mostrar(bc.conectar(), "gestor_curva")
+
+
 if not regs:
     st.info("Ainda não há atendimentos neste período. Eles aparecem aqui quando o clínico clica em "
             "**Abrir atendimento** na Triagem e salva o atendimento. Para ver o painel funcionando, escolha "
             "**Exemplo fictício** acima.")
+    cartao_curva()
     st.stop()
 
 k1, k2, k3, k4 = st.columns(4)
@@ -145,6 +157,10 @@ if _conc["n"]:
         a2.metric("Box manteve a cor da IA", pct(_conc["taxa"]))
         a3.metric("Box subiu a cor", _conc["subiu"], help="A IA deu uma cor menos grave (subtriagem da IA).")
         a4.metric("Box desceu a cor", _conc["desceu"], help="A IA deu uma cor mais grave (sobretriagem da IA).")
+        _aj = fila.pedidos_de_ajuda(incluir_simulacao=fonte == "Exemplo fictício" or incluir_demo)
+        if _aj["total"]:
+            st.caption(f"Pedidos de ajuda à professora: **{_aj['total']}**, dos quais **{_aj['pela_ia']}** "
+                       "vieram do aviso de confiança baixa da CamIA.")
         if _recl:
             st.dataframe(pd.DataFrame([{"Quando": r["quando"].replace("T", " ")[:16], "Senha": r["senha"],
                                         "Box": r["box"], "IA disse": (r["de"] or "").capitalize(),
@@ -152,6 +168,8 @@ if _conc["n"]:
                                        for r in _recl[:50]]), hide_index=True, use_container_width=True)
         st.caption("Esses motivos mostram onde a IA erra. Para virar treino, a professora confirma a cor do caso "
                    "na Administração (aba Cor do professor).")
+
+cartao_curva()
 
 ui.rodape("Tempos máximos: " + classificacao.CITACAO_CURTA_TEMPOS + ". Espera = início do atendimento menos a "
           "chegada (página Atendimento). Sem nome nem documento de paciente: só cor, destino e horários.")

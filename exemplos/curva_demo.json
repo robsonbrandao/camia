@@ -1,0 +1,11 @@
+{
+  "_aviso": "EXEMPLO FICTÍCIO para apresentar a ideia da curva de aprendizado. NÃO são medições. Só a versão 1 tem números reais (42% de acerto e 22% de subtriagem, só o relato, sem LLM). A tela mostra este exemplo apenas quando a pessoa liga a chave 'Exemplo fictício', sempre com o selo EXEMPLO.",
+  "medida": "Deixa um de fora, só o relato, sem LLM",
+  "pontos": [
+    {"versao": 1, "n_casos": 50,  "descricao": "50 casos da professora (real)", "acuracia": 0.42, "ate_1_nivel": 0.82, "subtriagem": 0.22, "sobretriagem": 0.36},
+    {"versao": 2, "n_casos": 78,  "descricao": "+28 casos com checkout (fictício)", "acuracia": 0.45, "ate_1_nivel": 0.84, "subtriagem": 0.20, "sobretriagem": 0.35},
+    {"versao": 3, "n_casos": 115, "descricao": "+37 casos com checkout (fictício)", "acuracia": 0.49, "ate_1_nivel": 0.86, "subtriagem": 0.18, "sobretriagem": 0.33},
+    {"versao": 4, "n_casos": 160, "descricao": "+45 casos com checkout (fictício)", "acuracia": 0.52, "ate_1_nivel": 0.88, "subtriagem": 0.16, "sobretriagem": 0.32},
+    {"versao": 5, "n_casos": 214, "descricao": "+54 casos com checkout (fictício)", "acuracia": 0.55, "ate_1_nivel": 0.89, "subtriagem": 0.14, "sobretriagem": 0.31}
+  ]
+}

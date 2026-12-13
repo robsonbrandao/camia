@@ -49,7 +49,7 @@ pagina = st.navigation({
                 url_path="administracao"),
     ],
 })
-st.sidebar.caption("CamIA · Interface 4.0")
+st.sidebar.caption("CamIA · Interface 4.1")
 # Mascote de ajuda (canto inferior direito): antes de pagina.run() porque
 # algumas páginas param no meio (st.stop) e ela precisa aparecer em todas.
 mascote.mostrar()

@@ -104,6 +104,13 @@ p, li {{ line-height: 1.6; }}
 .cm-atencao .rot {{ color:var(--tinta); }}
 .cm-neutro {{ background:#F1F3F3; border-color:#9AA8AC; color:var(--tinta-2); }}
 .cm-neutro .rot {{ color:var(--tinta-2); }}
+/* A CamIA está insegura: chama a professora (magenta da marca) */
+.cm-ajuda {{ background:#FDF0F5; border:1px solid #D6246E; border-left-width:4px; color:var(--tinta); }}
+.cm-ajuda .rot {{ color:#B81D5E; }}
+.cm-ajuda ul {{ margin:6px 0 0 18px; padding:0; }}
+.st-key-box_ajuda_destaque button {{ background:#D6246E !important; border-color:#D6246E !important;
+  color:#fff !important; }}
+.st-key-box_ajuda_destaque button:hover {{ background:#B81D5E !important; border-color:#B81D5E !important; }}
 
 /* Trilha dos 12 passos (coluna esquerda) */
 .cm-trilha {{ list-style:none; margin:0; padding:0; border-left:1px solid var(--linha); }}
@@ -336,6 +343,13 @@ def atencao(texto: str, rotulo: str = "Segurança clínica", alvo=None):
 
 def neutro(texto: str, rotulo: str = "Sem evidência na base", alvo=None):
     md(f'<div class="cm-aviso-box cm-neutro"><span class="rot">{esc(rotulo)}</span>{texto}</div>', alvo)
+
+
+def ia_pede_ajuda(texto: str, motivos: list[str] | None = None, alvo=None):
+    """Aviso da confiança baixa no box: a CamIA sugere chamar a professora."""
+    lista = "".join(f"<li>{esc(m)}</li>" for m in (motivos or [])[:3])
+    md(f'<div class="cm-aviso-box cm-ajuda"><span class="rot">A CamIA está insegura</span>{texto}'
+       f'{f"<ul>{lista}</ul>" if lista else ""}</div>', alvo)
 
 
 def trilha(passos: list[dict], atual: int, feitos: set, alvo=None):
