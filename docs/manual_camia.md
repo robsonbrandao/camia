@@ -248,7 +248,7 @@ O caminho do paciente é **Fila → Box → Atendimento**. A Fila é a tela inic
 
 ### O box 1 é de emergência
 
-O **box 1** fica **fechado**, esperando uma emergência. Ele só abre quando chega um paciente **Vermelho** e os boxes 2 a 5 estão todos ocupados. Nessa hora o cartão do box 1 fica vermelho e piscando, aparece o aviso "Box 1 de emergência ABERTO" e o botão **Chamar emergência**. Só o Vermelho abre o box 1. Se algum dos boxes 2 a 5 estiver livre, o Vermelho é chamado por ele (ele fura a fila).
+O **box 1** fica **fechado**, esperando uma emergência. Ele só abre quando chega um paciente **Vermelho** e os boxes 2 a 5 estão todos ocupados. Nessa hora o cartão do box 1 fica vermelho e piscando, aparece o aviso "Box 1 de emergência ABERTO" e o botão **Chamar agora**. Só o Vermelho abre o box 1. Se algum dos boxes 2 a 5 estiver livre, o Vermelho é chamado por ele (ele fura a fila).
 
 ### As travas automáticas
 

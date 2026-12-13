@@ -112,7 +112,7 @@ def painel():
     cols = st.columns(fila.N_BOXES)
     for i, (b, t) in enumerate(bx.items()):
         if b == fila.BOX_EMERGENCIA and t is None and b not in auto:
-            if cols[i].button(f"Chamar emergência" if aberto else f"Box {b} fechado", key=f"ir_box_{b}",
+            if cols[i].button("Chamar agora" if aberto else f"Box {b} fechado", key=f"ir_box_{b}",
                               use_container_width=True, type="primary" if aberto else "secondary",
                               disabled=not aberto, icon=":material/emergency:",
                               help="Reservado para emergência: só abre com Vermelho esperando e os outros boxes ocupados"):
