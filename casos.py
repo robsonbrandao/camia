@@ -35,9 +35,8 @@ def _pct(x):
 
 def cmd_situacao(a):
     r = bc.resumo()
-    print(f"Base: {bc.DB}")
-    import pastas
-    print(f"Pasta de entrada: {pastas.obter('entrada')}")
+    print(f"Base: {bc.arquivo_banco()}")
+    print(f"Pasta para 'python casos.py ler': {bc.ENTRADA}")
     print(f"Modelo ativo: versão {r['versao_ativa'] or '— (nenhuma)'} · carência: {r['carencia_dias']} dias\n")
     linhas = [("Usados no modelo ativo", "treinado"), ("Prontos para o próximo treino", "elegivel"),
               ("Em carência (atendidos há pouco)", "carencia"), ("Aguardando cor do professor", "sem_rotulo"),

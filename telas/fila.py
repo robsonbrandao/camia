@@ -2,8 +2,9 @@
 Página Fila (tela inicial): quem está esperando, em que ordem, e o que cada
 um dos 5 boxes está fazendo. Atualiza sozinha a cada poucos segundos.
 
-A IA classifica cada paciente assim que a anamnese entra (lote de PDFs, pasta
-de chegadas, digitado aqui ou pela página Triagem) e a fila se ordena sozinha:
+A IA classifica cada paciente assim que a anamnese entra (PDF solto na pasta
+de anamneses, lido sozinho a cada 10 s; lote de PDFs; digitado aqui ou pela
+página Triagem) e a fila se ordena sozinha:
 Vermelho fura a fila; os outros, pelo tempo que falta até estourar o tempo
 máximo da cor. O humano entra no box (página Box).
 """
@@ -56,6 +57,11 @@ def selos(t: fila.Ticket) -> list[tuple[str, bool]]:
 def painel():
     con = fila.conectar()
     fila.passo_simulacao(con)
+    if not fila.simulando(con):
+        # Leitura automática da pasta de anamneses (poucos PDFs por vez, para a tela não travar)
+        r = fila.ler_pasta_anamneses(triador, con=con, limite=1 if servicos.llm_ok() else 5)
+        if r["novos"] or r["repetidos"] or r["problemas"]:
+            st.session_state.fila_auto = r
     ag = fila.agora(con)
     sim = fila.simulando(con)
     ordem = fila.fila_ordenada(con, ag)
@@ -206,7 +212,7 @@ with st.container(key="card_fila_chegada"):
             st.info(f"Já estavam na fila (não entraram de novo): {', '.join(repetidos)}.")
         for p in problemas:
             st.warning(p)
-    t1, t2, t3 = st.tabs(["Anamneses em PDF", "Pasta de chegadas", "Digitar o relato"])
+    t2, t1, t3 = st.tabs(["Pasta de anamneses", "Enviar PDFs", "Digitar o relato"])
     with t1:
         st.file_uploader("Uma ou várias 'Impressão de Anamnese' (PDF)", type=["pdf"], accept_multiple_files=True,
                          key="fila_pdfs", help="Lidos só em memória. Nome, documentos e datas são descartados.")
@@ -215,16 +221,28 @@ with st.container(key="card_fila_chegada"):
         if servicos.llm_ok():
             st.caption("Com a IA local ligada, cada PDF leva alguns segundos para ser classificado.")
     with t2:
-        pasta = pastas.obter("chegadas")
-        n = len([p for p in pasta.glob("*") if p.suffix.lower() == ".pdf"]) if pasta.exists() else 0
-        st.markdown(f"Solte os PDFs em `{pasta}`. PDFs esperando: **{n}**. Para usar outra pasta do seu "
-                    "computador, vá em Administração > Pastas.")
-        if st.button("Ler a pasta agora", icon=":material/folder_open:", disabled=n == 0, key="fila_pasta_btn"):
+        pasta = pastas.obter("anamneses")
+        n = pastas.n_pdfs(pasta) or 0
+        st.markdown(f"Solte os PDFs em `{pasta}`. A CamIA **lê sozinha a cada 10 segundos**, classifica e põe "
+                    f"na fila. Esperando agora: **{n}**." + (" Durante a simulação a leitura automática fica "
+                                                            "pausada." if SIM else ""))
+        auto = st.session_state.get("fila_auto")
+        if auto:
+            partes = []
+            if auto["novos"]:
+                partes.append(f"na fila: {', '.join(auto['novos'])}")
+            if auto["repetidos"]:
+                partes.append(f"{len(auto['repetidos'])} repetido(s) (já estiveram na fila)")
+            if auto["problemas"]:
+                partes.append(f"{len(auto['problemas'])} ilegível(is)")
+            st.caption("Última leitura automática: " + "; ".join(partes) + ".")
+        if st.button("Ler a pasta agora", icon=":material/folder_open:", disabled=n == 0 or SIM, key="fila_pasta_btn"):
             with st.spinner("Classificando..."):
-                r = fila.ler_pasta_chegadas(triador)
+                r = fila.ler_pasta_anamneses(triador)
             st.session_state.fila_msg = (r["novos"], r["repetidos"], r["problemas"])
             st.rerun()
-        st.caption("Os PDFs lidos vão para a subpasta lidos/; os que já estavam na fila, para repetidos/.")
+        st.caption("Lidos vão para lidos/. Repetidos ou ilegíveis vão para com_problema/ e não entram duas vezes. "
+                   "Para usar outra pasta do seu computador: Administração > Pastas.")
     with t3:
         st.text_area("Relato do paciente", key="fila_relato", height=110,
                      placeholder="Ex.: Dor forte no dente de trás há 2 dias, não dormiu, rosto começou a inchar.")
@@ -254,12 +272,11 @@ with st.container(key="card_fila_sim"):
     else:
         f = fila.fontes_simulacao()
         if f["usa_pdfs"]:
-            st.markdown(f"Vai usar as **{len(f['pdfs'])} anamneses em PDF** de `{f['pasta']}` "
-                        "(até 30, na ordem do nome do arquivo).")
+            st.markdown(f"Vai usar as **{len(f['pdfs'])} anamneses em PDF** da pasta de anamneses "
+                        f"(`{f['pasta']}`, primeiro as de lidos/; até 30). Nada é movido e nada vai para a base.")
         else:
-            st.markdown(f"Nenhum PDF em `{f['pasta']}`. Coloque lá as anamneses que quer usar na demonstração "
-                        "(para escolher outra pasta, vá em Administração > Pastas). Sem elas, a simulação usa os 5 casos fictícios do modo "
-                        "demonstração.")
+            st.markdown(f"Nenhum PDF em `{f['pasta']}` (nem em lidos/). A simulação usa os PDFs da pasta de "
+                        "anamneses, sem mover nada; sem eles, usa os 5 casos fictícios do modo demonstração.")
         c1, c2, c3 = st.columns(3)
         intervalo = c1.slider("Chega um paciente a cada (segundos)", 3, 30, 8, key="sim_intervalo")
         fator = c2.slider("Velocidade do relógio (x)", 1, 30, 10, key="sim_fator",

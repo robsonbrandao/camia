@@ -16,6 +16,7 @@ import streamlit as st
 
 import base_casos as bc
 import config
+import consolidacao as cons
 import pastas
 import triagem
 import ui
@@ -26,7 +27,7 @@ ROT = triagem.ROTULO
 CORES = triagem.CORES
 con = bc.conectar()
 
-ui.titulo_pagina("engrenagem", "Administração", "Importar casos, cor do professor, treino, versões e avaliação")
+ui.titulo_pagina("engrenagem", "Administração", "Checkout da professora, treino, versões, avaliação, pastas e zerar")
 
 # ------------------------------------------------------------------ senha
 if not st.session_state.get("admin_ok"):
@@ -75,17 +76,26 @@ def texto_caso(d: dict) -> str:
                                  d["sexo"] or "", [k for k, v in d["itens"].items() if v])
 
 
+cons.conectar(con)
 r = bc.resumo(con)
+al = cons.alerta(con)
+if al["novos"]:
+    quando = (al["desde"] or "").replace("T", " às ")[:19]
+    ui.mini_aviso("pulso", f"<b>Retreinar:</b> {al['novos']} atendimento(s) novo(s) desde o último treino "
+                  f"(versão {al['ultima_versao'] or '—'}, {quando}). Esperando o checkout da professora: "
+                  f"<b>{al['sem_checkout']}</b>. Já podem entrar no treino: <b>{al['elegiveis']}</b>. "
+                  "Faça o checkout na aba <b>2</b> e treine na aba <b>3</b>.")
 cols = st.columns(6)
 for c, (rot, k) in zip(cols, [("No modelo ativo", "treinado"), ("Prontos p/ treino", "elegivel"),
-                              ("Em carência", "carencia"), ("Sem cor do professor", "sem_rotulo"),
+                              ("Em carência", "carencia"), ("Sem checkout", "sem_rotulo"),
                               ("Teste (nunca treina)", "teste"), ("Possível repetição", "suspeito")]):
     c.metric(rot, r[k])
 st.caption(f"Modelo ativo: **versão {r['versao_ativa'] or '—'}** · carência: **{r['carencia_dias']} dias** · "
            f"total de casos: {r['total']} · descartados: {r['descartado']}")
 
-abas = st.tabs(["Painel", "1 · Importar PDFs", "2 · Cor do professor", "3 · Treinar", "4 · Versões",
-                "5 · Avaliar", "6 · Casos", "7 · Sistema", "8 · Ajustes", "9 · Pastas"])
+abas = st.tabs(["Painel", "1 · Importar antigas", "2 · Checkout da professora", "3 · Treinar", "4 · Versões",
+                "5 · Avaliar", "6 · Casos", "7 · Sistema", "8 · Ajustes", "9 · Pastas", "10 · Equipe",
+                "11 · Zerar"])
 painel, abas = abas[0], abas[1:]
 
 # ------------------------------------------------------------ painel
@@ -189,43 +199,104 @@ with painel:
                 "Subtriagem": pct(h["subtriagem"]), "Sobretriagem": pct(h["sobretriagem"]),
                 "Origem": h["origem"]} for h in reversed(hist)]), hide_index=True, use_container_width=True)
 
-# ------------------------------------------------------------ 1 importar
+# ------------------------------------------------------------ 1 importar antigas
 with abas[0]:
-    ENTRADA = pastas.obter("entrada")
-    ENTRADA.mkdir(parents=True, exist_ok=True)
-    pdfs = sorted(p for p in ENTRADA.iterdir() if p.suffix.lower() == ".pdf")
-    st.write(f"Copie os PDFs de anamnese (Impressão de Anamnese) para a pasta abaixo, pelo Finder, e clique em "
-             f"**Importar**. Há **{len(pdfs)}** PDF(s) esperando.")
-    st.code(str(ENTRADA), language=None)
-    st.caption("Para usar outra pasta do seu computador, vá na aba 9 · Pastas.")
+    st.write("Os pacientes de agora chegam pela **pasta de anamneses** e passam pela fila: não precisa importar. "
+             "Use esta aba só para **anamneses antigas** que não passaram pela fila e que a professora quer "
+             "classificar para o treino. Os PDFs são lidos só em memória (nada é copiado).")
+    antigas = st.file_uploader("Anamneses antigas (Impressão de Anamnese, PDF)", type=["pdf"],
+                               accept_multiple_files=True, key="adm_import_pdfs")
     st.caption("O mesmo PDF com outro nome, ou reimpresso noutro dia, é reconhecido e não entra de novo.")
-    if st.button("Importar PDFs da pasta", type="primary", icon=":material/inbox:", disabled=not pdfs):
+    if st.button("Registrar na base de casos", type="primary", icon=":material/inbox:", disabled=not antigas):
         with st.spinner("Lendo os PDFs..."):
-            res = bc.ler_entrada(con)
-        st.session_state.ultimo_import = res
+            st.session_state.ultimo_import = bc.registrar_pdfs([(f.name, f.getvalue()) for f in antigas], con)
         st.rerun()
     res = st.session_state.get("ultimo_import")
     if res:
         st.success(f"Novos: {len(res.novos)} · já estavam na base: {len(res.repetidos)} · "
-                   f"possível repetição: {len(res.suspeitos)} · com problema: {len(res.problemas)}")
-        for titulo, lista in (("Já estavam na base (movidos para entrada/repetidos)", res.repetidos),
-                              ("Possível repetição: confira na aba Casos", res.suspeitos),
-                              ("Não consegui ler (movidos para entrada/com_problema)", res.problemas)):
-            if lista:
-                with st.expander(f"{titulo} ({len(lista)})"):
-                    st.write("\n".join(f"- {x}" for x in lista))
-    st.caption("Os PDFs importados vão para `entrada/lidos/`. Eles têm dados do paciente: apague-os quando "
-               "não precisar mais (o banco não depende deles).")
+                   f"possível repetição: {len(res.suspeitos)} · com problema: {len(res.problemas)}. Os novos "
+                   "esperam a cor da professora na aba 2.")
+        for titulo, lista_ in (("Já estavam na base", res.repetidos),
+                               ("Possível repetição: confira na aba Casos", res.suspeitos),
+                               ("Não consegui ler", res.problemas)):
+            if lista_:
+                with st.expander(f"{titulo} ({len(lista_)})"):
+                    st.write("\n".join(f"- {x}" for x in lista_))
 
 lista = bc.listar(con)
 
-# ------------------------------------------------------------ 2 cor do professor
+# ------------------------------------------------------------ 2 checkout da professora
 with abas[1]:
-    pend = [d for d in lista if d["status"] == "sem_rotulo"]
-    st.write("Só a cor dada aqui (ou marcada como Professor na tela de triagem) é usada para treinar. "
-             "A sugestão da CamIA não aparece, de propósito, para não influenciar.")
-    if not pend:
-        st.success("Nenhum caso aguardando a cor do professor.")
+    st.write("No atendimento, **o estagiário decide** a cor no box, com a IA ajudando. Aqui a professora faz o "
+             "**checkout**: aprova a cor do estagiário ou corrige. **Só caso com checkout entra no treino.** "
+             "É o filtro para a CamIA não aprender um erro sem ninguém ver.")
+    pend_ck = cons.lista_checkout(con)
+    ui.titulo_cartao("decisao", f"Casos encerrados no box esperando checkout ({len(pend_ck)})",
+                     "Marque os que estão certos e aprove de uma vez. Para mudar a cor, use o quadro abaixo.")
+    if not pend_ck:
+        st.success("Nenhum caso encerrado esperando checkout.")
+    else:
+        tab_ck = pd.DataFrame([{
+            "Aprovar": False, "Senha": d["senha"], "Encerrado": (d["quando"] or "")[:16].replace("T", " "),
+            "Estagiário": d.get("clinico") or "", "IA": ROT.get(d["cor_ia"], ""), "Estagiário decidiu": ROT.get(d["cor_box"], ""),
+            "Motivo da mudança": "; ".join(d["motivos"]), "Queixa": (d["queixa"] or "")[:90],
+            "_id": d["ticket_id"]} for d in pend_ck])
+        if st.button("Marcar todos", key="ck_todos"):
+            st.session_state.ck_marcar_todos = True
+        if st.session_state.pop("ck_marcar_todos", False):
+            tab_ck["Aprovar"] = True
+        ed = st.data_editor(tab_ck, hide_index=True, use_container_width=True, key=f"ck_editor_{len(pend_ck)}",
+                            column_config={"_id": None, "Aprovar": st.column_config.CheckboxColumn(width="small")},
+                            disabled=[c for c in tab_ck.columns if c != "Aprovar"])
+        marcados = [int(i) for i in ed.loc[ed["Aprovar"], "_id"]]
+        if st.button(f"Aprovar {len(marcados)} caso(s): a cor do estagiário vira gabarito", type="primary",
+                     icon=":material/done_all:", disabled=not marcados, key="ck_aprovar"):
+            n = cons.aprovar(marcados, con)
+            st.session_state.msg_ck = f"{n} caso(s) aprovados. Entram no treino depois da carência."
+            st.rerun()
+        with st.container(border=True):
+            st.markdown("**Corrigir a cor de um caso**")
+            op = {d["ticket_id"]: d for d in pend_ck}
+            tid = st.selectbox("Caso", list(op), key="ck_caso",
+                               format_func=lambda i: f"{op[i]['senha']} · estagiário: {ROT.get(op[i]['cor_box'], '')}"
+                                                     f" · {(op[i]['queixa'] or '')[:60]}")
+            d = op[tid]
+            st.text(triagem.texto_entrada(d["queixa"] or "", d["detalhes"] or "", d["idade"], "", d["sexo"] or "", []))
+            c1, c2, c3 = st.columns([3, 1, 1])
+            cor_ck = c1.radio("Cor da professora", CORES, format_func=ROT.get, horizontal=True, index=None,
+                              key=f"ck_cor_{tid}")
+            if c2.button("Gravar", type="primary", disabled=not cor_ck, key=f"ck_g_{tid}"):
+                cons.corrigir(tid, cor_ck, con=con)
+                st.session_state.msg_ck = f"{d['senha']}: cor da professora gravada ({ROT[cor_ck]})."
+                st.rerun()
+            if c3.button("Descartar", key=f"ck_d_{tid}", help="Não serve para treino (ficha incompleta etc.)"):
+                cons.descartar(tid, con)
+                st.rerun()
+    if st.session_state.get("msg_ck"):
+        st.success(st.session_state.pop("msg_ck"))
+
+    div = cons.divergencias(con)
+    if div["n"]:
+        st.subheader("Onde a cor diverge da professora", anchor=False)
+        c1, c2 = st.columns(2)
+        c1.metric("Estagiários iguais à professora", pct(div["estagiario"]["taxa"]),
+                  help=f"{div['estagiario']['iguais']} de {div['n']} casos com checkout")
+        c2.metric("IA igual à professora", pct(div["ia"]["taxa"]),
+                  help=f"{div['ia']['iguais']} de {div['n']} casos com checkout")
+        st.caption(f"Estagiário deu cor **menos grave** que a professora em {div['estagiario']['abaixo']} caso(s) "
+                   f"(o erro perigoso); a IA, em {div['ia']['abaixo']}.")
+        if div["trocas"]:
+            st.dataframe(pd.DataFrame([{"Estagiário deu": x["estagiario"], "Professora corrigiu para": x["professora"],
+                                        "Casos": x["n"]} for x in div["trocas"]]), hide_index=True,
+                         use_container_width=True)
+        st.caption("Bom para o ensino: as trocas mais comuns mostram o que revisar com a turma. Por estagiário, "
+                   "veja a aba 10.")
+
+    pend = [d for d in lista if d["status"] == "sem_rotulo" and not d["codigo"] in {x["caso_codigo"] for x in pend_ck}]
+    if pend:
+        st.subheader(f"Outros casos sem a cor da professora ({len(pend)})", anchor=False)
+        st.caption("Anamneses antigas importadas na aba 1 (não passaram pela fila). A sugestão da CamIA não "
+                   "aparece, de propósito, para não influenciar.")
     for d in pend[:25]:
         with st.container(border=True):
             st.markdown(f"**{d['codigo']}** · atendimento {d['data_atendimento'] or '—'}")
@@ -249,9 +320,33 @@ with abas[2]:
     p = bc.plano_retreino(con)
     ag = p["aguardando"]
     st.write(f"O modelo ativo (versão {p['versao_ativa'] or '—'}) usa **{len(p['base'])}** casos. "
-             f"Prontos para entrar: **{len(p['novos'])}** (cor do professor + carência cumprida). "
-             f"Ainda fora: {ag['carencia']} em carência, {ag['sem_rotulo']} sem cor do professor, "
+             f"Prontos para entrar: **{len(p['novos'])}** (checkout da professora + carência cumprida). "
+             f"Ainda fora: {ag['carencia']} em carência, {ag['sem_rotulo']} sem checkout, "
              f"{ag['suspeito']} possíveis repetições.")
+    with st.expander("As regras do treino (as mesmas desde a versão 1)", icon=":material/verified:"):
+        st.markdown("\n".join(f"{i}. {x}" for i, x in enumerate(cons.REGRAS_TREINO, 1)))
+    fora_motivo = {"carencia": None, "sem_rotulo": "Sem checkout da professora", "teste": "Teste fixo: nunca treina",
+                   "suspeito": "Possível repetição: conferir na aba Casos", "descartado": "Descartado"}
+
+    def _linha(d, motivo):
+        return {"Caso": d["codigo"], "Cor": ROT.get(d["cor"], "") if d["cor"] else "",
+                "Quem deu a cor": bc.PAPEIS.get(d["rotulo_papel"] or "", ""), "Motivo": motivo,
+                "Queixa": (d["queixa"] or "")[:80]}
+    entram = [_linha(d, "Checkout feito e carência cumprida") for d in p["novos"]]
+    fora = [_linha(d, fora_motivo[d["status"]] or d["status_desc"]) for d in lista if d["status"] in fora_motivo]
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown(f"**Entram no próximo treino ({len(entram)})**")
+        if entram:
+            st.dataframe(pd.DataFrame(entram), hide_index=True, use_container_width=True, height=min(400, 38 + 35 * len(entram)))
+        else:
+            st.caption("Nenhum ainda.")
+    with c2:
+        st.markdown(f"**Ficam de fora agora ({len(fora)}) e por quê**")
+        if fora:
+            st.dataframe(pd.DataFrame(fora), hide_index=True, use_container_width=True, height=min(400, 38 + 35 * len(fora)))
+        else:
+            st.caption("Nenhum.")
     st.caption("Passo 1: ver a prévia (nada é gravado). Passo 2: confirmar. Dá para voltar atrás na aba Versões.")
     if st.button("1. Ver prévia do treino", icon=":material/preview:", disabled=not p["novos"]):
         with st.spinner("Medindo no conjunto de teste..."):
@@ -448,7 +543,8 @@ with abas[6]:
     for nome, ok, dica in checks:
         marca = "🟢" if ok else ("⚪" if "(opcional)" in nome else "🔴")
         st.markdown(f"{marca} **{nome}**" + ("" if ok else f"  \n  {dica}"))
-    st.caption(f"Banco: `{bc.DB}` · Pasta de entrada: `{pastas.obter('entrada')}`")
+    st.caption(f"Banco: `{bc.arquivo_banco()}` · Anamneses: `{pastas.obter('anamneses')}` · "
+               f"Treino: `{pastas.obter('treino')}`")
     if st.button("Verificar de novo"):
         st.rerun()
 
@@ -486,18 +582,30 @@ with abas[7]:
 
 # ------------------------------------------------------------ 9 pastas
 with abas[8]:
-    st.write("Aponte as pastas do **seu computador** onde ficam as anamneses. Serve para quem clonou o "
-             "GitHub: não precisa mexer no código. A escolha fica no arquivo `camia_pastas.json`, na pasta "
-             "do app, que **nunca vai para o GitHub** (está no .gitignore).")
+    st.write("A CamIA usa **só 3 lugares** no seu computador. Aponte cada um para onde quiser (ex.: uma pasta "
+             "do OneDrive). A escolha fica no arquivo `camia_pastas.json`, na pasta do app, que **nunca vai "
+             "para o GitHub**.")
     st.caption("Dica no Mac: no Finder, clique na pasta com o botão direito, segure a tecla Option e escolha "
                "\"Copiar ... como Nome do Caminho\". Depois cole aqui.")
     for chave, (nome, para_que, _env, _sub) in pastas.PASTAS.items():
         with st.container(key=f"card_pasta_{chave}"):
             atual = pastas.obter(chave)
-            n = pastas.n_pdfs(atual)
             ui.titulo_cartao("arquivo", nome, para_que)
-            st.markdown(f"Agora: `{atual}` ({pastas.de_onde(chave)}) · "
-                        + ("**pasta ainda não existe**" if n is None else f"**{n}** PDF(s)"))
+            if not atual.exists():
+                situacao = "**pasta ainda não existe** (a CamIA cria quando precisar)"
+            elif chave == "anamneses":
+                situacao = (f"**{pastas.n_pdfs(atual)}** PDF(s) esperando · {pastas.n_pdfs(atual / pastas.LIDOS) or 0} "
+                            f"em lidos/ · {pastas.n_pdfs(atual / pastas.COM_PROBLEMA) or 0} em com_problema/")
+            elif chave == "treino":
+                situacao = (f"**{pastas.n_arquivos(atual)}** atendimento(s) esperando o próximo treino · "
+                            f"{sum(1 for _ in atual.rglob('versao_*/*.json'))} já usados (em versao_N/)")
+            else:
+                arq = atual / bc.DB.name
+                situacao = (f"arquivo `{arq.name}` " + (f"({arq.stat().st_size / 1e6:.1f} MB)" if arq.exists() else
+                                                         "(ainda não existe)"))
+            st.markdown(f"Agora: `{atual}` ({pastas.de_onde(chave)}) · {situacao}")
+            if chave == "banco" and bc.DB != bc._DB_PADRAO:
+                st.caption(f"O banco está fixo pela variável CAMIA_BASE_CASOS ({bc.DB}); esta escolha não vale.")
             with st.form(f"form_pasta_{chave}"):
                 novo = st.text_input("Caminho completo da pasta", value=str(atual), key=f"pasta_{chave}")
                 criar = st.checkbox("Criar a pasta se não existir", key=f"criar_{chave}")
@@ -505,15 +613,126 @@ with abas[8]:
                 salvar = c1.form_submit_button("Salvar esta pasta", type="primary", use_container_width=True)
                 padrao = c2.form_submit_button("Voltar ao padrão", use_container_width=True,
                                                help=f"Padrão: {pastas.padrao(chave)}")
-            if salvar:
+            if salvar or padrao:
                 try:
-                    p = pastas.definir(chave, novo, criar=criar)
-                    st.success(f"Salvo: {p}")
+                    if chave == "banco":
+                        destino = pastas.padrao("banco") if padrao else pastas.validar(novo, criar)
+                        destino.mkdir(parents=True, exist_ok=True)
+                        st.session_state.msg_pasta = bc.levar_banco_para(destino)
+                        if padrao:
+                            pastas.voltar_ao_padrao("banco")
+                    elif padrao:
+                        pastas.voltar_ao_padrao(chave)
+                    else:
+                        st.session_state.msg_pasta = f"Salvo: {pastas.definir(chave, novo, criar=criar)}"
                     st.rerun()
                 except (ValueError, OSError) as e:
                     st.error(str(e))
-            if padrao:
-                pastas.voltar_ao_padrao(chave)
+    if st.session_state.get("msg_pasta"):
+        st.success(st.session_state.pop("msg_pasta"))
+    erros = con.execute("SELECT COUNT(*) FROM consolidados WHERE erro IS NOT NULL").fetchone()[0]
+    if erros:
+        st.warning(f"{erros} atendimento(s) não foram gravados na pasta de treino (a pasta estava fora do ar?). "
+                   "Eles estão seguros no banco.")
+        if st.button("Gravar de novo na pasta de treino", key="regravar"):
+            cons.regravar_com_erro(con)
+            st.rerun()
+    for velha in pastas.antigas_com_pdfs():
+        with st.container(border=True):
+            st.markdown(f"**{velha['nome']}**: `{velha['pasta']}` ainda tem **{len(velha['pdfs'])}** PDF(s). "
+                        "Desde a Interface 4.0 a CamIA usa só a pasta de anamneses.")
+            if st.button(f"Mover os {len(velha['pdfs'])} PDFs para Anamneses › lidos/", key=f"trazer_{velha['chave']}",
+                         help="Ficam guardados e a simulação da Fila pode usá-los. NÃO entram na fila real. Para "
+                              "classificá-los para o treino, use a aba 1 · Importar antigas."):
+                st.session_state.msg_pasta = f"{pastas.trazer_antiga(velha['pasta'])} PDF(s) movidos."
                 st.rerun()
-    st.caption(f"Os outros dados (planilha dos 50 casos e o banco local) ficam em `{triagem.DADOS_DIR}`. "
-               "Os PDFs originais nunca vão para o GitHub.")
+
+# ------------------------------------------------------------ 10 equipe e desempenho
+with abas[9]:
+    import fila as fl
+    ui.titulo_cartao("pessoas", "Equipe", "Quem pode atender nos boxes. No box, cada um escolhe o nome nesta lista: "
+                                          "assim os relatórios não têm o mesmo nome escrito de jeitos diferentes.")
+    with st.form("form_equipe", clear_on_submit=True):
+        c1, c2, c3 = st.columns([3, 2, 1])
+        novo_nome = c1.text_input("Nome completo", placeholder="Ex.: Ana Souza")
+        novo_papel = c2.selectbox("Papel", list(fl.PAPEIS_EQUIPE), format_func=fl.PAPEIS_EQUIPE.get)
+        c3.write("")
+        add = c3.form_submit_button("Cadastrar", type="primary", use_container_width=True)
+    if add:
+        try:
+            st.session_state.msg_eq = f"{fl.cadastrar(novo_nome, novo_papel, con)} cadastrado(a)."
+            st.rerun()
+        except fl.FilaErro as e:
+            st.error(str(e))
+    if st.session_state.get("msg_eq"):
+        st.success(st.session_state.pop("msg_eq"))
+    membros = fl.equipe(con)
+    if membros:
+        for m in membros:
+            c1, c2, c3 = st.columns([3, 2, 1])
+            c1.markdown(f"**{m['nome']}**")
+            c2.caption(fl.PAPEIS_EQUIPE.get(m["papel"], m["papel"]))
+            if c3.button("Tirar da lista", key=f"eq_out_{m['id']}", help="Some da lista do box; o histórico fica."):
+                fl.desativar(m["id"], con)
+                st.rerun()
+    else:
+        st.caption("Ninguém cadastrado ainda. Sem equipe, o box pede para cadastrar antes de conferir a cor.")
+    st.divider()
+    st.write("Desempenho e evolução de cada estagiário, pelo nome que ele escolhe no box. "
+             "**Concordância** = mesma cor que a professora deu no checkout. **Subtriagem** = deu cor menos grave "
+             "que a professora (o erro perigoso). Os nomes ficam só neste computador.")
+    des = cons.desempenho(con)
+    if not des:
+        st.info("Ainda não há atendimentos encerrados no box.")
+    else:
+        st.dataframe(pd.DataFrame([{
+            "Estagiário": x["clinico"], "Pacientes": x["pacientes"], "Com checkout": x["com_checkout"],
+            "Concordância": pct(x["concordancia"]), "Subtriagem": pct(x["subtriagem"]),
+            "Reclassificou no box": x["reclassificou"],
+            "Tempo médio de atendimento": f"{x['tempo_medio_min']} min" if x["tempo_medio_min"] is not None else "—"}
+            for x in des]), hide_index=True, use_container_width=True)
+        evo = pd.DataFrame([{"Estagiário": x["clinico"], "Mês": e["mes"], "Concordância": e["concordancia"],
+                             "Casos": e["n"]} for x in des for e in x["evolucao"]])
+        if not evo.empty:
+            import altair as alt
+            base_e = alt.Chart(evo).encode(
+                x=alt.X("Mês:O", axis=alt.Axis(labelAngle=0)),
+                y=alt.Y("Concordância:Q", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%")),
+                color=alt.Color("Estagiário:N", legend=alt.Legend(orient="bottom", title=None)),
+                tooltip=["Estagiário", "Mês", alt.Tooltip("Concordância:Q", format=".0%"), "Casos"])
+            st.markdown("**Evolução da concordância com a professora, mês a mês**")
+            st.altair_chart((base_e.mark_line(strokeWidth=2.5) + base_e.mark_point(size=70, filled=True))
+                            .properties(height=280), use_container_width=True)
+        st.caption("Com poucos casos por mês, a porcentagem varia muito: olhe a tendência e o número de casos.")
+
+# ------------------------------------------------------------ 11 zerar
+with abas[10]:
+    z = cons.o_que_zerar(con)
+    st.write(f"**Recomeçar do zero.** Volta a CamIA ao marco zero: **versão 1, com os {z['casos_v1']} casos da "
+             "planilha da professora**. Use ao terminar a fase de testes.")
+    st.markdown(f"""O que será **apagado** (com backup antes):
+- {z['fila']} paciente(s) da fila (inclusive a simulação) e {z['atendimentos']} ficha(s) de atendimento
+- {z['consolidados']} atendimento(s) consolidado(s) e {z['casos_novos']} caso(s) novo(s) da base
+- {z['versoes']} versão(ões) do modelo depois da versão 1
+
+O que **fica**: os {z['casos_v1']} casos da versão 1, a equipe, a senha, os ajustes e as pastas. Os PDFs da pasta de
+anamneses não são tocados. Os {z['arquivos_treino']} arquivo(s) da pasta de treino vão para o backup.""")
+    st.caption(f"Backup: cópia do banco e dos arquivos de treino em `{bc.arquivo_banco().parent / 'backups'}`. "
+               "Para desfazer, troque o arquivo base_casos.sqlite pela cópia (com a CamIA fechada).")
+    with st.form("form_zerar"):
+        s_zerar = st.text_input("Senha da Administração", type="password")
+        frase = st.text_input("Para confirmar, escreva ZERAR")
+        ir = st.form_submit_button("Zerar e voltar à versão 1", type="primary", icon=":material/restart_alt:")
+    if ir:
+        if frase.strip() != "ZERAR":
+            st.error("Escreva ZERAR, em maiúsculas, para confirmar.")
+        elif not bc.conferir_senha(con, s_zerar):
+            st.error("Senha incorreta.")
+        else:
+            res_z = cons.zerar(con)
+            st.cache_resource.clear()
+            st.session_state.msg_zerar = (f"Pronto: a CamIA voltou à versão 1. Backup em {res_z['backup']} "
+                                          f"({res_z['arquivos_guardados']} arquivo(s) de treino guardados).")
+            st.rerun()
+    if st.session_state.get("msg_zerar"):
+        st.success(st.session_state.pop("msg_zerar"))

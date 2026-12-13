@@ -28,9 +28,18 @@ Onde fica: tabelas `fila` e `fila_reclassificacoes` no mesmo banco local
 (dados_triagem/base_casos.sqlite, fora do git). Guarda só o texto
 desidentificado, como a base de casos.
 
+Pasta de anamneses (Administração > Pastas): cada PDF que cai lá é lido,
+classificado e posto na fila sozinho (ler_pasta_anamneses, chamado pela tela
+Fila a cada 10 s). Repetido ou ilegível vai para com_problema/ e não entra
+duas vezes (mesmo hash de conteúdo da base de casos).
+
+Ao encerrar um paciente real, tudo o que foi feito vai para a pasta de treino
+(consolidacao.py).
+
 Modo simulação (demo): pacientes chegam sozinhos a cada poucos segundos, com
-o relógio acelerado. Lê as anamneses em PDF da pasta "Anamneses da simulação"
-(Administração > Pastas; padrão dados_triagem/fila_simulacao/, fora do git). Sem PDFs lá, usa os casos fictícios de exemplos/casos_demo.json.
+o relógio acelerado. Usa os PDFs da pasta de anamneses (os soltos e os de
+lidos/), sem mover nada. Sem PDFs lá, usa os casos fictícios de
+exemplos/casos_demo.json. Durante a simulação a leitura automática pausa.
 """
 
 from __future__ import annotations
@@ -38,6 +47,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -60,7 +70,7 @@ NO_BOX = ("chamado", "em_atendimento")
 FINAIS = {"finalizado": "Finalizado", "encaminhado": "Encaminhado", "desistiu": "Desistiu / foi embora"}
 ESTADOS = {"programado": "Vai chegar", "aguardando": "Na fila", "chamado": "Chamado",
            "em_atendimento": "Em atendimento", **FINAIS}
-ORIGENS = {"lote": "Lote de anamneses", "pasta": "Pasta de chegadas", "recepcao": "Recepção",
+ORIGENS = {"lote": "Lote de anamneses", "pasta": "Pasta de anamneses", "recepcao": "Recepção",
            "clinico": "Clínico", "simulacao": "Simulação"}
 
 ESQUEMA = """
@@ -84,6 +94,13 @@ CREATE TABLE IF NOT EXISTS fila (
     dados TEXT NOT NULL              -- relato, itens, idade, sexo, travas, justificativa...
 );
 CREATE INDEX IF NOT EXISTS ix_fila_estado ON fila(simulacao, estado);
+CREATE TABLE IF NOT EXISTS equipe (       -- cadastro na Administração: nomes iguais nos relatórios
+    id INTEGER PRIMARY KEY,
+    nome TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    papel TEXT NOT NULL DEFAULT 'estagiario',   -- estagiario | professor
+    ativo INTEGER NOT NULL DEFAULT 1,
+    criado_em TEXT
+);
 CREATE TABLE IF NOT EXISTS fila_reclassificacoes (
     id INTEGER PRIMARY KEY,
     ticket_id INTEGER NOT NULL REFERENCES fila(id),
@@ -99,6 +116,9 @@ CREATE TABLE IF NOT EXISTS fila_reclassificacoes (
 def conectar(con=None):
     con = con or base_casos.conectar()
     con.executescript(ESQUEMA)
+    if "clinico" not in {r[1] for r in con.execute("PRAGMA table_info(fila)")}:
+        con.execute("ALTER TABLE fila ADD COLUMN clinico TEXT")     # quem pegou o paciente no box
+        con.commit()
     return con
 
 
@@ -167,6 +187,7 @@ class Ticket:
     caso_codigo: str
     atendimento_codigo: str
     dados: dict = field(default_factory=dict)
+    clinico: str = ""
 
     @classmethod
     def da_linha(cls, r) -> "Ticket":
@@ -176,7 +197,7 @@ class Ticket:
                    chamado_em=_de_iso(r["chamado_em"]), inicio_em=_de_iso(r["inicio_em"]),
                    fim_em=_de_iso(r["fim_em"]), ajuda=bool(r["ajuda"]), ajuda_em=_de_iso(r["ajuda_em"]),
                    caso_codigo=r["caso_codigo"] or "", atendimento_codigo=r["atendimento_codigo"] or "",
-                   dados=json.loads(r["dados"]))
+                   dados=json.loads(r["dados"]), clinico=(r["clinico"] if "clinico" in r.keys() else "") or "")
 
     # ---- tempos
     def limite_min(self) -> int:
@@ -313,23 +334,56 @@ def triar_e_adicionar(triador, e: dict, origem: str, llm: bool | None = None, co
                      con=con, **extra)
 
 
+_LENDO = threading.Lock()
+
+
+def ler_pasta_anamneses(triador, pasta: Path | None = None, con=None, limite: int | None = None,
+                        llm: bool | None = None) -> dict:
+    """Põe na fila cada PDF solto na pasta de anamneses. Lido -> lidos/;
+    repetido (já esteve na fila) ou ilegível -> com_problema/. Se outra tela já
+    está lendo a pasta, não faz nada (devolve ocupado=True)."""
+    res = {"novos": [], "repetidos": [], "problemas": [], "ocupado": False}
+    if not _LENDO.acquire(blocking=False):
+        res["ocupado"] = True
+        return res
+    try:
+        con = conectar(con)
+        pasta = Path(pasta or pastas.obter("anamneses"))
+        pasta.mkdir(parents=True, exist_ok=True)
+        for pdf in pastas.pdfs(pasta)[:limite]:
+            try:
+                e = entrada_do_pdf(pdf.read_bytes())
+            except Exception as ex:
+                base_casos._mover(pdf, pasta / pastas.COM_PROBLEMA)
+                res["problemas"].append(f"{pdf.name}: não consegui ler ({ex})")
+                continue
+            t = triar_e_adicionar(triador, e, "pasta", llm=llm, con=con)
+            if t:
+                base_casos._mover(pdf, pasta / pastas.LIDOS)
+                res["novos"].append(t.senha)
+            else:
+                _mover_repetido(pdf, pasta / pastas.COM_PROBLEMA)
+                res["repetidos"].append(pdf.name)
+        if res["problemas"] or res["repetidos"]:
+            base_casos._evento(con, "pasta_anamneses",
+                               f"{len(res['novos'])} na fila, {len(res['repetidos'])} repetidos, "
+                               f"{len(res['problemas'])} ilegíveis")
+            con.commit()
+        return res
+    finally:
+        _LENDO.release()
+
+
 def ler_pasta_chegadas(triador, pasta: Path | None = None, con=None) -> dict:
-    """Põe na fila cada PDF da pasta de chegadas e move o PDF para lidos/."""
-    con = conectar(con)
-    pasta = Path(pasta or pastas.obter("chegadas"))
-    pasta.mkdir(parents=True, exist_ok=True)
-    res = {"novos": [], "repetidos": [], "problemas": []}
-    for pdf in sorted(p for p in pasta.iterdir() if p.is_file() and p.suffix.lower() == ".pdf"):
-        try:
-            e = entrada_do_pdf(pdf.read_bytes())
-        except Exception as ex:
-            base_casos._mover(pdf, pasta / "com_problema")
-            res["problemas"].append(f"{pdf.name}: {ex}")
-            continue
-        t = triar_e_adicionar(triador, e, "pasta", con=con)
-        base_casos._mover(pdf, pasta / ("lidos" if t else "repetidos"))
-        (res["novos"] if t else res["repetidos"]).append(t.senha if t else pdf.name)
-    return res
+    """Nome antigo (versões até a Interface 3.9)."""
+    return ler_pasta_anamneses(triador, pasta, con)
+
+
+def _mover_repetido(pdf: Path, destino: Path):
+    destino.mkdir(parents=True, exist_ok=True)
+    novo = pdf.with_name(f"REPETIDO - {pdf.name}")
+    pdf.rename(novo)
+    base_casos._mover(novo, destino)
 
 
 # ------------------------------------------------------------------ leitura
@@ -503,6 +557,61 @@ def pedir_ajuda(tid: int, box: int | None = None, con=None) -> Ticket:
     return carregar(tid, con)
 
 
+def definir_clinico(tid: int, nome: str, con=None) -> Ticket:
+    """Quem pegou o paciente no box (para acompanhar o desempenho de cada
+    estagiário). Fica só no banco local."""
+    con = conectar(con)
+    nome = " ".join((nome or "").split())[:60]
+    if len(nome) < 2:
+        raise FilaErro("Escreva o seu nome.")
+    _set(con, tid, clinico=nome)
+    con.commit()
+    return carregar(tid, con)
+
+
+PAPEIS_EQUIPE = {"estagiario": "Estagiário(a)", "professor": "Professor(a)/supervisor(a)"}
+
+
+def equipe(con=None, so_ativos: bool = True) -> list[dict]:
+    """A equipe cadastrada na Administração (o box escolhe o nome daqui)."""
+    con = conectar(con)
+    q = "SELECT * FROM equipe" + (" WHERE ativo=1" if so_ativos else "") + " ORDER BY nome COLLATE NOCASE"
+    return [dict(r) for r in con.execute(q)]
+
+
+def cadastrar(nome: str, papel: str = "estagiario", con=None) -> str:
+    """Novo nome na equipe. O mesmo nome (sem diferenciar maiúsculas) não entra duas vezes."""
+    con = conectar(con)
+    nome = " ".join((nome or "").split())[:60]
+    if len(nome) < 3:
+        raise FilaErro("Escreva o nome completo (pelo menos 3 letras).")
+    if papel not in PAPEIS_EQUIPE:
+        raise FilaErro("Papel inválido.")
+    r = con.execute("SELECT id, ativo FROM equipe WHERE nome=?", (nome,)).fetchone()
+    if r:
+        if r["ativo"]:
+            raise FilaErro(f"{nome} já está na equipe.")
+        con.execute("UPDATE equipe SET ativo=1, papel=? WHERE id=?", (papel, r["id"]))
+    else:
+        con.execute("INSERT INTO equipe (nome, papel, criado_em) VALUES (?,?,?)",
+                    (nome, papel, _iso(dt.datetime.now())))
+    base_casos._evento(con, "equipe", f"+ {papel}")
+    con.commit()
+    return nome
+
+
+def desativar(membro_id: int, con=None):
+    """Sai da lista do box; o histórico (relatórios) continua com o nome."""
+    con = conectar(con)
+    con.execute("UPDATE equipe SET ativo=0 WHERE id=?", (membro_id,))
+    con.commit()
+
+
+def clinicos(con=None) -> list[str]:
+    """Nomes para o box: a equipe ativa cadastrada na Administração."""
+    return [m["nome"] for m in equipe(con)]
+
+
 def ajuda_atendida(tid: int, con=None) -> Ticket:
     con = conectar(con)
     _set(con, tid, ajuda=0)
@@ -529,6 +638,10 @@ def encerrar(tid: int, desfecho: str = "finalizado", box: int | None = None, con
     _set(con, tid, estado=desfecho, fim_em=_iso(agora(con)), ajuda=0)
     base_casos._evento(con, "fila_fim", f"{tid} {desfecho}")
     con.commit()
+    if not t.simulacao:
+        # Tudo o que foi feito com este paciente vai para a pasta de treino.
+        import consolidacao
+        consolidacao.consolidar(tid, con)
     return carregar(tid, con)
 
 
@@ -574,8 +687,10 @@ def concordancia(con=None, incluir_simulacao: bool = False) -> dict:
 
 # ------------------------------------------------------------------ simulação
 def fontes_simulacao(pasta: Path | None = None) -> dict:
-    pasta = Path(pasta or pastas.obter("fila_simulacao"))
-    pdfs = sorted(p for p in pasta.glob("*") if p.suffix.lower() == ".pdf") if pasta.exists() else []
+    """PDFs da simulação: os da pasta de anamneses (lidos/ primeiro, depois os
+    soltos), por nome. Nada é movido."""
+    pasta = Path(pasta or pastas.obter("anamneses"))
+    pdfs = pastas.pdfs(pasta / pastas.LIDOS) + pastas.pdfs(pasta) if pasta.exists() else []
     return {"pasta": pasta, "pdfs": pdfs, "usa_pdfs": bool(pdfs)}
 
 

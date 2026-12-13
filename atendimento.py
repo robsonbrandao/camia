@@ -103,6 +103,13 @@ COMPLICACOES = ["Hemorragia / sangramento", "Alveolite", "Reação alérgica", "
 CBO = {"223208": "Cirurgião-dentista clínico geral", "223293": "Cirurgião-dentista da Estratégia Saúde da Família",
        "223268": "Cirurgião-dentista traumatologista bucomaxilofacial", "223212": "Cirurgião-dentista endodontista"}
 
+# Lista para escolher (vira estatística: "qual analgésico mais usado?"). Só o nome
+# genérico; dose e posologia vão no texto livre. Lista inicial A VALIDAR pela
+# professora; dá para digitar outro nome no campo.
+MEDICAMENTOS = ["Dipirona", "Paracetamol", "Ibuprofeno", "Nimesulida", "Amoxicilina",
+                "Amoxicilina + clavulanato", "Azitromicina", "Clindamicina", "Metronidazol",
+                "Dexametasona", "Clorexidina 0,12% (bochecho)", "Nenhum medicamento"]
+
 PAPEIS = {"estagiario": "Estagiário(a)", "professor": "Professor(a)/supervisor(a)"}
 
 ESQUEMA = """
@@ -146,7 +153,8 @@ class Atendimento:
     vigilancia: list[int] = field(default_factory=list)
     procedimentos: dict[str, int] = field(default_factory=dict)   # SIGTAP -> quantidade
     dentes: str = ""                                              # ex.: "36, 37"
-    prescricao: str = ""
+    medicamentos: list[str] = field(default_factory=list)       # escolhidos da lista MEDICAMENTOS (ou novos)
+    prescricao: str = ""                                         # posologia e orientações (texto livre)
     complicacao: bool = False
     complicacao_tipos: list[str] = field(default_factory=list)
     complicacao_descricao: str = ""
@@ -271,6 +279,9 @@ def salvar(a: Atendimento, finalizar: bool = False, con=None) -> Atendimento:
     if finalizar:
         base_casos._evento(con, "atendimento_finalizado", a.codigo)
     con.commit()
+    if finalizar and not a.demo:
+        import consolidacao
+        consolidacao.reconsolidar_atendimento(a.codigo, con)
     return a
 
 

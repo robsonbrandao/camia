@@ -251,8 +251,11 @@ def bundle_fhir(a: at.Atendimento) -> dict:
             "status": "scheduled", "code": {"text": "Retorno"},
             "scheduledString": f"em até {a.retorno_dias} dias (até {d.strftime('%d/%m/%Y')})",
             "description": exportar_caso.desidentificar(a.retorno_motivo)}})
+    nota = ("Medicamentos: " + ", ".join(a.medicamentos) + ". ") if a.medicamentos else ""
     if a.prescricao.strip():
-        plano["note"] = [{"text": "Prescrição/orientações: " + exportar_caso.desidentificar(a.prescricao)}]
+        nota += "Prescrição/orientações: " + exportar_caso.desidentificar(a.prescricao)
+    if nota:
+        plano["note"] = [{"text": nota.strip()}]
     pl_id = _uuid(a, "plano")
     entries.append(_entry(pl_id, plano))
     secoes.append({"title": "Plano de cuidado e seguimento", "entry": [ref(pl_id)]})
@@ -310,6 +313,8 @@ def resumo_texto(a: at.Atendimento) -> str:
         l += [f"  - {s} {at.PROCEDIMENTOS.get(s, ('', s))[1]} × {q}" for s, q in a.procedimentos.items()]
         if a.dentes.strip():
             l.append(f"  Dentes: {a.dentes}")
+    if a.medicamentos:
+        l.append("Medicamentos: " + ", ".join(a.medicamentos))
     if a.prescricao.strip():
         l.append("Prescrição/orientações: " + exportar_caso.desidentificar(a.prescricao))
     l.append("Complicação: " + _complicacao_txt(a))

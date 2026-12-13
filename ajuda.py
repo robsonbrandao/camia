@@ -27,7 +27,8 @@ MANUAL = Path(os.environ.get("CAMIA_MANUAL", Path(__file__).parent / "docs" / "m
 USAR_LLM = os.environ.get("CAMIA_AJUDA_LLM", "1") != "0"
 
 
-SAUDACAO = ("Oi! Eu sou a CamIA. Tiro dúvidas sobre **como usar o app**, com base no manual. "
+SAUDACAO = ("Oi! Eu sou a CamIA. Tiro dúvidas sobre **como usar o app**, com base no manual, e respondo "
+            "**números do sistema** (atendimentos, boxes, cores, tempos), contando no banco na hora. "
             "Não dou opinião clínica: a cor de cada paciente sai da Triagem e quem decide é o clínico.")
 
 RECUSA_CLINICA = (
@@ -52,7 +53,7 @@ class Secao:
 class Resposta:
     texto: str                          # markdown
     fontes: list[str]                   # títulos de seções do manual
-    tipo: str                           # "manual" | "llm" | "clinica" | "nao_achei"
+    tipo: str                           # "manual" | "llm" | "clinica" | "nao_achei" | "dados"
 
 
 # ------------------------------------------------------------------ texto
@@ -106,6 +107,10 @@ SECAO_QUEBRA_GELO = {
     "Quando o box 1 abre?": ("Fila e boxes › O box 1 é de emergência", ""),
 }
 QUEBRA_GELO = list(SECAO_QUEBRA_GELO)
+# Exemplos de perguntas sobre os dados (respondidas contando no banco, na hora;
+# qualquer outra pergunta parecida também funciona).
+QUEBRA_GELO_DADOS = ["Quantos atendimentos fizemos esta semana?", "Qual box está sendo mais usado?",
+                     "Como ficou a classificação dos casos por cor?", "Qual o tempo médio de atendimento?"]
 
 
 def normalizar(texto: str) -> str:
@@ -381,6 +386,15 @@ def responder(pergunta: str, usar_llm: bool | None = None, chat=None) -> Respost
     pergunta = (pergunta or "").strip()
     if not pergunta:
         return Resposta(SAUDACAO, [], "manual")
+    usar_llm = USAR_LLM if usar_llm is None else usar_llm
+    # Pergunta sobre os números do sistema: conta no banco na hora (consultas.py)
+    import consultas
+    if consultas.eh_pergunta_de_dados(pergunta):
+        try:
+            r = consultas.responder(pergunta, usar_llm=usar_llm, chat=chat)
+            return Resposta(r.texto, [r.fonte], "dados")
+        except Exception:
+            pass
     if eh_clinica(pergunta):
         return Resposta(RECUSA_CLINICA, ["Antes de começar"], "clinica")
     achados = buscar(pergunta)
@@ -393,7 +407,6 @@ def responder(pergunta: str, usar_llm: bool | None = None, chat=None) -> Respost
             ancora = fixa[1]
     if not achados or achados[0][1] < 1.0:
         return Resposta(NAO_ACHEI, [], "nao_achei")
-    usar_llm = USAR_LLM if usar_llm is None else usar_llm
     if usar_llm:
         r = responder_com_llm(pergunta, achados, chat=chat)
         if r:

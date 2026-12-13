@@ -94,9 +94,18 @@ Na tela, depois da sugestão:
 ```
 dados_triagem/            ← fora do git (.gitignore)
   casos.xlsx              ← tabulação (aba "Casos") ou CSV no mesmo formato
-  base_casos.sqlite       ← criado sozinho: todos os casos, cores, versões do modelo
-  entrada/                ← solte aqui os PDFs de anamnese ainda não usados
+  base_casos.sqlite       ← o BANCO (criado sozinho): fila, atendimentos, casos, versões
+  anamneses/              ← solte aqui os PDFs dos pacientes: entram na fila sozinhos
+    lidos/  com_problema/
+  treino/                 ← um arquivo por paciente encerrado (tudo o que foi feito)
+    versao_N/             ← os que já entraram no treino N
 ```
+
+São só **3 lugares** (Administração > 9 · Pastas muda cada um para qualquer
+pasta do seu computador, ex.: OneDrive): **anamneses** de atendimento,
+**atendimentos consolidados para treino** e **banco de dados**. A escolha
+fica em `camia_pastas.json` (fora do git). Variáveis opcionais:
+`CAMIA_ANAMNESES_DIR`, `CAMIA_TREINO_DIR`, `CAMIA_BANCO_DIR`.
 
 Na leitura são **descartados** data de nascimento, data de atendimento,
 registro e o ID original; ficam idade/faixa, sexo, queixa, itens Sim/Não e
@@ -110,8 +119,10 @@ A CamIA guarda cada caso **uma vez só** num banco local
 (`dados_triagem/base_casos.sqlite`, fora do git) e só aprende com um caso
 quando três coisas acontecem:
 
-1. **o professor/supervisor deu a cor** (gabarito). A cor do estagiário fica
-   registrada, mas não treina;
+1. **a professora fez o checkout** (gabarito). No box, quem decide a cor é o
+   estagiário; ao encerrar, tudo vai para a pasta de treino; na Administração >
+   **2 · Checkout da professora** ela aprova (em lote) ou corrige a cor. A cor
+   do estagiário sozinha não treina (`consolidacao.py`);
 2. **passou a carência**: 30 dias entre o atendimento e o treino (mude na
    Administração, aba Ajustes);
 3. **alguém mandou retreinar**. Cada retreino cria uma **versão** nova, e dá
@@ -138,14 +149,22 @@ fica fora até alguém conferir) e *descartado*.
 
 | Aba | O que faz |
 |---|---|
-| 1 · Importar PDFs | mostra a pasta de entrada; botão **Importar** registra os PDFs e diz quais eram repetidos |
-| 2 · Cor do professor | o professor escolhe a cor de cada caso pendente (sem ver a sugestão da CamIA) |
-| 3 · Treinar | **Ver prévia** (acerto e subtriagem no teste, antes × depois, sem gravar) → **Confirmar** |
+| 1 · Importar antigas | anamneses antigas (fora da fila) entram na base para a professora dar a cor |
+| 2 · Checkout da professora | casos encerrados no box: **Aprovar** em lote ou **Corrigir cor**; onde estagiários e IA divergem |
+| 3 · Treinar | regras, quem entra e quem fica de fora e por quê, **Ver prévia** (antes × depois no teste) → **Confirmar** |
 | 4 · Versões | histórico; **Usar esta versão** volta atrás (ou para frente) |
 | 5 · Avaliar | o teste "deixa um de fora" do `avaliar_triagem.py`, com ou sem LLM |
 | 6 · Casos | todos os casos por estado; descartar ou liberar um caso |
 | 7 · Sistema | Ollama ligado? modelos baixados? Whisper? quantos casos no modelo |
 | 8 · Ajustes | dias de carência, % de casos para teste, trocar a senha |
+| 9 · Pastas | os 3 lugares: anamneses, treino e banco |
+| 10 · Equipe | cadastro da equipe (lista de nomes do box) e, por pessoa: concordância com a professora, subtriagem, tempo médio, evolução mês a mês |
+| 11 · Zerar | volta à versão 1 (os 50 casos), com backup do banco e dos arquivos de treino |
+
+No topo, o aviso **Retreinar** diz quantos atendimentos novos há desde o último
+treino. A mascote responde números do sistema (atendimentos por período, box
+mais usado, cores, tempo médio, reclassificações, medicamentos) contando no
+banco na hora (`consultas.py`): só números agregados, nada de paciente.
 
 Esqueceu a senha: `python casos.py nova-senha`. Para fixar a senha por
 variável de ambiente: `export CAMIA_ADMIN_SENHA=...`.
@@ -166,9 +185,8 @@ python casos.py liberar C00012     # "possível repetição" conferida: não é 
 
 **Como o repetido é detectado.** Pelo **conteúdo** do PDF, não pelo nome do
 arquivo nem pela data de impressão: o mesmo PDF salvo com outro nome, ou
-reimpresso noutro dia, é reconhecido. Os PDFs lidos vão para
-`entrada/lidos/`, os repetidos para `entrada/repetidos/` e os ilegíveis para
-`entrada/com_problema/`. Eles contêm dados do paciente: apague-os quando não
+reimpresso noutro dia, é reconhecido. Na pasta de anamneses, os PDFs lidos vão
+para `lidos/`, e os repetidos e ilegíveis para `com_problema/`. Eles contêm dados do paciente: apague-os quando não
 precisar mais (o banco não depende deles).
 
 **O que fica no banco.** Só o texto **desidentificado** (sem nome, documentos,
@@ -351,6 +369,9 @@ gerar_exemplos.py base fictícia para teste
 config.py         todas as configurações
 anamnese_pdf.py   PDF da ficha de anamnese → relato clínico + itens Sim/Não da triagem
 base_casos.py     banco local de casos: repetidos, cor do professor, carência, versões, histórico de avaliações
+consolidacao.py   encerrar -> pasta de treino, checkout da professora, alerta de retreino, desempenho, zerar
+consultas.py      a mascote responde números do sistema contando no banco na hora (só agregados)
+pastas.py         os 3 lugares: anamneses, treino e banco
 encaminhamento.py próximos passos por cor (conteúdo em conhecimento/encaminhamento_por_cor.json)
 direcionamento.py 3 destinos: urgência odontológica, avaliação médica, agendamento eletivo
 hipoteses.py      hipóteses diagnósticas da lista curada (conhecimento/hipoteses_diagnosticas.json)
