@@ -71,7 +71,7 @@ FINAIS = {"finalizado": "Finalizado", "encaminhado": "Encaminhado", "desistiu": 
 ESTADOS = {"programado": "Vai chegar", "aguardando": "Na fila", "chamado": "Chamado",
            "em_atendimento": "Em atendimento", **FINAIS}
 ORIGENS = {"lote": "Lote de anamneses", "pasta": "Pasta de anamneses", "recepcao": "Recepção",
-           "clinico": "Clínico", "simulacao": "Simulação"}
+           "clinico": "Clínico", "simulacao": "Simulação", "romeo": "ROMEO"}
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS fila (
@@ -223,6 +223,17 @@ class Ticket:
     def relato(self) -> str:
         return self.dados.get("relato", "")
 
+    @property
+    def so_demonstracao(self) -> bool:
+        """Simulação ou paciente fictício (ex.: os do ROMEO simulado): passa
+        pela fila e pelo atendimento, mas não entra na base de casos nem no treino."""
+        return self.simulacao or bool(self.dados.get("ficticio"))
+
+    @property
+    def romeo_codigo(self) -> str:
+        """Código do caso no ROMEO (só nos pacientes que vieram de lá)."""
+        return self.dados.get("romeo_codigo", "")
+
 
 def chave_ordem(t: Ticket, ag: dt.datetime) -> tuple:
     """Vermelho fura a fila; depois, quem tem menos tempo até estourar; empate: mais grave, quem chegou antes."""
@@ -280,7 +291,8 @@ def _senha(con, simulacao: bool, quando: dt.datetime) -> str:
 def adicionar(sug: triagem.Sugestao, *, relato: str, origem: str, queixa: str = "", detalhes: str = "",
               itens: dict | None = None, idade=None, sexo: str = "", texto_triagem: str = "",
               ref: str | None = None, simulacao: bool | None = None, estado: str = "aguardando",
-              ordem_sim: int | None = None, perguntas_rapidas: list[str] | None = None, con=None) -> Ticket | None:
+              ordem_sim: int | None = None, perguntas_rapidas: list[str] | None = None,
+              extra_dados: dict | None = None, con=None) -> Ticket | None:
     """Põe o paciente na fila já classificado. Devolve None se `ref` já estava na fila."""
     con = conectar(con)
     sim = simulando(con) if simulacao is None else simulacao
@@ -290,7 +302,7 @@ def adicionar(sug: triagem.Sugestao, *, relato: str, origem: str, queixa: str = 
              "detalhes": base_casos.desidentificar(detalhes), "itens": itens or {}, "idade": idade, "sexo": sexo,
              "texto_triagem": base_casos.desidentificar(texto_triagem), "travas": trava["travas"],
              "perguntas_rapidas": perguntas_rapidas or [], **_resumo_sugestao(sug),
-             "sugestao": _sugestao_json(sug)}
+             "sugestao": _sugestao_json(sug), **(extra_dados or {})}
     try:
         cur = con.execute(
             "INSERT INTO fila (senha, simulacao, estado, origem, ref, chegada, cor_ia, cor, conferir, ordem_sim, dados) "
@@ -507,7 +519,7 @@ def reclassificar(tid: int, cor: str, motivo: str, box: int | None = None, con=N
                 "VALUES (?,?,?,?,?,?,?)", (tid, _iso(dt.datetime.now()), t.box, t.cor, cor,
                                            base_casos.desidentificar(motivo), int(t.simulacao)))
     _set(con, tid, cor=cor, confirmado=1, conferir=0)
-    if t.caso_codigo and not t.simulacao:
+    if t.caso_codigo and not t.so_demonstracao:
         base_casos.rotular(t.caso_codigo, cor, "estagiario", motivo, con=con)
     con.commit()
     return carregar(tid, con)
@@ -529,7 +541,7 @@ def iniciar(tid: int, box: int | None = None, con=None) -> Ticket:
     if t.estado == "em_atendimento":
         return t
     campos = {"estado": "em_atendimento", "inicio_em": _iso(agora(con)), "confirmado": 1}
-    if not t.simulacao and not t.caso_codigo:
+    if not t.so_demonstracao and not t.caso_codigo:
         d = t.dados
         motivo = _ultimo_motivo(con, tid)
         campos["caso_codigo"] = base_casos.registrar_atendimento(
@@ -640,10 +652,20 @@ def encerrar(tid: int, desfecho: str = "finalizado", box: int | None = None, con
     _set(con, tid, estado=desfecho, fim_em=_iso(agora(con)), ajuda=0)
     base_casos._evento(con, "fila_fim", f"{tid} {desfecho}")
     con.commit()
-    if not t.simulacao:
+    if not t.so_demonstracao:
         # Tudo o que foi feito com este paciente vai para a pasta de treino.
         import consolidacao
         consolidacao.consolidar(tid, con)
+    if t.romeo_codigo:
+        # Veio do ROMEO: devolve o que foi feito pelo código do caso. Se o ROMEO
+        # estiver fora do ar, fica pendente e é reenviado depois (romeo.sincronizar).
+        import romeo
+        try:
+            r = romeo.devolver(tid, con)
+        except Exception as ex:          # nunca impede de liberar o box
+            r = {"enviado": False, "erro": str(ex), "codigo": t.romeo_codigo}
+        base_casos._evento(con, "romeo_encerrar", f"{tid} {'enviado' if r['enviado'] else 'pendente'}")
+        con.commit()
     return carregar(tid, con)
 
 
@@ -658,7 +680,7 @@ def origem_atendimento(t: Ticket, con=None) -> dict:
     A chegada é a da fila: o Painel do gestor mede a espera real."""
     con = conectar(con)
     chegada = para_real(con, t.chegada) if t.simulacao else t.chegada
-    return {"chave": f"fila|{t.id}", "caso_codigo": t.caso_codigo, "cor": t.cor, "demo": t.simulacao,
+    return {"chave": f"fila|{t.id}", "caso_codigo": t.caso_codigo, "cor": t.cor, "demo": t.so_demonstracao,
             "papel": "estagiario", "idade": t.dados.get("idade"), "sexo": t.dados.get("sexo", ""),
             "relato": t.relato(), "perguntas_rapidas": t.dados.get("perguntas_rapidas", []),
             "chegada": chegada.isoformat(timespec="minutes"), "palavras_chave": [],
@@ -666,10 +688,14 @@ def origem_atendimento(t: Ticket, con=None) -> dict:
 
 
 # ------------------------------------------------------------------ relatório
+# Pacientes fictícios (ROMEO simulado) ficam fora dos números reais, como a simulação.
+SEM_FICTICIO = "COALESCE(json_extract(dados, '$.ficticio'), 0) = 0"
+
 def reclassificacoes(con=None, incluir_simulacao: bool = False) -> list[dict]:
     con = conectar(con)
     q = ("SELECT r.*, f.senha, f.cor_ia FROM fila_reclassificacoes r JOIN fila f ON f.id = r.ticket_id"
-         + ("" if incluir_simulacao else " WHERE r.simulacao = 0") + " ORDER BY r.id DESC")
+         + ("" if incluir_simulacao else " WHERE r.simulacao = 0 AND " + SEM_FICTICIO.replace("dados", "f.dados"))
+         + " ORDER BY r.id DESC")
     return [dict(r) for r in con.execute(q).fetchall()]
 
 
@@ -677,7 +703,7 @@ def concordancia(con=None, incluir_simulacao: bool = False) -> dict:
     """Quantos pacientes atendidos no box ficaram com a cor da IA."""
     con = conectar(con)
     q = ("SELECT cor_ia, cor FROM fila WHERE estado IN ('em_atendimento','finalizado','encaminhado') "
-         + ("" if incluir_simulacao else "AND simulacao = 0"))
+         + ("" if incluir_simulacao else "AND simulacao = 0 AND " + SEM_FICTICIO))
     rows = con.execute(q).fetchall()
     n = len(rows)
     iguais = sum(1 for r in rows if r["cor_ia"] == r["cor"])

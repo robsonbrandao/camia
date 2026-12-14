@@ -89,6 +89,8 @@ _SINONIMOS = {
     "urgente": "cor tempo", "artigos": "documentos", "protocolos": "documentos",
     "faltou": "paciente simulado", "virtual": "paciente simulado", "treinar": "paciente simulado",
     "novo": "novidades interface", "novidade": "novidades interface", "novidades": "novidades interface",
+    "romeo": "romeo integracao", "integracao": "romeo", "prontuario": "romeo prontuario",
+    "anonimo": "romeo identificacao", "anonimizar": "romeo identificacao", "api": "romeo porta",
     "riscado": "o que mudaria a cor", "riscada": "o que mudaria a cor", "contrafactual": "o que mudaria a cor",
 }
 
@@ -105,6 +107,7 @@ SECAO_QUEBRA_GELO = {
     "Como treino com o paciente simulado?": ("Novidades da Interface 3.7 › Paciente simulado", ""),
     "Como funciona a fila?": ("Fila e boxes › Como a fila se ordena", ""),
     "Quando o box 1 abre?": ("Fila e boxes › O box 1 é de emergência", ""),
+    "Como funciona a integração com o ROMEO?": ("Integração com o ROMEO", ""),
 }
 QUEBRA_GELO = list(SECAO_QUEBRA_GELO)
 # Exemplos de perguntas sobre os dados (respondidas contando no banco, na hora;

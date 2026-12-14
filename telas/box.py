@@ -108,6 +108,8 @@ def cabecalho_paciente(t: fila.Ticket, ag):
         extra.append({"F": "feminino", "M": "masculino"}.get(d["sexo"], d["sexo"]))
     extra += [f"chegou às {t.chegada:%H:%M}", f"esperou {fila.texto_espera(t, ag)}",
               fila.ESTADOS[t.estado].lower(), classificacao.linha_tempo(classificacao.nivel_por_cor(t.cor), False)]
+    if t.romeo_codigo:
+        extra.append(f"caso ROMEO {t.romeo_codigo}" + (" (fictício)" if t.so_demonstracao else ""))
     ui.paciente_no_box(t.senha, t.cor, " · ".join(x for x in extra if x))
 
 
@@ -274,9 +276,16 @@ def acoes(t: fila.Ticket):
                                 key=f"box_desfecho_{t.id}")
             st.button("Encerrar e liberar o box", icon=":material/logout:", use_container_width=True,
                       on_click=acao, args=(fila.encerrar, t.id, desfecho, BOX), key="box_encerrar")
-            st.caption("Ao encerrar, tudo o que foi feito (triagem da IA, sua decisão com o motivo, o atendimento "
-                       "com os medicamentos) vai para a pasta de treino. Entra no treino depois do checkout da "
-                       "professora.")
+            if t.romeo_codigo:
+                st.caption(f"Paciente do ROMEO (caso {t.romeo_codigo}). Ao encerrar, a cor, o seu ajuste com o "
+                           "motivo, os procedimentos e os medicamentos voltam ao prontuário dele no ROMEO, pelo "
+                           "código. Paciente fictício: não entra no treino." if t.so_demonstracao else
+                           f"Paciente do ROMEO (caso {t.romeo_codigo}). Ao encerrar, o resultado volta ao "
+                           "prontuário dele no ROMEO, pelo código, e vai para a pasta de treino.")
+            else:
+                st.caption("Ao encerrar, tudo o que foi feito (triagem da IA, sua decisão com o motivo, o atendimento "
+                           "com os medicamentos) vai para a pasta de treino. Entra no treino depois do checkout da "
+                           "professora.")
 
 
 # ------------------------------------------------------------------ tela

@@ -485,6 +485,30 @@ Tudo aqui é **proposta a validar pela professora** (casos, gabaritos e limiares
   (`fila.pedir_ajuda(..., sugerido_pela_ia=True)`) e o Painel do gestor conta
   os pedidos (`fila.pedidos_de_ajuda`).
 
+## Integração com o ROMEO (Interface 4.2, demonstração)
+
+Proposta: o ROMEO (sistema da faculdade, com o cadastro identificado) ganha
+duas portas; a CamIA recebe só o código do caso e o relato sem identificação e
+devolve o atendimento pelo código. Sem dois sistemas duplicando dados.
+
+- `romeo_simulado.py`: o "ROMEO de mentira", com pacientes fictícios
+  (`exemplos/romeo_pacientes_ficticios.json`) num banco próprio
+  (`romeo_simulado.sqlite`, ao lado do banco da CamIA, fora do git). A
+  anonimização é feita do lado ROMEO, antes de sair. Registra em `api_log`
+  tudo o que atravessa a fronteira.
+- `romeo.py`: o conector do lado CamIA (direto ou por HTTP com
+  `CAMIA_ROMEO_URL`/`CAMIA_ROMEO_TOKEN`). Busca anamneses novas para a fila
+  (origem "ROMEO") e, em `fila.encerrar`, devolve cor da IA, cor final e
+  ajustes, procedimentos, medicamentos, conduta, retorno e o Bundle FHIR com o
+  paciente identificado só pelo código. ROMEO fora do ar: a devolução fica em
+  `romeo_envios` e é reenviada sozinha.
+- `romeo_api.py`: servidor HTTP de demonstração das mesmas portas (só
+  biblioteca padrão). Contrato em `docs/integracao_romeo.md`.
+- `telas/romeo.py`: página Integração ROMEO (ROMEO | Fronteira | CamIA e o
+  prontuário consolidado).
+- Pacientes fictícios (`dados["ficticio"]`) não entram na base de casos, no
+  treino nem nos números do gestor (`Ticket.so_demonstracao`).
+
 ## Licença
 
 Código sob Apache License 2.0 (ver `LICENSE`). A licença cobre só o código:

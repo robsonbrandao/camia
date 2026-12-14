@@ -11,7 +11,7 @@ seção final "Sobre a mascote de ajuda". As figuras ficam de fora (só no doc).
 
 ## Antes de começar
 
-A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e sete casos práticos do começo ao fim. Ele vale para a **Interface 4.1** (o número aparece no pé da barra lateral).
+A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e sete casos práticos do começo ao fim. Ele vale para a **Interface 4.2** (o número aparece no pé da barra lateral).
 
 **Para quem é cada parte**
 
@@ -28,6 +28,8 @@ A CamIA sugere a cor de urgência de um paciente de odontologia a partir do rela
 3. **O que está marcado como PROPOSTA ainda não foi validado pela professora responsável.** Isso inclui: as regras de sinais de alerta, os próximos passos por cor, os três destinos (urgência odontológica, avaliação médica, agendamento eletivo), a lista de hipóteses diagnósticas e as regras das perguntas rápidas de dor. Na tela elas aparecem com o selo "proposta: a validar pela professora responsável". Os tempos máximos de espera por cor já foram confirmados: Vermelho imediato, Laranja 10 min, Amarelo 60 min, Verde 120 min e Azul 240 min.
 
 **Sobre os prints.** Foram tirados num computador de teste com a base de exemplo (15 casos fictícios) e sem a IA local e sem a voz ligadas. Por isso aparecem os avisos "Base de exemplo", "IA local desligada" e "Voz indisponível". No Mac da equipe, com a planilha dos 50 casos e o Ollama aberto, esses avisos não aparecem.
+
+**Interface 4.2.** Nova página **Integração ROMEO** (em Outras ferramentas). Ela mostra, ao vivo e lado a lado, a proposta de ligar a CamIA ao ROMEO, o sistema da faculdade que cadastra os pacientes: o ROMEO manda só o **código do caso** e o relato **sem identificação**, a CamIA põe na fila, e ao encerrar no box devolve a cor, o ajuste, os procedimentos e os medicamentos pelo código. O ROMEO junta tudo no prontuário. Hoje o ROMEO não tem API: na página ele é **simulado**, com **pacientes fictícios**. Veja "Integração com o ROMEO".
 
 **Interface 4.1.** Duas novidades para mostrar a IA **aprendendo** e **pedindo ajuda**. A **Curva de aprendizado** (Administração > Painel, e no Painel do gestor) mostra o acerto da triagem a cada versão da base de casos, sempre medido do mesmo jeito. E, quando a CamIA está **insegura** (confiança baixa), o box mostra um aviso em magenta e o botão **Pedir ajuda à professora** fica em destaque, antes do Confirmar. Veja "Curva de aprendizado" e "No box".
 
@@ -63,7 +65,7 @@ CAMIA_LLM_MODEL=qwen3.5:27b streamlit run app.py --server.port 8501
 **Etapa 3. Abrir no navegador**
 
 1. O navegador costuma abrir sozinho. Se não abrir, digite `http://localhost:8501` na barra de endereço do Chrome ou do Safari.
-2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 4.1**. Se estiver outro número, veja "Problemas comuns".
+2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 4.2**. Se estiver outro número, veja "Problemas comuns".
 
 **Para fechar.** Volte ao Terminal e aperte **Control+C**. Depois feche o navegador. O Ollama pode continuar aberto.
 
@@ -80,7 +82,7 @@ Depois abra de novo pela Etapa 2 e, no navegador, aperte **Cmd+Shift+R** para li
 
 ## As páginas da CamIA
 
-A barra lateral, à esquerda, tem dois grupos. **Atendimento do paciente**: 1 · Fila, 2 · Box e 3 · Atendimento, nessa ordem, que é o caminho de todo paciente. **Outras ferramentas**: a Triagem avulsa (para casos fora da fila), o Paciente simulado (treino), o Painel do gestor e a Administração.
+A barra lateral, à esquerda, tem dois grupos. **Atendimento do paciente**: 1 · Fila, 2 · Box e 3 · Atendimento, nessa ordem, que é o caminho de todo paciente. **Outras ferramentas**: a Triagem avulsa (para casos fora da fila), o Paciente simulado (treino), a Integração ROMEO (demonstração), o Painel do gestor e a Administração.
 
 | Página | Quem usa | Para que serve | Pede senha? |
 | --- | --- | --- | --- |
@@ -89,6 +91,7 @@ A barra lateral, à esquerda, tem dois grupos. **Atendimento do paciente**: 1 ·
 | 3 · Atendimento | Atendente do box | Registrar o que foi feito e exportar exemplos para e-SUS e RNDS | Não |
 | Triagem avulsa | Aluno, estagiário, professor | Classificar um paciente fora da fila (relato, cor, destino, hipóteses, Ficha do caso); dá para mandá-lo para a fila | Só para confirmar como professor |
 | Paciente simulado | Aluno | Treinar a anamnese com pacientes fictícios, escolher a cor e ver o que faltou perguntar | Não |
+| Integração ROMEO | Quem apresenta, coordenação | Demonstrar a ligação com o ROMEO: paciente fictício cadastrado no ROMEO entra na fila só com o código e o resultado volta para o prontuário dele | Não |
 | Painel do gestor | Coordenação | Quantos pacientes por cor e destino, e se a espera ficou dentro do tempo máximo | Não |
 | Administração | Professor e quem cuida do treino | Checkout da professora, treinar, voltar versão, avaliar, desempenho dos estagiários, pastas, zerar | Sim |
 
@@ -349,6 +352,35 @@ Sem PDFs na pasta, a simulação usa os 5 casos fictícios do modo demonstraçã
 
 Para mudar um lugar, cole o caminho completo (no Finder: botão direito na pasta, segure Option, "Copiar ... como Nome do Caminho") e clique em **Salvar esta pasta**. Ao mudar o banco, a CamIA leva o banco atual junto. A escolha fica no arquivo `camia_pastas.json`, que nunca vai para o GitHub. A pasta de chegadas de versões antigas vira a pasta de anamneses sozinha; se alguma pasta antiga ainda tiver PDFs, a aba mostra um botão para trazê-los.
 
+## Integração com o ROMEO
+
+O **ROMEO** é o sistema da faculdade que cadastra os pacientes e guarda as anamneses, com nome, CPF e datas. A proposta da CamIA é **não duplicar** esse cadastro: o ROMEO ganha duas portas (uma API) e a CamIA vira uma camada de IA em cima dele.
+
+1. **ROMEO → CamIA.** O ROMEO entrega a anamnese nova com um **código do caso** (ex.: `RC-3A7F91`) no lugar do paciente. Nome, CPF, datas, telefone e endereço saem do texto **antes de sair do ROMEO**; vai a idade em anos, não a data de nascimento.
+2. **A CamIA trabalha como sempre.** Classifica, põe na fila, o box confere a cor e abre o atendimento.
+3. **CamIA → ROMEO.** Ao **encerrar no box**, a CamIA devolve pelo código: a cor da IA e a cor final (com o motivo do ajuste), se pediu ajuda à professora, o problema avaliado, os procedimentos, os medicamentos, a conduta, o retorno e o pacote FHIR (estilo RNDS).
+4. **O ROMEO junta.** A tabela que liga o código ao paciente fica **só no ROMEO**, que grava o resultado no prontuário certo.
+
+**Hoje o ROMEO não tem API.** A página Integração ROMEO usa um **ROMEO simulado**, com 8 pacientes **fictícios**. Esses pacientes passam pela fila e pelo atendimento, mas **não entram na base de casos nem no treino** e não contam nos números do Painel do gestor.
+
+### Como demonstrar a integração
+
+1. Abra **Integração ROMEO** e ligue a chave **Conectar ao ROMEO**.
+2. Escolha um paciente fictício e clique em **Registrar anamnese**. Em poucos segundos ele aparece nas três colunas: **ROMEO** (com nome e CPF), **Fronteira** (o JSON exato que passou, sem identificação) e **CamIA** (só o código e a cor).
+3. Vá em **1 · Fila**: o paciente está lá, com o selo "ROMEO". Chame para o box, confira ou reclassifique a cor (com motivo), abra o atendimento, marque procedimento e medicamento e finalize.
+4. Volte ao box e clique em **Encerrar e liberar o box**.
+5. Em **Integração ROMEO**, desça até **Prontuário consolidado no ROMEO**: aparece o paciente com nome e CPF, o texto como está no ROMEO ao lado do que a CamIA recebeu (as partes tiradas aparecem como `[nome]`, `[número]`, `[data]`) e tudo o que a CamIA devolveu.
+
+Boa dica: o **Joaquim** (fictício) entra **Vermelho** e fura a fila; a **Marina** entra Laranja, e dá para mostrar o ajuste no box.
+
+### Se o ROMEO cair (plano B)
+
+Ligue a chave **ROMEO fora do ar** e encerre um paciente: o box libera normalmente e a devolução fica **pendente** (aviso na coluna CamIA). A fila continua recebendo pacientes pela pasta de anamneses. Desligue a chave: em poucos segundos a CamIA reenvia sozinha e o prontuário aparece. **Sincronizar agora** força na hora. **Recomeçar** apaga a demonstração dos dois lados (os pacientes reais não são tocados).
+
+### Testar por HTTP (opcional)
+
+Para mostrar que é uma API comum: num Terminal, na pasta camia, rode `python romeo_api.py` (fica ouvindo em `http://127.0.0.1:8600`). Em outro Terminal, abra a CamIA com `CAMIA_ROMEO_URL=http://127.0.0.1:8600` antes do `streamlit run app.py`. A página mostra "conexão: ROMEO por HTTP". As rotas estão em `docs/integracao_romeo.md`.
+
 ## Novidades da Interface 3.7
 
 A Interface 3.7 traz três novidades. Os casos, os gabaritos e as regras delas são **proposta a validar pela professora**.
@@ -469,7 +501,7 @@ Para quem cuida do treino. Faça uma vez por semana ou quando aparecer o aviso *
 
 Na véspera:
 
-- [ ] Atualizar o código (`git pull`) e conferir **Interface 4.1** no pé da barra lateral.
+- [ ] Atualizar o código (`git pull`) e conferir **Interface 4.2** no pé da barra lateral.
 - [ ] Abrir o Ollama e, em Administração > **7 · Sistema**, conferir as bolinhas verdes (Ollama, modelo qwen3.5:27b, bge-m3, voz).
 - [ ] Rodar `bash instalar_voz.sh` se a voz estiver vermelha, e testar o microfone uma vez.
 - [ ] Rodar Administração > **5 · Avaliar** e anotar os números para os slides.
@@ -537,7 +569,7 @@ Nos 3 lugares da aba **9 · Pastas** (padrão: dentro de `camia/dados_triagem/`,
 | O que aparece | O que fazer |
 | --- | --- |
 | `Port 8501 is already in use` | Já há uma CamIA aberta. Ache a outra janela do Terminal e aperte Control+C. Se não achar, rode `lsof -ti :8501 \| xargs kill` e abra de novo |
-| O pé da barra lateral não diz Interface 4.1, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
+| O pé da barra lateral não diz Interface 4.2, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
 | A tela mudou mas parece "velha" ou quebrada | Aperte **Cmd+Shift+R** no navegador para limpar a página guardada |
 | "IA local desligada" no topo | Abra o app Ollama. Se continuar, veja Administração > 7 · Sistema; se faltar o modelo, rode `ollama pull qwen3.5:27b` e `ollama pull bge-m3` |
 | "Voz indisponível" | Com a CamIA fechada, na pasta camia, rode `bash instalar_voz.sh` e abra de novo |

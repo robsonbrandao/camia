@@ -144,7 +144,7 @@ def consolidar(tid: int, con=None) -> dict:
     import fila
     con = conectar(con)
     t = fila.carregar(tid, con)
-    if t is None or t.simulacao or t.estado not in fila.FINAIS:
+    if t is None or t.so_demonstracao or t.estado not in fila.FINAIS:
         return {}
     if not t.caso_codigo:
         d = t.dados
