@@ -92,13 +92,13 @@ ui.mini_aviso("escudo", "<b>Demonstração da proposta.</b> Hoje o ROMEO não te
               "duas portas que o ROMEO de verdade teria.")
 
 with st.container(key="card_romeo_ctrl"):
-    c1, c2, c3, c4 = st.columns([1.1, 1.05, 1.1, 0.9])
-    lig = c1.toggle("Conectar ao ROMEO", value=romeo.ligado(con), key="romeo_lig",
+    c1, c2, c3, c4 = st.columns([0.95, 1.35, 1, 0.8])
+    lig = c1.toggle("CamIA conectada", value=romeo.ligado(con), key="romeo_lig",
                     help="Ligado: a tela Fila busca anamneses novas no ROMEO a cada poucos segundos e devolve "
                          "cada atendimento encerrado.")
     if lig != romeo.ligado(con):
         romeo.ligar(lig, con)
-    fora = c2.toggle("ROMEO fora do ar", value=rs.fora_do_ar(rcon), key="romeo_fora",
+    fora = c2.toggle("Simular queda do ROMEO", value=rs.fora_do_ar(rcon), key="romeo_fora",
                      help="Mostra o plano B: a CamIA continua atendendo (pasta de anamneses) e guarda as "
                           "devoluções como pendentes. Ao voltar, sincroniza sozinha.")
     if fora != rs.fora_do_ar(rcon):
@@ -118,10 +118,17 @@ with st.container(key="card_romeo_ctrl"):
         n = romeo.recomecar_demo(con)
         st.toast(f"Demonstração recomeçada ({n} paciente(s) fictício(s) saíram da fila).")
     s = romeo.status()
-    st.caption(("ROMEO **no ar**" if s["no_ar"] else f"ROMEO **fora do ar**: {s['detalhe']}")
-               + f" · conexão: {s['conector']} · "
-               + ("a fila da CamIA busca anamneses novas sozinha." if lig else
-                  "CamIA desconectada: ligue a chave para a fila buscar as anamneses."))
+    if not lig:
+        ui.mini_aviso("rota", "<b>CamIA desconectada do ROMEO.</b> A fila usa só a pasta de anamneses. Ligue "
+                      "<b>CamIA conectada</b> para buscar as anamneses do ROMEO.")
+    elif s["no_ar"]:
+        ui.mini_aviso("rota", "<b>Conectada e funcionando.</b> A fila busca as anamneses novas do ROMEO sozinha e "
+                      "devolve cada atendimento encerrado.")
+    else:
+        ui.atencao("<b>A CamIA está conectada, mas o ROMEO não responde</b> (queda simulada). A fila continua "
+                   "pela pasta de anamneses e as devoluções ficam guardadas; quando o ROMEO voltar, a CamIA "
+                   "reenvia sozinha.", rotulo="ROMEO fora do ar")
+    st.caption(f"Conexão: {s['conector']}.")
 
 # ------------------------------------------------------------------ ROMEO: registrar anamnese
 with st.container(key="card_romeo_cad"):
@@ -301,7 +308,7 @@ O ROMEO precisaria abrir **duas portas** (uma API simples, JSON por HTTP):
 
 - A tabela que liga o **código ao paciente fica só no ROMEO**. A CamIA nunca vê o nome.
 - A anonimização é feita **no ROMEO, antes de sair**. A CamIA ainda passa o texto pela máscara dela (dupla proteção).
-- Se o ROMEO cair, a CamIA continua pela pasta de anamneses e **sincroniza depois** (veja a chave "ROMEO fora do ar").
+- Se o ROMEO cair, a CamIA continua pela pasta de anamneses e **sincroniza depois** (veja a chave "Simular queda do ROMEO").
 - Para testar por HTTP neste computador: `python romeo_api.py` em um Terminal e
   `CAMIA_ROMEO_URL=http://127.0.0.1:8600` antes do `streamlit run app.py`. Detalhes em `docs/integracao_romeo.md`.
 """)

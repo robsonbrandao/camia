@@ -365,7 +365,7 @@ O **ROMEO** é o sistema da faculdade que cadastra os pacientes e guarda as anam
 
 ### Como demonstrar a integração
 
-1. Abra **Integração ROMEO** e ligue a chave **Conectar ao ROMEO**.
+1. Abra **Integração ROMEO** e ligue a chave **CamIA conectada**.
 2. Escolha um paciente fictício e clique em **Registrar anamnese**. Em poucos segundos ele aparece nas três colunas: **ROMEO** (com nome e CPF), **Fronteira** (o JSON exato que passou, sem identificação) e **CamIA** (só o código e a cor).
 3. Vá em **1 · Fila**: o paciente está lá, com o selo "ROMEO". Chame para o box, confira ou reclassifique a cor (com motivo), abra o atendimento, marque procedimento e medicamento e finalize.
 4. Volte ao box e clique em **Encerrar e liberar o box**.
@@ -375,7 +375,7 @@ Boa dica: o **Joaquim** (fictício) entra **Vermelho** e fura a fila; a **Marina
 
 ### Se o ROMEO cair (plano B)
 
-Ligue a chave **ROMEO fora do ar** e encerre um paciente: o box libera normalmente e a devolução fica **pendente** (aviso na coluna CamIA). A fila continua recebendo pacientes pela pasta de anamneses. Desligue a chave: em poucos segundos a CamIA reenvia sozinha e o prontuário aparece. **Sincronizar agora** força na hora. **Recomeçar** apaga a demonstração dos dois lados (os pacientes reais não são tocados).
+Ligue a chave **Simular queda do ROMEO** (deixe **CamIA conectada** ligada) e encerre um paciente: o box libera normalmente e a devolução fica **pendente** (aviso na coluna CamIA). A fila continua recebendo pacientes pela pasta de anamneses. Desligue a chave: em poucos segundos a CamIA reenvia sozinha e o prontuário aparece. **Sincronizar agora** força na hora. **Recomeçar** apaga a demonstração dos dois lados (os pacientes reais não são tocados).
 
 ### Testar por HTTP (opcional)
 
