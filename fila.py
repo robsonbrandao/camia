@@ -548,11 +548,13 @@ def _ultimo_motivo(con, tid: int) -> str:
     return r[0] if r else ""
 
 
-def pedir_ajuda(tid: int, box: int | None = None, con=None) -> Ticket:
+def pedir_ajuda(tid: int, box: int | None = None, con=None, sugerido_pela_ia: bool = False) -> Ticket:
+    """Avisa a professora. `sugerido_pela_ia`: o pedido veio do aviso de
+    confiança baixa (fica no registro para contar quantas vezes a IA chamou)."""
     con = conectar(con)
     _do_box(con, tid, box)
     _set(con, tid, ajuda=1, ajuda_em=_iso(dt.datetime.now()))
-    base_casos._evento(con, "fila_ajuda", str(tid))
+    base_casos._evento(con, "fila_ajuda", f"{tid} confianca_baixa" if sugerido_pela_ia else str(tid))
     con.commit()
     return carregar(tid, con)
 
@@ -683,6 +685,33 @@ def concordancia(con=None, incluir_simulacao: bool = False) -> dict:
     desceu = sum(1 for r in rows if GRAV[r["cor"]] > GRAV[r["cor_ia"]])
     return {"n": n, "iguais": iguais, "subiu": subiu, "desceu": desceu,
             "taxa": (iguais / n) if n else None}
+
+
+def ja_pediu_ajuda(tid: int, con=None) -> bool:
+    """O box já pediu ajuda para este paciente alguma vez (mesmo que a
+    professora já tenha vindo)."""
+    con = conectar(con)
+    return any((r["detalhe"] or "").split()[:1] == [str(tid)]
+               for r in con.execute("SELECT detalhe FROM eventos WHERE acao='fila_ajuda'"))
+
+
+def pedidos_de_ajuda(con=None, incluir_simulacao: bool = False) -> dict:
+    """Quantas vezes o box pediu ajuda à professora, e quantas dessas vieram
+    do aviso de confiança baixa da CamIA."""
+    con = conectar(con)
+    sim = {r["id"]: r["simulacao"] for r in con.execute("SELECT id, simulacao FROM fila")}
+    total = pela_ia = 0
+    for r in con.execute("SELECT detalhe FROM eventos WHERE acao='fila_ajuda'"):
+        partes = (r["detalhe"] or "").split()
+        try:
+            tid = int(partes[0])
+        except (IndexError, ValueError):
+            continue
+        if tid not in sim or (sim[tid] and not incluir_simulacao):
+            continue
+        total += 1
+        pela_ia += "confianca_baixa" in partes
+    return {"total": total, "pela_ia": pela_ia}
 
 
 # ------------------------------------------------------------------ simulação

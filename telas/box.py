@@ -165,14 +165,36 @@ def nome_clinico(t: fila.Ticket) -> str:
     return nome
 
 
+def ia_insegura(t: fila.Ticket) -> list[str]:
+    """Motivos da confiança BAIXA (lista vazia se a confiança não é baixa).
+    Sinal de emergência já tem o próprio aviso (chamar o supervisor agora)."""
+    try:
+        s = ficha_de(t).s
+    except Exception:
+        return []
+    det = s.confianca_detalhe or {}
+    if (det.get("nivel") or s.confianca) != "baixa":
+        return []
+    fortes = [m["texto"] for m in det.get("motivos", []) if m.get("peso") == "forte"]
+    return fortes or ["A evidência para esta cor é fraca."]
+
+
 def decisao(t: fila.Ticket):
     with st.container(key="card_box_decisao"):
         ui.titulo_cartao("decisao", "Sua decisão", "Passo 1: confirme a cor ou reclassifique com um motivo curto", "03")
         quem = nome_clinico(t)
+        insegura = ia_insegura(t)
+        destacar = bool(insegura) and not t.ajuda and not t.confirmado and not fila.ja_pediu_ajuda(t.id, con)
+        if destacar:
+            ui.ia_pede_ajuda("Antes de confirmar a cor, <b>peça ajuda à professora</b>. Motivos:", insegura)
+            with st.container(key="box_ajuda_destaque"):
+                st.button("Pedir ajuda à professora", icon=":material/support_agent:", use_container_width=True,
+                          on_click=acao, args=(fila.pedir_ajuda, t.id, BOX), kwargs={"sugerido_pela_ia": True},
+                          key="box_ajuda_ia", help="Avisa a professora pela tela da Fila. A fila continua andando.")
         if t.confirmado:
             st.success(f"Cor {triagem.ROTULO[t.cor]} conferida no box.")
         else:
-            st.button(f"Confirmar {triagem.ROTULO[t.cor]}", type="primary", icon=":material/check:",
+            st.button(f"Confirmar {triagem.ROTULO[t.cor]}", type="secondary" if destacar else "primary", icon=":material/check:",
                       use_container_width=True, on_click=acao, args=(fila.confirmar, t.id, BOX), key="box_confirmar",
                       disabled=not quem)
             if not quem:
@@ -194,7 +216,9 @@ def decisao(t: fila.Ticket):
                       disabled=not quem)
             st.caption("Fica registrado (IA disse X, box mudou para Y porque...). A decisão é sua; para entrar no "
                        "treino da CamIA, a professora faz o checkout depois, na Administração.")
-        if t.ajuda:
+        if destacar:
+            pass        # o botão já está em destaque lá em cima
+        elif t.ajuda:
             ui.mini_aviso("ajuda", f"<b>Ajuda pedida</b> às {t.ajuda_em:%H:%M}. A professora vê o pedido na Fila.")
             st.button("A professora já veio", on_click=fila.ajuda_atendida, args=(t.id,), key="box_aj_ok")
         else:

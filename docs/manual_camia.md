@@ -11,7 +11,7 @@ seção final "Sobre a mascote de ajuda". As figuras ficam de fora (só no doc).
 
 ## Antes de começar
 
-A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e sete casos práticos do começo ao fim. Ele vale para a **Interface 4.0** (o número aparece no pé da barra lateral).
+A CamIA sugere a cor de urgência de um paciente de odontologia a partir do relato, e **quem decide é sempre o clínico**. Este manual mostra como abrir o app no Mac, o que cada tela faz e sete casos práticos do começo ao fim. Ele vale para a **Interface 4.1** (o número aparece no pé da barra lateral).
 
 **Para quem é cada parte**
 
@@ -28,6 +28,8 @@ A CamIA sugere a cor de urgência de um paciente de odontologia a partir do rela
 3. **O que está marcado como PROPOSTA ainda não foi validado pela professora responsável.** Isso inclui: as regras de sinais de alerta, os próximos passos por cor, os três destinos (urgência odontológica, avaliação médica, agendamento eletivo), a lista de hipóteses diagnósticas e as regras das perguntas rápidas de dor. Na tela elas aparecem com o selo "proposta: a validar pela professora responsável". Os tempos máximos de espera por cor já foram confirmados: Vermelho imediato, Laranja 10 min, Amarelo 60 min, Verde 120 min e Azul 240 min.
 
 **Sobre os prints.** Foram tirados num computador de teste com a base de exemplo (15 casos fictícios) e sem a IA local e sem a voz ligadas. Por isso aparecem os avisos "Base de exemplo", "IA local desligada" e "Voz indisponível". No Mac da equipe, com a planilha dos 50 casos e o Ollama aberto, esses avisos não aparecem.
+
+**Interface 4.1.** Duas novidades para mostrar a IA **aprendendo** e **pedindo ajuda**. A **Curva de aprendizado** (Administração > Painel, e no Painel do gestor) mostra o acerto da triagem a cada versão da base de casos, sempre medido do mesmo jeito. E, quando a CamIA está **insegura** (confiança baixa), o box mostra um aviso em magenta e o botão **Pedir ajuda à professora** fica em destaque, antes do Confirmar. Veja "Curva de aprendizado" e "No box".
 
 **Interface 4.0.** Só **3 lugares** no computador: a pasta de **anamneses** (o PDF que cai lá entra na fila sozinho), a pasta de **treino** (ao encerrar cada paciente, vai para lá tudo o que foi feito) e o **banco**. No box, o estagiário escolhe o nome na lista da equipe e **decide a cor**; depois a professora faz o **checkout** na Administração, e só caso com checkout treina a CamIA. A Administração avisa quando há casos novos para **retreinar**, mostra quem entra e quem fica de fora do próximo treino e por quê, o desempenho de cada estagiário e tem o botão **Zerar**. A mascote passou a responder **números do sistema** (quantos atendimentos, box mais usado, cores, tempo médio), contando no banco na hora. Na página Atendimento, os **medicamentos** são escolhidos numa lista. Veja "Os 3 lugares da CamIA", "Checkout da professora" e "Sobre a mascote de ajuda".
 
@@ -61,7 +63,7 @@ CAMIA_LLM_MODEL=qwen3.5:27b streamlit run app.py --server.port 8501
 **Etapa 3. Abrir no navegador**
 
 1. O navegador costuma abrir sozinho. Se não abrir, digite `http://localhost:8501` na barra de endereço do Chrome ou do Safari.
-2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 4.0**. Se estiver outro número, veja "Problemas comuns".
+2. Confira no pé da barra lateral, à esquerda: tem que estar escrito **CamIA · Interface 4.1**. Se estiver outro número, veja "Problemas comuns".
 
 **Para fechar.** Volte ao Terminal e aperte **Control+C**. Depois feche o navegador. O Ollama pode continuar aberto.
 
@@ -208,6 +210,17 @@ Os 50 casos da planilha da professora são a **versão 1**, o marco zero. Cerca 
 
 Os números (quantos atendimentos, box mais usado, tempo médio) **não precisam de treino**: a mascote conta no banco na hora em que você pergunta.
 
+### Curva de aprendizado
+
+Fica em Administração > **Painel** (primeiro cartão) e no fim do **Painel do gestor**. É um gráfico com um ponto por **versão** da base de casos: a versão 1 são os 50 casos da professora, e cada retreino (só com casos que tiveram checkout) cria a próxima. A linha cheia é o **acerto** (mesma cor da professora) e a tracejada é a **subtriagem** (a CamIA deu cor menos grave: o erro perigoso, quanto menor melhor).
+
+Para ser justo, toda versão é medida **do mesmo jeito**, sozinha, ao abrir a página: só o relato (como na voz), sem o LLM e sem embeddings. Por isso os números são mais baixos que os da aba 5 · Avaliar com o LLM ligado. São duas medidas:
+
+- **Deixa um de fora** (sempre aparece): cada caso da versão é escondido e a CamIA tenta acertar a cor aprendendo só com os outros.
+- **Casos que nenhuma versão viu** (o mais justo): aparece quando há 5 ou mais casos com cor da professora que ainda não treinaram (conjunto de teste, carência ou prontos para treinar). Todas as versões são testadas nesses mesmos casos.
+
+Enquanto só existir a versão 1, a curva tem um ponto só. A chave **Exemplo fictício** mostra como o gráfico fica depois de alguns retreinos, com o selo **Exemplo**: só a versão 1 do exemplo é real. Na apresentação, diga isso em voz alta. Uma medida feita nos 50 casos, sem o LLM, mostrou que aprender com 10 a 45 casos dá acerto parecido (34% a 37%) e com 49 dá 42%: ainda não dá para afirmar que mais casos melhoram a CamIA; a curva real vai mostrar.
+
 ### Checkout da professora
 
 1. Entre em **Administração** > **2 · Checkout da professora**.
@@ -270,6 +283,8 @@ A página **Painel do gestor** mostra, para os atendimentos registrados: número
 1. Em "Dados", escolha **Atendimentos registrados** (os reais deste Mac) ou **Exemplo fictício** (gerado na hora, para apresentar; nada é gravado).
 2. Em "Período", escolha últimos 7 dias, 30 dias ou tudo.
 3. A espera real é o início do atendimento menos a chegada, ambos preenchidos na página Atendimento. Sem esses horários o painel não tem o que medir.
+4. No cartão "Cor da IA x cor do box" aparece também quantos **pedidos de ajuda** à professora houve e quantos vieram do aviso de confiança baixa da CamIA.
+5. No fim da página fica o cartão **A CamIA aprendendo**, com a curva de aprendizado (veja "Curva de aprendizado").
 
 ## Fila e boxes
 
@@ -306,7 +321,7 @@ O mesmo PDF não entra duas vezes na fila.
 
 1. Na Fila, clique em **Chamar p/ box N** embaixo do cartão do seu box (ele fica azul quando há gente esperando). O primeiro da fila é chamado e a página do box abre sozinha. Também dá para abrir a página **2 · Box**, escolher o número no alto e clicar em **Chamar próximo**. Cada computador pode guardar o endereço do seu box nos favoritos, por exemplo `http://localhost:8501/box?box=3`. O paciente fica **travado** para o seu box: nenhum outro box consegue chamá-lo.
 2. O box mostra a **ficha do paciente**, igual à da Triagem: senha e cor no alto, o relato com o que pesou grifado, a classificação (confiança, por quê, o que mudaria a cor, destino), casos parecidos, hipóteses e próximos passos. Os três passos aparecem logo abaixo da senha.
-3. **Passo 1: conferir a cor.** Em **Quem está atendendo**, escolha o seu nome na lista da equipe (cadastrada pela professora em Administração > 10 · Equipe). Ele fica lembrado neste box. Depois clique em **Confirmar** ou abra **Reclassificar**, escolha a nova cor e escreva o motivo (obrigatório, sem nome do paciente). A troca fica registrada e aparece no Painel do gestor. Na dúvida, **Pedir ajuda à professora**: o pedido aparece na Fila e a fila continua andando.
+3. **Passo 1: conferir a cor.** Em **Quem está atendendo**, escolha o seu nome na lista da equipe (cadastrada pela professora em Administração > 10 · Equipe). Ele fica lembrado neste box. Depois clique em **Confirmar** ou abra **Reclassificar**, escolha a nova cor e escreva o motivo (obrigatório, sem nome do paciente). A troca fica registrada e aparece no Painel do gestor. Na dúvida, **Pedir ajuda à professora**: o pedido aparece na Fila e a fila continua andando. Quando a CamIA está **insegura** (confiança baixa: as partes dela discordam muito, a cor mais provável tem pouca força ou o relato é curto demais), aparece um aviso magenta **"A CamIA está insegura"** com os motivos, e o botão **Pedir ajuda à professora** fica em destaque, acima do Confirmar. A decisão continua sendo sua; o pedido fica contado no Painel do gestor.
 4. **Passo 2: Abrir atendimento.** O botão só funciona depois do passo 1. Ele leva à página **3 · Atendimento** já com a cor, o relato, as hipóteses, o destino e a hora de chegada da fila. Se o paciente não veio, use **Não veio: devolver à fila** (volta no mesmo lugar) ou **Foi embora**.
 5. Preencha e salve o atendimento. No alto da página Atendimento, **Voltar ao box N** leva de volta.
 6. **Passo 3: encerrar.** No box, escolha **Finalizado**, **Encaminhado** ou **Desistiu** e clique em **Encerrar e liberar o box**.
@@ -454,10 +469,11 @@ Para quem cuida do treino. Faça uma vez por semana ou quando aparecer o aviso *
 
 Na véspera:
 
-- [ ] Atualizar o código (`git pull`) e conferir **Interface 4.0** no pé da barra lateral.
+- [ ] Atualizar o código (`git pull`) e conferir **Interface 4.1** no pé da barra lateral.
 - [ ] Abrir o Ollama e, em Administração > **7 · Sistema**, conferir as bolinhas verdes (Ollama, modelo qwen3.5:27b, bge-m3, voz).
 - [ ] Rodar `bash instalar_voz.sh` se a voz estiver vermelha, e testar o microfone uma vez.
 - [ ] Rodar Administração > **5 · Avaliar** e anotar os números para os slides.
+- [ ] Abrir Administração > **Painel** e conferir a **Curva de aprendizado**. Se só houver a versão 1, use a chave **Exemplo fictício** na apresentação e diga que é exemplo.
 
 No dia:
 
@@ -521,7 +537,7 @@ Nos 3 lugares da aba **9 · Pastas** (padrão: dentro de `camia/dados_triagem/`,
 | O que aparece | O que fazer |
 | --- | --- |
 | `Port 8501 is already in use` | Já há uma CamIA aberta. Ache a outra janela do Terminal e aperte Control+C. Se não achar, rode `lsof -ti :8501 \| xargs kill` e abra de novo |
-| O pé da barra lateral não diz Interface 4.0, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
+| O pé da barra lateral não diz Interface 4.1, ou falta alguma página | Código antigo ou pasta errada. Feche, rode `git pull` na pasta camia (veja "Para atualizar o código"), abra de novo e aperte **Cmd+Shift+R** no navegador |
 | A tela mudou mas parece "velha" ou quebrada | Aperte **Cmd+Shift+R** no navegador para limpar a página guardada |
 | "IA local desligada" no topo | Abra o app Ollama. Se continuar, veja Administração > 7 · Sistema; se faltar o modelo, rode `ollama pull qwen3.5:27b` e `ollama pull bge-m3` |
 | "Voz indisponível" | Com a CamIA fechada, na pasta camia, rode `bash instalar_voz.sh` e abra de novo |

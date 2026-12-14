@@ -461,6 +461,30 @@ Tudo aqui é **proposta a validar pela professora** (casos, gabaritos e limiares
   ela não prevê o erro de 1 nível entre Verde e Amarelo.
   `python avaliar_triagem.py` agora imprime a tabela por nível de confiança.
 
+## Curva de aprendizado e confiança baixa chamando a professora (Interface 4.1)
+
+- **Curva de aprendizado** (`curva_aprendizado.py`, desenho em `curva_tela.py`):
+  Administração > Painel e Painel do gestor. Um ponto por versão da base de
+  casos (versão 1 = os 50 casos da professora; cada retreino com checkout cria
+  a próxima). Toda versão é medida do mesmo jeito, ao abrir a página: só o
+  relato, sem LLM e sem embeddings, por "deixa um de fora" e, quando há 5 ou
+  mais casos com cor da professora que nenhuma versão usou, também nesses
+  mesmos casos para todas as versões. As medidas ficam na tabela `avaliacoes`
+  com `origem = 'curva'` (a medida de uma versão não é refeita; a dos casos
+  nunca vistos é refeita quando esse grupo cresce).
+- **Exemplo fictício** (`exemplos/curva_demo.json`): só aparece com a chave
+  ligada e com o selo "Exemplo". Só a versão 1 dele é real.
+- **Achado honesto** (50 casos, só o relato, sem LLM, 13/12/2026): aprendendo
+  com 10 a 45 casos sorteados o acerto ficou entre 34% e 37%, e com 49 casos
+  (deixa um de fora) 42%. Com uma base tão pequena ainda não dá para afirmar
+  que mais casos melhoram a CamIA; a curva real dos retreinos vai mostrar.
+- **Confiança baixa chama a professora** (`telas/box.py`): no box, com
+  confiança baixa (`confianca.py`), aparece o aviso "A CamIA está insegura"
+  com os motivos fortes e o botão **Pedir ajuda à professora** fica em
+  destaque acima do Confirmar. O pedido é registrado como sugerido pela IA
+  (`fila.pedir_ajuda(..., sugerido_pela_ia=True)`) e o Painel do gestor conta
+  os pedidos (`fila.pedidos_de_ajuda`).
+
 ## Licença
 
 Código sob Apache License 2.0 (ver `LICENSE`). A licença cobre só o código:
