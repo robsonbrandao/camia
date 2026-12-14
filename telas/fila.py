@@ -15,6 +15,7 @@ import streamlit as st
 
 import fila
 import pastas
+import romeo
 import servicos
 import triagem
 import ui
@@ -62,6 +63,10 @@ def painel():
         r = fila.ler_pasta_anamneses(triador, con=con, limite=1 if servicos.llm_ok() else 5)
         if r["novos"] or r["repetidos"] or r["problemas"]:
             st.session_state.fila_auto = r
+    # ROMEO (se conectado): anamneses novas entram na fila; devoluções pendentes são reenviadas
+    rr = romeo.sincronizar(triador, con, limite=1 if servicos.llm_ok() else 5)
+    if rr:
+        st.session_state.fila_romeo = rr
     ag = fila.agora(con)
     sim = fila.simulando(con)
     ordem = fila.fila_ordenada(con, ag)
@@ -212,6 +217,12 @@ with st.container(key="card_fila_chegada"):
             st.info(f"Já estavam na fila (não entraram de novo): {', '.join(repetidos)}.")
         for p in problemas:
             st.warning(p)
+    if romeo.ligado(con):
+        _rr = st.session_state.get("fila_romeo") or {}
+        st.caption("**ROMEO conectado:** as anamneses novas do ROMEO entram na fila sozinhas, só com o código do "
+                   "caso (sem nome nem CPF). Veja a página Integração ROMEO."
+                   + (f" Último aviso: ROMEO não respondeu ({_rr['erro']}); a pasta de anamneses continua "
+                      "valendo." if _rr.get("erro") else ""))
     t2, t1, t3 = st.tabs(["Pasta de anamneses", "Enviar PDFs", "Digitar o relato"])
     with t1:
         st.file_uploader("Uma ou várias 'Impressão de Anamnese' (PDF)", type=["pdf"], accept_multiple_files=True,

@@ -1,0 +1,85 @@
+{
+  "aviso": "PACIENTES FICTÍCIOS para demonstrar a integração CamIA <-> ROMEO. Nomes, CPFs (com dígito verificador inválido de propósito), datas, telefones e endereços foram inventados. Nenhum dado real.",
+  "pacientes": [
+    {
+      "prontuario": "ROM-2026-00412",
+      "nome": "Marina Albuquerque Teles",
+      "cpf": "321.654.987-00",
+      "nascimento": "1991-03-12",
+      "sexo": "F",
+      "telefone": "(11) 98123-4501",
+      "endereco": "Rua das Acácias, 214, Butantã",
+      "anamnese": "Paciente Marina Albuquerque Teles, CPF 321.654.987-00, nascida em 12/03/1991, telefone (11) 98123-4501. Relata dor forte e latejante no dente de trás do lado direito de baixo há 3 dias, que piora à noite e não passa com dipirona. Não dormiu esta noite. Desde ontem o rosto do lado direito começou a inchar. Nega febre. Mora na Rua das Acácias, 214."
+    },
+    {
+      "prontuario": "ROM-2026-00413",
+      "nome": "Joaquim Prado Nogueira",
+      "cpf": "159.753.486-11",
+      "nascimento": "1968-11-02",
+      "sexo": "M",
+      "telefone": "(11) 99654-2210",
+      "endereco": "Avenida Corifeu de Azevedo Marques, 1500",
+      "anamnese": "Sr. Joaquim Prado Nogueira, 58 anos, CPF 159.753.486-11. Chegou com o lado esquerdo do rosto muito inchado, o inchaço desceu para o pescoço e ele está com dificuldade para respirar e para engolir a saliva. Febre de 39 graus desde ontem. Diabético. A esposa Helena Nogueira acompanha, telefone (11) 99654-2210."
+    },
+    {
+      "prontuario": "ROM-2026-00414",
+      "nome": "Beatriz Campos Rezende",
+      "cpf": "741.852.963-22",
+      "nascimento": "2004-07-25",
+      "sexo": "F",
+      "telefone": "(11) 97777-3802",
+      "endereco": "Rua Alvarenga, 980, apto 31",
+      "anamnese": "Beatriz Campos Rezende, estudante, nascida em 25/07/2004. Sente dor quando toma coisa gelada no dente da frente de cima, passa logo depois de alguns segundos. Começou há umas duas semanas. Não tem inchaço nem febre. Contato: (11) 97777-3802."
+    },
+    {
+      "prontuario": "ROM-2026-00415",
+      "nome": "Ricardo Tavares Lins",
+      "cpf": "852.147.369-33",
+      "nascimento": "1985-01-30",
+      "sexo": "M",
+      "telefone": "(11) 96543-1199",
+      "endereco": "Rua Pirajussara, 77",
+      "anamnese": "Paciente Ricardo Tavares Lins, CPF 852.147.369-33. Extraiu o dente do siso de baixo há 4 dias em outro serviço (em 09/12/2026). Desde anteontem tem dor muito forte no local, que irradia para o ouvido, com gosto ruim na boca. Toma ibuprofeno e não melhora. Sem febre. Telefone (11) 96543-1199."
+    },
+    {
+      "prontuario": "ROM-2026-00416",
+      "nome": "Luiza Fernandes Moura",
+      "cpf": "963.258.741-44",
+      "nascimento": "2016-05-18",
+      "sexo": "F",
+      "telefone": "(11) 95432-8876",
+      "endereco": "Travessa Jaguaré, 12",
+      "anamnese": "Criança Luiza Fernandes Moura, 10 anos, nascida em 18/05/2016, veio com a mãe Patrícia Moura. Caiu de bicicleta hoje de manhã e quebrou um pedaço do dente da frente de cima. Sangrou um pouco no lábio mas já parou. Está com dor leve. Não bateu a cabeça, não desmaiou e não vomitou."
+    },
+    {
+      "prontuario": "ROM-2026-00417",
+      "nome": "Antônio Carlos Siqueira",
+      "cpf": "258.369.147-55",
+      "nascimento": "1952-09-09",
+      "sexo": "M",
+      "telefone": "(11) 3814-2290",
+      "endereco": "Rua Camargo, 405",
+      "anamnese": "Sr. Antônio Carlos Siqueira, aposentado, CPF 258.369.147-55. A prótese de baixo (dentadura) quebrou ao meio ontem e ele quer consertar. Não tem dor, não tem ferida na boca. Hipertenso controlado. Telefone fixo 3814-2290."
+    },
+    {
+      "prontuario": "ROM-2026-00418",
+      "nome": "Fernanda Lopes Andrade",
+      "cpf": "369.147.258-66",
+      "nascimento": "1979-12-03",
+      "sexo": "F",
+      "telefone": "(11) 94321-6654",
+      "endereco": "Avenida Vital Brasil, 1200",
+      "anamnese": "Fernanda Lopes Andrade, 47 anos. Tem dor moderada na gengiva em volta do dente de baixo do lado esquerdo há 5 dias, a gengiva está vermelha e sangra quando escova. Notou um pouco de pus. Dor 5 de 10. Sem febre, sem inchaço no rosto. Cel. (11) 94321-6654."
+    },
+    {
+      "prontuario": "ROM-2026-00419",
+      "nome": "Gustavo Henrique Pacheco",
+      "cpf": "147.258.369-77",
+      "nascimento": "1998-04-14",
+      "sexo": "M",
+      "telefone": "(11) 93210-7743",
+      "endereco": "Rua Engenheiro Teixeira Soares, 50",
+      "anamnese": "Paciente Gustavo Henrique Pacheco, CPF 147.258.369-77, nascido em 14/04/1998. Extraiu um dente há duas horas aqui perto e o local não para de sangrar, já trocou várias gazes encharcadas. Está tonto. Toma anticoagulante (varfarina) por causa do coração."
+    }
+  ]
+}

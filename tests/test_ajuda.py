@@ -17,6 +17,7 @@ ESPERADO = {
     "Como treino com o paciente simulado?": "Novidades da Interface 3.7 › Paciente simulado",
     "Como funciona a fila?": "Fila e boxes › Como a fila se ordena",
     "Quando o box 1 abre?": "Fila e boxes › O box 1 é de emergência",
+    "Como funciona a integração com o ROMEO?": "Integração com o ROMEO",
 }
 
 
@@ -114,3 +115,9 @@ def test_novidades_da_interface_3_7():
     for q, sec in casos.items():
         r = ajuda.responder(q, usar_llm=False)
         assert r.tipo == "manual" and r.fontes and sec in r.fontes[0], (q, r.tipo, r.fontes)
+
+
+def test_perguntas_sobre_o_romeo():
+    for q in ("como demonstro o romeo?", "e se o romeo cair?"):
+        r = ajuda.responder(q, usar_llm=False)
+        assert r.tipo == "manual" and r.fontes[0].startswith("Integração com o ROMEO"), (q, r.fontes)
