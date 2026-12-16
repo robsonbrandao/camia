@@ -2,7 +2,7 @@
 
 Este guia leva a CamIA do MacBook para o computador Linux (64 GB de RAM e placa
 NVIDIA de 32 GB) e deixa o site aberto na internet, com endereço próprio
-(ex.: `https://camia.seudominio.com.br`), cadeado de segurança (HTTPS) e senha de
+(`https://camia.app.br`), cadeado de segurança (HTTPS) e senha de
 acesso. Foi escrito para quem nunca usou Docker: siga na ordem, sem pular.
 
 Tudo roda em "caixinhas" do Docker (contêineres), que ligam sozinhas quando o
@@ -19,7 +19,8 @@ computador liga:
 Os **dados** (casos, banco, anamneses, persona real) ficam na pasta
 `camia/dados/` do servidor, **fora** da imagem do Docker e **fora** do GitHub.
 
-> Onde aparecer `camia.seudominio.com.br`, troque pelo seu endereço de verdade.
+> O domínio da CamIA é `camia.app.br` (registrado em 16/12/2026). O guia já usa
+> esse endereço.
 > Comandos ficam dentro de caixas cinza: copie a linha inteira, cole no Terminal
 > e aperte Enter.
 
@@ -68,8 +69,8 @@ caminho B evita esse risco.
 5. Pague (Pix costuma liberar mais rápido que boleto). O domínio fica ativo
    depois que o pagamento é confirmado.
 
-O site final pode ser o próprio domínio (`seudominio.com.br`) ou um "subdomínio"
-(`camia.seudominio.com.br`). O guia usa o subdomínio `camia.` como exemplo.
+Já feito: o domínio registrado é `camia.app.br`, e o site vai abrir nele mesmo
+(sem nada antes, nada de `www`).
 
 ---
 
@@ -144,13 +145,13 @@ duas regras, ambas para o IP do servidor (ex.: `192.168.0.50`):
 2. Na parte de **DNS**, clique em **Editar zona** (se aparecer "modo avançado",
    ative).
 3. Clique em **Nova entrada** e preencha:
-   - Nome: `camia` (fica `camia.seudominio.com.br`)
+   - Nome: deixe **em branco** (vale para o próprio `camia.app.br`)
    - Tipo: `A`
    - Dados / Endereço IPv4: o número que apareceu no `curl -4 ifconfig.me`
 4. Salve. Pode levar de alguns minutos a algumas horas para valer. Para conferir,
    no Terminal:
    ```
-   getent hosts camia.seudominio.com.br
+   getent hosts camia.app.br
    ```
    Quando aparecer o seu IP, está pronto.
 
@@ -163,7 +164,7 @@ Siga para o **Passo 6** escolhendo a opção **1** do configurador.
 **5B.1. Pôr o domínio na Cloudflare (grátis).**
 
 1. Crie uma conta em https://dash.cloudflare.com/sign-up.
-2. Clique em **Adicionar um domínio** (Add a domain), digite `seudominio.com.br`
+2. Clique em **Adicionar um domínio** (Add a domain), digite `camia.app.br`
    e escolha o plano **Free**.
 3. A Cloudflare mostra **dois servidores de nomes** (algo como
    `ana.ns.cloudflare.com` e `bob.ns.cloudflare.com`). Deixe essa página aberta.
@@ -184,8 +185,8 @@ Siga para o **Passo 6** escolhendo a opção **1** do configurador.
    precisa rodar o comando: o configurador faz isso.
 4. Adicione a rota (pode ser em **Routes** > **Add route** > **Published
    application**, ou "Public hostname"):
-   - Subdomínio: `camia`
-   - Domínio: `seudominio.com.br`
+   - Subdomínio: deixe **em branco**
+   - Domínio: `camia.app.br`
    - Serviço / Service URL: `http://caddy:80`
    Salve.
 
@@ -266,7 +267,7 @@ docker compose logs -f modelos
 Quando aparecer `MODELOS PRONTOS`, aperte `Ctrl` + `C` (só sai da tela de
 acompanhamento; nada desliga).
 
-Abra `https://camia.seudominio.com.br` no navegador, digite o usuário e a senha
+Abra `https://camia.app.br` no navegador, digite o usuário e a senha
 de acesso, e a CamIA aparece. No caminho A, o primeiro acesso pode levar uns
 segundos a mais enquanto o certificado HTTPS é emitido.
 
@@ -308,7 +309,7 @@ Depois de ligado uma vez, tudo volta sozinho quando o computador reinicia.
 ## Problemas comuns
 
 - **O navegador diz que o site não existe:** o DNS ainda não valeu. Espere e
-  confira com `getent hosts camia.seudominio.com.br` (caminho A) ou se o domínio
+  confira com `getent hosts camia.app.br` (caminho A) ou se o domínio
   está "ativo" na Cloudflare (caminho B).
 - **Caminho A: erro de certificado ou o site não abre de fora:** as portas 80 e
   443 não chegam ao servidor. Confira as regras do roteador e o IP público

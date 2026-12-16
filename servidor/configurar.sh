@@ -20,7 +20,7 @@ read -rp "Digite 1, 2 ou 3 e aperte Enter: " MODO
 
 TOKEN=""
 case "$MODO" in
-  1) read -rp "Endereço do site (ex.: camia.seudominio.com.br): " DOMINIO
+  1) read -rp "Endereço do site (ex.: camia.app.br): " DOMINIO
      DOMINIO=$(echo "$DOMINIO" | sed -E 's#^https?://##; s#/.*$##' | tr 'A-Z' 'a-z')
      [ -n "$DOMINIO" ] || { echo "Faltou o endereço."; exit 1; }
      ENDERECO="$DOMINIO" ;;
