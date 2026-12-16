@@ -19,17 +19,22 @@ echo "  3) Só na rede local, sem domínio (teste: http://IP-deste-computador)"
 read -rp "Digite 1, 2 ou 3 e aperte Enter: " MODO
 
 TOKEN=""
+PORTA_HTTP='80'; PORTA_HTTPS='443'
 case "$MODO" in
   1) read -rp "Endereço do site (ex.: camia.app.br): " DOMINIO
      DOMINIO=$(echo "$DOMINIO" | sed -E 's#^https?://##; s#/.*$##' | tr 'A-Z' 'a-z')
      [ -n "$DOMINIO" ] || { echo "Faltou o endereço."; exit 1; }
      ENDERECO="$DOMINIO" ;;
   2) ENDERECO=":80"
+     # O túnel chega por dentro do Docker: não ocupa as portas 80/443 do servidor.
+     PORTA_HTTP='127.0.0.1:8580'; PORTA_HTTPS='127.0.0.1:8543'
      echo "Cole o token do túnel (o texto longo que a Cloudflare mostra depois de --token):"
      read -r TOKEN
      TOKEN=$(echo "$TOKEN" | sed -E 's/.*--token[ =]+//' | tr -d '[:space:]')
      [ -n "$TOKEN" ] || { echo "Faltou o token."; exit 1; } ;;
-  3) ENDERECO=":80" ;;
+  3) ENDERECO=":80"
+     read -rp "Porta na rede local (Enter = 8580; use 80 só se ninguém mais usa): " PORTA_HTTP
+     PORTA_HTTP=${PORTA_HTTP:-8580}; PORTA_HTTPS='127.0.0.1:8543' ;;
   *) echo "Opção inválida."; exit 1 ;;
 esac
 
@@ -72,6 +77,11 @@ CAMIA_EMBED_MODEL='bge-m3'
 CAMIA_WHISPER_MODEL='small'
 CAMIA_COM_VOZ='1'
 CAMIA_DADOS='./dados'
+CAMIA_PORTA_HTTP='$PORTA_HTTP'
+CAMIA_PORTA_HTTPS='$PORTA_HTTPS'
+# Tempo que o modelo fica na placa depois da última pergunta (10m libera a placa
+# para os outros sistemas). No dia da demo, troque para '24h'.
+CAMIA_OLLAMA_KEEP_ALIVE='10m'
 CAMIA_UID='$(id -u)'
 CAMIA_GID='$(id -g)'
 FIM
@@ -89,6 +99,6 @@ fi
 case "$MODO" in
   1) echo "Depois abra: https://$ENDERECO" ;;
   2) echo "Depois abra o endereço que você escolheu na Cloudflare (https://...)" ;;
-  3) echo "Depois abra: http://$(hostname -I 2>/dev/null | awk '{print $1}')  (a voz pelo microfone só funciona com https)" ;;
+  3) echo "Depois abra: http://$(hostname -I 2>/dev/null | awk '{print $1}'):$PORTA_HTTP  (a voz pelo microfone só funciona com https)" ;;
 esac
 echo "Usuário: $USUARIO   (a senha é a que você digitou)"
