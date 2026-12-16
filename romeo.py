@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS romeo_envios (
 );
 """
 
-VERSAO_CAMIA = "Interface 4.2"
+VERSAO_CAMIA = "Interface 4.3"
 
 
 class RomeoErro(Exception):

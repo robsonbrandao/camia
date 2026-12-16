@@ -53,7 +53,9 @@ def asset(nome: str) -> str:
 def asset_existe(nome: str) -> bool:
     return (ASSETS / nome).exists()
 
-st.set_page_config(page_title="CamIA · Apoio ao estagiário", page_icon=AVATAR, layout="wide")
+import marca  # noqa: E402
+
+st.set_page_config(page_title="CamIA · Apoio ao estagiário", page_icon=marca.ICONE_ABA, layout="wide")
 ui.aplicar_estilo()
 
 # --------------------------------------------------------------------------

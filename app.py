@@ -27,12 +27,14 @@ from pathlib import Path
 
 import streamlit as st
 
+import marca
 import mascote
 
 RAIZ = Path(__file__).parent
-AVATAR = str(RAIZ / "assets" / "camia_avatar.png")
 
-st.set_page_config(page_title="CamIA", page_icon=AVATAR, layout="wide")
+# Ícone da aba = os dois balões da logo (assets/marca, ver marca.py)
+st.set_page_config(page_title="CamIA", page_icon=marca.ICONE_ABA, layout="wide")
+marca.mostrar_na_barra_lateral()
 pagina = st.navigation({
     # Caminho do paciente: Fila -> Box -> Atendimento
     "Atendimento do paciente": [
@@ -54,7 +56,7 @@ pagina = st.navigation({
                 url_path="administracao"),
     ],
 })
-st.sidebar.caption("CamIA · Interface 4.2")
+st.sidebar.caption("CamIA · Interface 4.3")
 # Mascote de ajuda (canto inferior direito): antes de pagina.run() porque
 # algumas páginas param no meio (st.stop) e ela precisa aparecer em todas.
 mascote.mostrar()

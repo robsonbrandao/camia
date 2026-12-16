@@ -37,6 +37,12 @@ RUN if [ "$COM_VOZ" = "1" ]; then \
 
 COPY . .
 
+# Ícone da aba = logo da CamIA (assets/marca). O app já troca o ícone ao abrir;
+# isto troca também o ícone padrão do Streamlit, que aparece no primeiro segundo.
+RUN cp assets/marca/camia_icone_64.png \
+    "$(python -c 'import os, streamlit; print(os.path.join(os.path.dirname(streamlit.__file__), "static", "favicon.png"))')" \
+    || echo "aviso: não troquei o favicon padrão do Streamlit"
+
 # Tudo o que a CamIA grava vai para /dados (volume). Ver docker-compose.yml.
 ENV CAMIA_TRIAGEM_DIR=/dados/dados_triagem \
     CAMIA_PASTAS_ARQUIVO=/dados/camia_pastas.json \
