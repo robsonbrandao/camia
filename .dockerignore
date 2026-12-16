@@ -1,0 +1,23 @@
+# Nada de dados ou segredos dentro da imagem
+.git
+.venv
+venv
+__pycache__
+*.pyc
+.env
+.env.*
+.DS_Store
+dados/
+dados_triagem/
+documentos/*
+casos/*
+indice/
+sessoes/
+base_conhecimento/
+*.sqlite
+*.sqlite-journal
+*.pt
+camia_pastas.json
+persona/persona_local.json
+avaliacao/resultado_*.json
+servidor/senha.caddy

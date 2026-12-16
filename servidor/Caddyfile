@@ -1,0 +1,22 @@
+# Porta de entrada da CamIA (Caddy). Não precisa editar: o configurar.sh
+# grava o endereço no .env e a senha em servidor/senha.caddy.
+#
+# CAMIA_ENDERECO = camia.seudominio.com.br  -> HTTPS automático (Let's Encrypt)
+# CAMIA_ENDERECO = :80                      -> só HTTP (uso com Cloudflare Tunnel,
+#                                              que já entrega HTTPS por fora)
+{$CAMIA_ENDERECO} {
+	encode zstd gzip
+
+	# Senha de acesso ao site inteiro (usuário e senha que o navegador pede)
+	import senha.caddy
+
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Robots-Tag "noindex, nofollow"
+	}
+
+	# Streamlit usa WebSocket; o Caddy repassa sozinho.
+	reverse_proxy camia:8501
+}
