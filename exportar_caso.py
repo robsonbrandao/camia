@@ -181,6 +181,21 @@ def texto(c: CasoExportado) -> str:
     return "\n".join(L) + "\n"
 
 
+def _topo_com_logo(titulo, mm):
+    """Título à esquerda e a logo horizontal da CamIA à direita (sem logo, só o título)."""
+    from pathlib import Path
+    from reportlab.platypus import Image, Table, TableStyle
+    import marca
+    if not Path(marca.LOGO_HORIZONTAL).exists():
+        return titulo
+    alt = 11 * mm
+    logo = Image(marca.LOGO_HORIZONTAL, width=alt * marca.PROPORCAO_HORIZONTAL, height=alt)
+    t = Table([[titulo, logo]], colWidths=[None, alt * marca.PROPORCAO_HORIZONTAL + 2 * mm])
+    t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (1, 0), (1, 0), "RIGHT"),
+                           ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
+    return t
+
+
 def pdf(c: CasoExportado) -> bytes:
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
@@ -204,7 +219,7 @@ def pdf(c: CasoExportado) -> bytes:
     st = []
     if c.demo:
         st.append(Paragraph("<b>DEMONSTRAÇÃO: caso fictício, não é paciente real</b>", h))
-    st.append(Paragraph('Ficha do caso · Cam<font color="#0B6F81">IA</font>', tit))
+    st.append(_topo_com_logo(Paragraph("Ficha do caso", tit), mm))
     meta = f"Triagem de urgência odontológica · {c.quando.strftime('%d/%m/%Y %H:%M')}"
     if c.codigo:
         meta += f" · caso {e(c.codigo)} na base local"

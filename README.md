@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/marca/camia_logo.svg" alt="CamIA" width="260"></p>
+
 # CamIA — protótipo com RAG local e LLM open source
 
 > **Este repositório não contém dados reais.** `documentos/` e `casos/` estão
@@ -406,6 +408,23 @@ licença OFL) ficam em `static/fonts`, então o app funciona offline.
 Regra de cor: vermelho, laranja, amarelo, verde e azul-marinho são **reservados à
 classificação de urgência** (`classificacao.py`). Nenhum outro elemento usa essas
 cores; o alerta de segurança clínica usa tinta escura com contorno forte.
+
+### Logo e ícone (Interface 4.3)
+
+A logo fica em `assets/marca/` (lista e uso em `marca.py`): dois balões de conversa,
+azul-petróleo `#128A9A` com linhas que convergem e magenta `#D6246E` com a estrela de
+IA; "Cam" azul e "IA" magenta. O SVG é a versão editável, redesenhada em vetor a partir
+do arquivo recebido (`camia_logo_original.png`, guardado sem mudanças); o nome está em
+curvas (fonte Nunito, licença OFL), então não depende de fonte instalada.
+
+- Aba do navegador: `camia_icone_64.png` (só balões e estrela, legível em 16 px).
+  No Docker, também substitui o ícone padrão do Streamlit.
+- Topo da barra lateral: `camia_logo_horizontal.png`; com a barra recolhida, `camia_icone_192.png`.
+- Ficha do caso em PDF: logo horizontal no canto superior direito.
+- Ícone de app com fundo branco: `camia_icone_app_180.png` / `_512.png`; `favicon.ico` com 16, 32 e 48 px.
+
+As cores da logo são **só de marca** e propositalmente fogem das cores de saúde: nunca
+são usadas na classificação de urgência.
 
 ## Voz (Whisper)
 

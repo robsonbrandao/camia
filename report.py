@@ -45,19 +45,22 @@ def gerar_pdf(dados: dict, caminho: str, avatar_path: str | None = None):
     ss = _styles()
     story = []
 
-    # Cabeçalho com avatar
+    # Cabeçalho com a logo da CamIA (assets/marca); sem ela, o avatar antigo
+    import marca
+    from pathlib import Path
     header_cells = []
-    if avatar_path:
+    if Path(marca.ICONE).exists():
+        header_cells.append(Image(marca.ICONE, width=18 * mm, height=18 * mm))
+    elif avatar_path:
         try:
-            img = Image(avatar_path, width=16 * mm, height=20 * mm)
-            header_cells.append(img)
+            header_cells.append(Image(avatar_path, width=16 * mm, height=20 * mm))
         except Exception:
             header_cells.append(Paragraph("", ss["Body"]))
     else:
         header_cells.append(Paragraph("", ss["Body"]))
 
     titulo_block = [
-        Paragraph('Cam<font color="#0B6F81">IA</font>', ss["CamiaTitle"]),
+        Paragraph('Cam<font color="#D6246E">IA</font>', ss["CamiaTitle"]),
         Paragraph("Relatório educacional de atendimento — clínica-escola", ss["Small"]),
         Paragraph("Documento de apoio ao aprendizado. Não substitui prontuário "
                   "nem julgamento clínico do supervisor.", ss["Small"]),
