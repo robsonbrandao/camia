@@ -96,6 +96,8 @@ services:
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${CAMIA_TUNEL_TOKEN:-}
+      # auto = tenta QUIC (UDP 7844) e cai para http2 (TCP 7844). Rede que bloqueia UDP: http2
+      TUNNEL_TRANSPORT_PROTOCOL: ${CAMIA_TUNEL_PROTOCOLO:-auto}
 
 volumes:
   ollama:

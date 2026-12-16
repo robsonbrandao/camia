@@ -26,6 +26,11 @@ Os **dados** (casos, banco, anamneses, persona real) ficam na pasta
 
 ---
 
+> **Servidor na USP:** use o **caminho B** (Cloudflare Tunnel): passos 2, 3, 4,
+> **5B**, 6, 7 e 8. Vale avisar a informática (STI) da unidade que o computador
+> vai publicar um site de demonstração com senha, para não ser bloqueado no meio
+> da apresentação.
+
 ## Passo 1. Escolher o caminho: A (IP público) ou B (Cloudflare Tunnel)
 
 Para a internet chegar até o servidor, existem dois caminhos:
@@ -317,6 +322,14 @@ Depois de ligado uma vez, tudo volta sozinho quando o computador reinicia.
 - **Caminho B: erro 502 ou 1033 da Cloudflare:** o túnel não está ligado ou a rota
   está errada. Confira `docker compose --profile tunel ps` e se a rota aponta para
   `http://caddy:80`.
+- **Caminho B: o túnel não fica "Healthy" na Cloudflare (comum em rede de
+  universidade):** veja `docker compose --profile tunel logs tunel`. Se aparecer
+  erro de conexão ou "timeout", a rede pode bloquear UDP. Abra o `.env` com
+  `nano .env`, acrescente a linha `CAMIA_TUNEL_PROTOCOLO='http2'`, salve
+  (`Ctrl` + `O`, Enter, `Ctrl` + `X`) e rode
+  `docker compose --profile tunel up -d`. Se ainda assim não conectar, a rede
+  bloqueia a porta 7844 de saída: peça à informática da unidade para liberar
+  saída TCP 7844 para a Cloudflare, ou leve o servidor para uma rede comum.
 - **A CamIA diz que o modelo não responde:** os modelos ainda estão baixando
   (`docker compose logs -f modelos`) ou o Ollama não achou a placa
   (`docker compose logs ollama`).
