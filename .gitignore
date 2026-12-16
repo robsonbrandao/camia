@@ -32,3 +32,7 @@ persona/persona_local.json
 
 # Pastas locais escolhidas na Administração (caminhos do seu computador)
 camia_pastas.json
+
+# Servidor Docker (SERVIDOR.md): dados e senhas ficam só no servidor
+dados/
+servidor/senha.caddy

@@ -37,6 +37,13 @@ Modelos padrão (troque por variável de ambiente, ver `config.py`):
 | 16 GB | `qwen3.5:9b` (~7 GB) | `bge-m3` |
 | 8 GB | `qwen3.5:4b` (~3,5 GB) | `bge-m3` ou `embeddinggemma` |
 
+## Rodar no servidor Linux com Docker (domínio e HTTPS)
+
+Para tirar a CamIA do Mac e deixá-la num computador Linux com placa NVIDIA,
+aberta na internet com domínio próprio, HTTPS e senha: siga o
+[SERVIDOR.md](SERVIDOR.md). Arquivos: `Dockerfile`, `docker-compose.yml` e a
+pasta `servidor/` (instalar o Ubuntu, configurar, copiar os dados do Mac).
+
 ## Triagem de urgência (tela principal)
 
 `streamlit run app.py` abre a tela de triagem: o relato do paciente entra por
