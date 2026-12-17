@@ -115,7 +115,9 @@ que falta** e não mexe no que já funciona:
 
 1. Confere o driver da NVIDIA. Se já funciona, deixa como está. Se não
    funcionar, para e não instala nada (mande a tela para o Claude).
-2. Docker: se já existe, deixa como está. Só instala se não houver.
+2. Docker Engine: se já existe, deixa como está. Se só houver o Docker Desktop
+   (que não usa a placa no Linux), instala o Docker Engine ao lado dele, sem
+   desinstalar o Desktop.
 3. Suporte do Docker à placa: se o Docker já usa a placa (outro projeto já
    configurou), não muda nada. Se faltar, ele **pergunta antes**, porque precisa
    reiniciar o Docker, e isso para por alguns segundos os contêineres dos outros
@@ -354,6 +356,11 @@ Depois de ligado uma vez, tudo volta sozinho quando o computador reinicia.
 - **A CamIA diz que o modelo não responde:** os modelos ainda estão baixando
   (`docker compose logs -f modelos`) ou o Ollama não achou a placa
   (`docker compose logs ollama`).
+- **"Cannot connect to the Docker daemon at unix:///home/.../desktop/docker.sock":**
+  o comando docker voltou a apontar para o Docker Desktop (acontece quando alguém
+  abre o Docker Desktop). Rode `docker context use default` e repita o comando.
+  A CamIA usa o Docker Engine, porque o Docker Desktop não usa a placa NVIDIA no
+  Linux.
 - **"permission denied" ao usar docker:** saia da conta do Linux e entre de novo
   (passo 4), ou ponha `sudo` na frente do comando.
 - **Erro de permissão na pasta `dados`:** rode

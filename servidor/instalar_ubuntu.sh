@@ -19,17 +19,28 @@ else
   exit 1
 fi
 
-echo "== 2/4 Docker =="
-if command -v docker >/dev/null && sudo docker compose version >/dev/null 2>&1; then
-  echo "Docker já instalado (não vou mexer): $(docker --version)"
-elif command -v docker >/dev/null; then
-  echo "Docker já instalado; falta só o 'docker compose'. Instalando só ele..."
-  sudo apt-get update
-  sudo apt-get install -y docker-compose-plugin
+echo "== 2/4 Docker Engine (o Docker comum, que usa a placa) =="
+# O Docker Desktop (se houver) não usa a placa NVIDIA no Linux. A CamIA usa o
+# Docker Engine, que convive com o Desktop: nada do Desktop é desinstalado.
+if systemctl list-unit-files docker.service 2>/dev/null | grep -q '^docker.service'; then
+  echo "Docker Engine já instalado (não vou mexer)."
+  if ! sudo docker compose version >/dev/null 2>&1; then
+    sudo apt-get update && sudo apt-get install -y docker-compose-plugin
+  fi
 else
+  echo "Instalando o Docker Engine (repositório oficial do Docker)..."
+  if ! ls /etc/apt/sources.list.d/ 2>/dev/null | grep -qi docker; then
+    sudo apt-get update
+    sudo apt-get install -y ca-certificates curl
+    sudo install -m 0755 -d /etc/apt/keyrings
+    sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+    sudo chmod a+r /etc/apt/keyrings/docker.asc
+    . /etc/os-release
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${UBUNTU_CODENAME:-$VERSION_CODENAME} stable" \
+      | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
+  fi
   sudo apt-get update
-  sudo apt-get install -y ca-certificates curl
-  curl -fsSL https://get.docker.com | sudo sh
+  sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 fi
 # Deixa seu usuário usar o Docker sem "sudo" (vale depois de sair e entrar de novo)
 if ! id -nG "$USER" | grep -qw docker; then
@@ -37,6 +48,12 @@ if ! id -nG "$USER" | grep -qw docker; then
   PRECISA_RELOGAR=1
 fi
 sudo systemctl enable --now docker
+# Se o Docker Desktop estiver instalado, o comando "docker" aponta para ele.
+# Volta para o Docker Engine (só muda a escolha do seu usuário; o Desktop fica).
+if docker context ls --format '{{.Name}}' 2>/dev/null | grep -qx desktop-linux; then
+  docker context use default >/dev/null
+  echo "O comando docker agora usa o Docker Engine (contexto default)."
+fi
 
 echo "== 3/4 NVIDIA Container Toolkit (deixa o Docker usar a placa) =="
 if sudo docker run --rm --gpus all ubuntu nvidia-smi -L >/dev/null 2>&1; then
