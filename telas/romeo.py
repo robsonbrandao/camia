@@ -230,8 +230,10 @@ tres_lados()
 with st.container(key="card_romeo_pront"):
     ui.titulo_cartao("arquivo", "Prontuário consolidado no ROMEO",
                      "O ROMEO junta o código do caso com o paciente: um só cadastro, um só prontuário", "02")
-    com_ep = [p for p in rs.pacientes(rcon)
-              if rcon.execute("SELECT 1 FROM anamneses WHERE paciente_id=?", (p["id"],)).fetchone()]
+    # Quem teve movimento mais recente primeiro (o paciente que acabou de voltar do box aparece já aberto)
+    _ult = {r[0]: r[1] for r in rcon.execute(
+        "SELECT paciente_id, MAX(COALESCE(atendida_em, entregue_em, registrada_em)) FROM anamneses GROUP BY paciente_id")}
+    com_ep = sorted((p for p in rs.pacientes(rcon) if p["id"] in _ult), key=lambda p: _ult[p["id"]], reverse=True)
     if not com_ep:
         st.caption("Registre uma anamnese, atenda o paciente pela Fila → Box → Atendimento e encerre no box. "
                    "O resultado aparece aqui, com o nome do paciente, sem nunca ter saído do ROMEO.")

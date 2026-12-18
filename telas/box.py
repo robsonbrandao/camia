@@ -95,6 +95,8 @@ def ficha_de(t: fila.Ticket) -> Ficha:
 def passos(t: fila.Ticket):
     etapas = [("1 · Conferir a cor", t.confirmado), ("2 · Atendimento", t.estado == "em_atendimento"),
               ("3 · Encerrar", False)]
+    if t.romeo_codigo:
+        etapas.append(("4 · Volta ao ROMEO", False))
     atual = 0 if not t.confirmado else (1 if t.estado == "chamado" else 2)
     html = "".join(f'<span class="{"atual" if i == atual else ("feito" if feito else "")}">{rot}</span>'
                    for i, (rot, feito) in enumerate(etapas))
@@ -144,6 +146,10 @@ def nome_clinico(t: fila.Ticket) -> str:
     if not t.clinico and lembrado in opcoes:
         t = fila.definir_clinico(t.id, lembrado, con)
     nome = t.clinico
+    if not opcoes and not nome and t.so_demonstracao:
+        # Paciente fictício (ex.: ROMEO simulado): a demo não pode parar por falta de equipe cadastrada.
+        t = fila.definir_clinico(t.id, "Demonstração", con)
+        return t.clinico
     if not opcoes and not nome:
         ui.mini_aviso("pessoas", "Ainda não há equipe cadastrada. Peça à professora para cadastrar os nomes em "
                                  "<b>Administração › 10 · Equipe</b>.")
@@ -248,6 +254,20 @@ def abrir_atendimento(t: fila.Ticket):
     st.switch_page("telas/atendimento.py")
 
 
+def encerrar(tid: int, desfecho: str):
+    """Encerra no box. Se o paciente veio do ROMEO, avisa se a devolução foi ou ficou pendente."""
+    t = fila.carregar(tid)          # callback: sem o `con` da página (outra thread)
+    try:
+        fila.encerrar(tid, desfecho, BOX)
+    except fila.FilaErro as ex:
+        erro(ex)
+        return
+    if t and t.romeo_codigo:
+        import romeo
+        pend = any(p["ticket_id"] == tid for p in romeo.pendentes())
+        st.session_state.box_romeo_msg = (t.senha, t.romeo_codigo, pend)
+
+
 def acoes(t: fila.Ticket):
     with st.container(key="card_box_acoes"):
         if t.estado == "chamado":
@@ -262,8 +282,8 @@ def acoes(t: fila.Ticket):
             b1.button("Não veio: devolver à fila", use_container_width=True, on_click=acao,
                       args=(fila.devolver, t.id, BOX), key="box_devolver",
                       help="Volta para a fila no mesmo lugar (a hora de chegada não muda).")
-            b2.button("Foi embora", use_container_width=True, on_click=acao,
-                      args=(fila.encerrar, t.id, "desistiu", BOX), key="box_desistiu")
+            b2.button("Foi embora", use_container_width=True, on_click=encerrar,
+                      args=(t.id, "desistiu"), key="box_desistiu")
         else:
             ui.titulo_cartao("rota", "Atendimento em andamento", f"Começou às {t.inicio_em:%H:%M}", "04")
             if st.button("Voltar à ficha de atendimento", type="primary", icon=":material/stethoscope:",
@@ -275,7 +295,7 @@ def acoes(t: fila.Ticket):
             desfecho = st.radio("Como terminou", list(fila.FINAIS), format_func=fila.FINAIS.get, horizontal=True,
                                 key=f"box_desfecho_{t.id}")
             st.button("Encerrar e liberar o box", icon=":material/logout:", use_container_width=True,
-                      on_click=acao, args=(fila.encerrar, t.id, desfecho, BOX), key="box_encerrar")
+                      on_click=encerrar, args=(t.id, desfecho), key="box_encerrar")
             if t.romeo_codigo:
                 st.caption(f"Paciente do ROMEO (caso {t.romeo_codigo}). Ao encerrar, a cor, o seu ajuste com o "
                            "motivo, os procedimentos e os medicamentos voltam ao prontuário dele no ROMEO, pelo "
@@ -291,6 +311,22 @@ def acoes(t: fila.Ticket):
 # ------------------------------------------------------------------ tela
 if st.session_state.get("box_erro"):
     st.error(st.session_state.pop("box_erro"))
+_rm = st.session_state.get("box_romeo_msg")
+if _rm and fila.boxes(con).get(BOX) is not None:      # já chamou outro paciente: o aviso some
+    st.session_state.pop("box_romeo_msg", None)
+    _rm = None
+if _rm:
+    _senha, _cod, _pend = _rm
+    _c1, _c2 = st.columns([3, 1])
+    if _pend:
+        ui.mini_aviso("rota", f"<b>{ui.esc(_senha)} encerrado.</b> O ROMEO não respondeu: a devolução do caso "
+                      f"{ui.esc(_cod)} ficou guardada e será reenviada sozinha quando ele voltar.", alvo=_c1)
+    else:
+        ui.mini_aviso("rota", f"<b>{ui.esc(_senha)} encerrado e devolvido ao ROMEO</b> (caso {ui.esc(_cod)}): cor, "
+                      "ajuste, procedimentos e medicamentos já estão no prontuário do paciente.", alvo=_c1)
+    if _c2.button("Ver no prontuário", icon=":material/sync_alt:", use_container_width=True):
+        st.session_state.pop("box_romeo_msg", None)
+        st.switch_page("telas/romeo.py")
 
 if AUTO:
     @st.fragment(run_every=4)

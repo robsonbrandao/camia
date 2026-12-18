@@ -84,8 +84,10 @@ if _box and st.session_state.get("at_codigo"):
     _t = _fila.boxes().get(_box)
     if _t is not None and _t.atendimento_codigo == st.session_state.get("at_codigo"):
         c_v1, c_v2 = st.columns([3, 1])
+        _rom = (f" Veio do <b>ROMEO</b> (caso {ui.esc(_t.romeo_codigo)}): ao encerrar no box, este atendimento "
+                "volta ao prontuário dele." if _t.romeo_codigo else "")
         ui.mini_aviso("box", f"Paciente <b>{ui.esc(_t.senha)}</b> do <b>box {_box}</b>. Salve a ficha e volte ao "
-                      "box para encerrar e liberar o box.", alvo=c_v1)
+                      "box para encerrar e liberar o box." + _rom, alvo=c_v1)
         if c_v2.button(f"Voltar ao box {_box}", icon=":material/desktop_windows:", use_container_width=True):
             try:
                 st.switch_page("telas/box.py", query_params={"box": str(_box)})
