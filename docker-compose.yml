@@ -20,7 +20,9 @@ services:
     volumes:
       - ollama:/root/.ollama
     environment:
-      OLLAMA_KEEP_ALIVE: "24h"     # mantém o modelo na placa (sem espera na demo)
+      # Quanto tempo o modelo fica na placa depois da última pergunta. 10m libera a
+      # memória da placa para os outros sistemas; no dia da demo use 24h (no .env).
+      OLLAMA_KEEP_ALIVE: ${CAMIA_OLLAMA_KEEP_ALIVE:-10m}
       OLLAMA_NUM_PARALLEL: "2"     # até 2 respostas ao mesmo tempo
     deploy:
       resources:
@@ -75,10 +77,13 @@ services:
     restart: unless-stopped
     depends_on:
       - camia
+    # Caminho A (domínio direto): 80 e 443 do servidor. Caminho B (túnel) e rede
+    # local: o configurar.sh troca por portas só internas, sem ocupar 80/443
+    # (que podem ser de outro sistema do servidor).
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "${CAMIA_PORTA_HTTP:-80}:80"
+      - "${CAMIA_PORTA_HTTPS:-443}:443"
+      - "${CAMIA_PORTA_HTTPS:-443}:443/udp"
     environment:
       CAMIA_ENDERECO: ${CAMIA_ENDERECO:-:80}
     volumes:

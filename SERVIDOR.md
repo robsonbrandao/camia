@@ -110,16 +110,39 @@ bash servidor/instalar_ubuntu.sh
 
 Ele pede a senha do Linux (ao digitar, nada aparece na tela; é normal) e faz:
 
-1. Confere o driver da NVIDIA. Se não houver, instala e pede para **reiniciar**
-   (`sudo reboot`). Depois de reiniciar, abra o Terminal, rode `cd ~/camia` e
-   rode `bash servidor/instalar_ubuntu.sh` de novo.
-2. Instala o Docker.
-3. Instala o NVIDIA Container Toolkit (deixa o Docker usar a placa).
+O servidor é compartilhado com outros projetos, então o script **só instala o
+que falta** e não mexe no que já funciona:
+
+1. Confere o driver da NVIDIA. Se já funciona, deixa como está. Se não
+   funcionar, para e não instala nada (mande a tela para o Claude).
+2. Docker Engine: se já existe, deixa como está. Se só houver o Docker Desktop
+   (que não usa a placa no Linux), instala o Docker Engine ao lado dele, sem
+   desinstalar o Desktop.
+3. Suporte do Docker à placa: se o Docker já usa a placa (outro projeto já
+   configurou), não muda nada. Se faltar, ele **pergunta antes**, porque precisa
+   reiniciar o Docker, e isso para por alguns segundos os contêineres dos outros
+   projetos.
 4. Testa: tem que aparecer o nome da placa e a frase
    `OK: o Docker usa a placa NVIDIA.`
 
 No fim, se ele pedir, **saia da sua conta do Linux e entre de novo** (ou
 reinicie). Isso deixa você usar o Docker sem digitar `sudo`.
+
+---
+
+### Convivência com os outros sistemas do servidor
+
+- Tudo da CamIA fica nos contêineres e volumes com nome `camia-...`. Nada é
+  instalado no sistema além do Docker (se faltar).
+- No caminho B (túnel), a CamIA **não ocupa** as portas 80 e 443 do servidor.
+- O modelo de IA ocupa uns 20 GB dos 32 GB da placa enquanto está carregado.
+  Por padrão, ele sai da placa 10 minutos depois da última pergunta, liberando a
+  memória para os outros sistemas. **No dia da demo**, para não ter espera na
+  primeira pergunta, abra o `.env` com `nano .env`, troque
+  `CAMIA_OLLAMA_KEEP_ALIVE='10m'` por `CAMIA_OLLAMA_KEEP_ALIVE='24h'`, salve
+  (`Ctrl` + `O`, Enter, `Ctrl` + `X`) e rode `docker compose --profile tunel up -d`.
+- Para tirar a CamIA por completo: `docker compose --profile tunel down -v`
+  (apaga também os modelos baixados; a pasta `dados/` fica).
 
 ---
 
@@ -333,6 +356,11 @@ Depois de ligado uma vez, tudo volta sozinho quando o computador reinicia.
 - **A CamIA diz que o modelo não responde:** os modelos ainda estão baixando
   (`docker compose logs -f modelos`) ou o Ollama não achou a placa
   (`docker compose logs ollama`).
+- **"Cannot connect to the Docker daemon at unix:///home/.../desktop/docker.sock":**
+  o comando docker voltou a apontar para o Docker Desktop (acontece quando alguém
+  abre o Docker Desktop). Rode `docker context use default` e repita o comando.
+  A CamIA usa o Docker Engine, porque o Docker Desktop não usa a placa NVIDIA no
+  Linux.
 - **"permission denied" ao usar docker:** saia da conta do Linux e entre de novo
   (passo 4), ou ponha `sudo` na frente do comando.
 - **Erro de permissão na pasta `dados`:** rode
