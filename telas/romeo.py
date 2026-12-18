@@ -35,7 +35,7 @@ st.markdown("""
 <style>
 .rm-cab { display:flex; align-items:center; gap:8px; font-weight:700; font-size:.95rem; padding:8px 12px;
   border-radius:10px; margin-bottom:8px; }
-.rm-cab small { display:block; font-weight:400; font-size:.78rem; opacity:.85; }
+.rm-cab small { display:block; font-weight:400; font-size:.8rem; }
 .rm-cab.romeo { background:#EEF1F3; color:#2E3B40; border:1px solid #C9D2D4; }
 .rm-cab.front { background:#FFFFFF; color:#3D5258; border:1px dashed #9AA8AC; }
 .rm-cab.camia { background:#FDF0F5; color:#8E1748; border:1px solid #F2B6CC; }

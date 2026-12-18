@@ -35,7 +35,7 @@ TINTA = "#13262C"
 CSS = f"""
 <style>
 :root {{
-  --tinta:#13262C; --tinta-2:#3D5258; --tinta-3:#66787D;
+  --tinta:#13262C; --tinta-2:#2A3D43; --tinta-3:#3D5258;
   --papel:#FAFAF8; --superficie:#FFFFFF; --linha:#D9E1E3; --linha-2:#E9EEEF;
   --azul:{USP_AZUL}; --azul-texto:{AZUL_TEXTO}; --azul-claro:{USP_AZUL_CLARO};
   --azul-bg:#EDF6F8; --amarelo:{USP_AMARELO}; --amarelo-bg:#FFF7E4; --ambar:#7A4E00;
@@ -52,6 +52,21 @@ h2 {{ font-weight: 600 !important; }}
 h3 {{ font-weight: 600 !important; font-size: 1.35rem !important; }}
 p, li {{ line-height: 1.6; }}
 [data-testid="stCaptionContainer"] {{ color: var(--tinta-3); }}
+/* Contraste: dicas dentro das caixas (placeholder) e rótulos legíveis */
+input::placeholder, textarea::placeholder {{ color: var(--tinta-3) !important; opacity: 1 !important; }}
+[data-baseweb="select"] [class*="placeholder"] {{ color: var(--tinta-3) !important; }}
+[data-testid="stWidgetLabel"] p, [data-testid="stWidgetLabel"] label {{ color: var(--tinta) !important; }}
+[data-testid="stCaptionContainer"] {{ opacity: 1 !important; }}
+[data-testid="stCaptionContainer"] p, [data-testid="stCaptionContainer"] strong {{ color: var(--tinta-3); }}
+[data-testid="stSidebarNavLink"] span, [data-testid="stSidebarNavLink"] p, [data-testid="stSidebarNavItems"] header,
+[data-testid="stSidebarNavSeparator"] p, [data-testid="stNavSectionHeader"] {{ color: var(--tinta) !important; }}
+[data-testid="stSidebarNavLink"] [data-testid="stIconMaterial"] {{ color: var(--tinta-2) !important; }}
+/* Botão desativado: continua legível (cinza escuro sobre fundo cinza), só não clica */
+.stButton > button:disabled, [data-testid="stBaseButton-secondary"]:disabled {{ background:#EEF1F2 !important;
+  border-color:#B9C7CA !important; }}
+.stButton > button:disabled p, .stButton > button:disabled span,
+[data-testid="stBaseButton-secondary"]:disabled p, [data-testid="stBaseButton-secondary"]:disabled span {{ color: var(--tinta-3) !important; }}
+[data-testid="stFileUploaderDropzoneInstructions"] small, [data-testid="stFileUploaderDropzoneInstructions"] span {{ color: var(--tinta-3) !important; }}
 
 /* Cabeçalho (masthead) */
 .cm-mast {{ display:flex; align-items:center; gap:16px; padding-bottom:14px; }}
@@ -188,7 +203,7 @@ p, li {{ line-height: 1.6; }}
 .cm-tri-faixa .rot {{ display:flex; align-items:center; justify-content:center; text-align:center; padding:12px;
   font-weight:800; font-size:.8rem; letter-spacing:.08em; border-right:4px solid var(--papel); }}
 .cm-tri-faixa .def {{ padding:12px 16px; font-size:1rem; line-height:1.5; }}
-.cm-tri-faixa .def small {{ display:block; opacity:.85; font-size:.76rem; margin-top:4px; }}
+.cm-tri-faixa .def small {{ display:block; font-size:.76rem; margin-top:4px; }}
 .cm-tri-vazio {{ border:1px dashed #9AA8AC; color:var(--tinta-3); padding:10px 14px; font-size:.9rem; }}
 
 /* Mensagens do Streamlit em tons neutros (verde/amarelo/azul ficam para a triagem) */
@@ -209,11 +224,11 @@ p, li {{ line-height: 1.6; }}
 [class*="st-key-cola_card"] {{ background: var(--superficie); }}
 /* Sugestão de urgência (tela de triagem) */
 .cm-sug {{ background:var(--c); color:var(--t); padding:22px 26px; margin:4px 0 12px; }}
-.cm-sug .k {{ font-size:.74rem; text-transform:uppercase; letter-spacing:.1em; opacity:.9; }}
+.cm-sug .k {{ font-size:.74rem; text-transform:uppercase; letter-spacing:.1em; }}
 .cm-sug .cor {{ font-family:var(--serif); font-size:2.3rem; font-weight:700; line-height:1.1; margin:4px 0 6px; }}
 .cm-sug .def {{ font-size:.98rem; line-height:1.5; }}
 .cm-sug .tempo {{ font-size:1.05rem; font-weight:700; margin-top:8px; }}
-.cm-sug .meta {{ font-size:.82rem; margin-top:10px; opacity:.92; }}
+.cm-sug .meta {{ font-size:.82rem; margin-top:10px; }}
 .cm-sug-vazio {{ border:2px dashed #9AA8AC; color:var(--tinta-3); padding:34px 26px; text-align:center; margin:4px 0 12px; }}
 .cm-viz {{ display:grid; grid-template-columns: 120px 1fr 52px; gap:10px; padding:9px 0; border-bottom:1px solid var(--linha-2); align-items:start; }}
 .cm-viz .s {{ font-family:var(--mono); font-size:.78rem; color:var(--tinta-3); text-align:right; }}
@@ -607,15 +622,15 @@ section[data-testid="stSidebar"] { background: linear-gradient(180deg, #EAF6F8 0
   background: var(--azul-suave); color: var(--azul-texto); flex: none; }
 .cm-stat .ic.off { background:#F1F3F3; color: var(--tinta-3); }
 .cm-stat b { display:block; font-size:.95rem; color: var(--tinta); line-height:1.2; }
-.cm-stat span { display:block; font-size:.74rem; color: var(--tinta-3); line-height:1.25; }
+.cm-stat span { display:block; font-size:.8rem; color: var(--tinta-3); line-height:1.25; }
 
 /* Título de cartão: ícone em círculo + título + subtítulo */
 .cm-ct { display:flex; align-items:center; gap:14px; margin: 0 0 14px; }
 .cm-ct .ic { width:44px; height:44px; border-radius:14px; display:grid; place-items:center; flex:none;
   background: linear-gradient(135deg, #E6F4F7, #CBEAF0); color: var(--azul-texto); }
 .cm-ct .t { font-size:1.18rem; font-weight:700; color: var(--tinta); line-height:1.2; letter-spacing:-.01em; }
-.cm-ct .s { font-size:.84rem; color: var(--tinta-3); margin-top:2px; }
-.cm-ct .n { margin-left:auto; font-family: var(--mono); font-size:.74rem; color: var(--azul-texto);
+.cm-ct .s { font-size:.9rem; color: var(--tinta-3); margin-top:2px; }
+.cm-ct .n { margin-left:auto; font-family: var(--mono); font-size:.8rem; font-weight:500; color: var(--teal-escuro);
   background: var(--azul-suave); border-radius: 999px; padding: 3px 10px; }
 
 /* Caixa de urgência (cores de triagem só aqui) */
@@ -633,7 +648,7 @@ section[data-testid="stSidebar"] { background: linear-gradient(180deg, #EAF6F8 0
 .cm-escala { display:flex; gap:6px; margin-top: 16px; }
 .cm-escala i { flex:1; height:8px; border-radius:999px; background: var(--c); opacity: .35; }
 .cm-escala i.on { opacity: 1; outline: 2px solid #FFFFFF; box-shadow: 0 0 0 3px var(--c); }
-.cm-escala-rot { display:flex; justify-content:space-between; font-size:.7rem; color: var(--tinta-3); margin-top:6px; }
+.cm-escala-rot { display:flex; justify-content:space-between; font-size:.76rem; color: var(--tinta-3); margin-top:6px; }
 
 /* Peças internas mais suaves */
 .cm-grifo { border-radius: var(--raio-p); background: #FBFDFD; }
@@ -950,7 +965,7 @@ CSS_FILA = """
 .cm-fl > div { padding:12px 14px; display:flex; flex-direction:column; justify-content:center; }
 .cm-fl .blk { background: var(--c); color: var(--t); gap:2px; }
 .cm-fl .blk b { font-size:1.3rem; font-weight:800; letter-spacing:.04em; line-height:1.1; }
-.cm-fl .blk small { font-size:.78rem; font-weight:600; opacity:.92; }
+.cm-fl .blk small { font-size:.8rem; font-weight:600; }
 .cm-fl .id { border-right:1px solid color-mix(in srgb, var(--c) 35%, #FFFFFF); }
 .cm-fl .pos { font-weight:700; color:var(--tinta-3); font-size:.8rem; }
 .cm-fl .se { font-family: var(--mono); font-weight:700; font-size:1.25rem; color:var(--tinta); }
